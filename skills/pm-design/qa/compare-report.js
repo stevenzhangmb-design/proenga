@@ -45,7 +45,7 @@ const secs = ids.map(id => {
   const refAbs = s.ref && !/^https?:/.test(s.ref) ? path.resolve(dir, s.ref) : null;
   const refTag = !s.ref ? '<div class="none">没写 ref</div>' : /^https?:/.test(s.ref) ? `<a href="${esc(s.ref)}" target="_blank">${esc(s.ref)}</a>`
     : /\.(png|jpe?g|webp|gif)$/i.test(s.ref) && fs.existsSync(refAbs) ? `<img src="${esc(rel(refAbs))}">` : `<a href="${esc(rel(refAbs))}" target="_blank">${esc(s.ref)}</a>`;
-  return `<section data-page="${esc(id)}"><h2>${esc(title)} <small>${esc(id)} · ${s.kind === 'replica' ? '照真系统一模一样' : '参考竞品'}${s.system ? ' · ' + esc(s.system) : ''}</small></h2>
+  return `<section data-page="${esc(id)}"><h2>${esc(title)} <small>${esc(id)} · ${s.kind === 'replica' ? '结构照对方页面 · 样式按默认规范' : '参考竞品'}${s.system ? ' · ' + esc(s.system) : ''}</small></h2>
 <div class="pair"><figure><figcaption>我方原型</figcaption>${oursTag}</figure><figure><figcaption>真值 / 竞品</figcaption>${refTag}</figure></div>
 ${s.note ? `<p class="note">${esc(s.note)}</p>` : ''}</section>`;
 });

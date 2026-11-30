@@ -50,7 +50,7 @@ function check(d, baseDir) {
       if (!s.ref) badRef.push(id + '（缺 ref）');
       else if (!/^https?:/.test(s.ref) && !fs.existsSync(path.resolve(baseDir, s.ref))) badRef.push(id + '（ref 文件不存在：' + s.ref + '）');
     }
-    if (s.kind === 'replica' && P[id] && P[id]._gen === 'scaffold') red.push(`Q2 禁套模板：${id} 标为照真系统复刻（replica），却是 scaffold 模板生成的——必须按真值逐项还原`);
+    if (s.kind === 'replica' && P[id] && P[id]._gen === 'scaffold') red.push(`Q2 禁套模板：${id} 标为结构照对方页面（replica），却是 scaffold 模板生成的——必须先抓对方页面，再按默认设计规范逐项实现`);
   }
   if (badRef.length) red.push('Q1 来源：照真值 / 参考竞品的页必须给真值截图或快照：' + badRef.slice(0, 10).join('；'));
   // Q3
