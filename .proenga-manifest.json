@@ -1,6 +1,6 @@
 {
  "_说明": "本文件由发布脚本自动生成，不要手工改。update-proenga.ps1 / update-proenga.sh 用它核对新版是否完整、判断哪些旧文件可以删除。",
- "version": "2026.11.30.3",
+ "version": "2026.11.30.4",
  "files": {
   ".agents/skills/dev-codegen/SKILL.md": "4ecaea1fd3899373f76ecd2cf6f84b03b13386ba",
   ".agents/skills/dev-prompts/SKILL.md": "624f7c3c3da8cc69e5a19863bb1d51c66ad93279",
@@ -52,12 +52,12 @@
   ".gitignore": "4c79d5bcfe93dbe43aa70c1ed11649d9d713fee9",
   ".mcp.json.example": "166f13e31ffc38be1a73b7ac9cb898f2ec19605d",
   "AGENTS.md": "9c2a615f73563232fcca450d1c05b9fc118b53fb",
-  "CHANGELOG.md": "89ca5fb911b19ae334886164eea0607df38d86f3",
+  "CHANGELOG.md": "1ecae679776e621f8ee643928e3f9c639e384203",
   "CLAUDE.md": "f9c5ecb6a4ca50b4d6b80b5754d52405c4f4e07b",
   "INSTALL.md": "ff7da8ec32ac5e79af4478ba485cd0f0e94f88d4",
   "LICENSE": "af7501a71a5774098519eee4324ab75cc73d9a4a",
   "README.md": "5fc7459c6610326fc246b380599ecfcf24109e93",
-  "VERSION": "0ab21a57585b2492b6a154bec98e906627ac5216",
+  "VERSION": "3332dc15d4b87d16b327195ecc233be59717688b",
   "anno-server/anno-config.example.json": "53f8a23cf9689de61d17667d2dac99bc0cc64b9f",
   "anno-server/assemble-once.js": "9df4eb3cde539a64cdb92deb723283ad82ffa5c4",
   "anno-server/build-shared-generator.js": "14d491f41d75ed20df4f0e88a34eefa83915b639",
@@ -68,7 +68,7 @@
   "anno-server/start-anno-server.js": "3252685fb09c45537d36e9cb973ea2c04f13bf79",
   "anno-server/start-anno-server.vbs": "081165ba54e49cc6be41b22debec6338c707425f",
   "anno-server/start.ps1": "f769ece32fd13910832cd871151e655620c22d30",
-  "anno-server/vendor/mermaid.min.js": "9bca46f9cb56848a59aaf5dff2eec26350b06cf0",
+  "anno-server/vendor/mermaid.min.js": "5ce24cfcfd2cd9785ee5db89cd03f720dd989cf1",
   "package.json": "46a10a62723d636b36ecf0c41c8dcfbf64ceb4f4",
   "setup-mcp-playwright.ps1": "4b2eff5292246c0f9454ebe9e202c00235569610",
   "skills/_shared/acceptance-checklist.md": "faed872d101cb82cc22a245549544212f1d13435",
@@ -276,7 +276,7 @@
   "skills/prd/prd-to-annotations.js": "c5e53771827bc5d43293c2b15d304c87bfe58ef8",
   "skills/prd/publish-prd-html.js": "5dc0dfb3041c9b691d790f5dddefa4196f2af326",
   "skills/prd/qa/_find-paired-prd.js": "fd110cd49bb5e80a69f0dc91ee1ce163ad6a12f2",
-  "skills/prd/qa/_stop-hook-check.js": "dd0bf8e8e6beb6f5bb165a1efc27e788eaaa2ff8",
+  "skills/prd/qa/_stop-hook-check.js": "783f1df8e621837aff0721bf039e97bf1aa7ec33",
   "skills/prd/qa/archive-multiproject-gate.js": "bb0a9e0990a11f6e09f41ebea132212bccb163b3",
   "skills/prd/qa/docx-autoretry-test.js": "8658f2e2eab7a7f07595d85d95ce3177df4fdcbd",
   "skills/prd/qa/docx-guard.js": "63c9e2899e549cdfbd583d4a13c3ce6c051774e5",
@@ -382,6 +382,7 @@
    "5196a7bb04650d3cef9b589f6be47f5cdf48add4",
    "71dd1a0f12175be5f0721a7efff24b992d4bd1c9",
    "7b7d85d1f706cd1b7ae1549946ae55e9c703ce4a",
+   "89ca5fb911b19ae334886164eea0607df38d86f3",
    "8a96e55396d4d3ff6d9b30deb70e894908277114",
    "936b531ffb879f15a62483556adcccbc878e7815",
    "9d9af0e4bae817092f242227d63b70a825999d9e",
@@ -446,6 +447,9 @@
   ],
   "anno-server/start-anno-server.vbs": [
    "723b92a264163a9c145876b354e4097905f999c6"
+  ],
+  "anno-server/vendor/mermaid.min.js": [
+   "9bca46f9cb56848a59aaf5dff2eec26350b06cf0"
   ],
   "setup-mcp-playwright.ps1": [
    "960a7701ae80ee38fb593501334ab0c793cec57b"
@@ -862,6 +866,9 @@
   "skills/prd/publish-prd-html.js": [
    "024abc502125a5a62a3e856eeb154723d0ee9cec",
    "afd69836b0252ed36640dfb22e782ef031287d1e"
+  ],
+  "skills/prd/qa/_stop-hook-check.js": [
+   "dd0bf8e8e6beb6f5bb165a1efc27e788eaaa2ff8"
   ],
   "skills/prd/qa/archive-multiproject-gate.js": [
    "12706c91e612b65bdc915d1924cda3c1983f3548",

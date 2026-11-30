@@ -47,7 +47,8 @@ try {
     let ents; try { ents = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return; }
     for (const e of ents) {
       const p = path.join(dir, e.name);
-      if (e.isDirectory()) { if (!/node_modules|\.git/.test(e.name)) walk(p, depth + 1); }
+      // 2026-11-30：跳过竞品真值目录（RPA 冻结下来的对方系统页面快照不是我方原型，曾被当成“最新原型”误判 ⑳㉝ 红）
+      if (e.isDirectory()) { if (!/node_modules|\.git|真值|truth|snapshots?|_shots/i.test(e.name)) walk(p, depth + 1); }
       else if (/\.html?$/i.test(e.name)) {
         // 说明文档网页(带 __NOT_A_PROTOTYPE__ 标记)不是 pm-design 原型，跳过——否则文档一改就被当"裸HTML废原型"误拦
         try { if (fs.readFileSync(p, "utf8").includes("__NOT_A_PROTOTYPE__")) continue; } catch (e2) {}
