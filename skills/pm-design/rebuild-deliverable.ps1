@@ -43,6 +43,10 @@ if ([string]::IsNullOrEmpty($Out)) {
 }
 Write-Output "交付件目标 = $Out"
 
+# 0) 原型质量闸（2026-11-30·来源/禁套模板/样板确认/菜单确认/对照报告/单据明细/演示链）——不过不出交付件
+node (Join-Path $here "qa\prototype-quality-gate.js") $ProjectData
+if ($LASTEXITCODE -ne 0) { Write-Error "原型质量闸未过 —— 不生成交付件，按上面红项补齐（规则见 SKILL.md「原型质量铁律」）"; exit 1 }
+
 $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("_deliv_bld_" + (Get-Random) + ".html")
 
 if ($Quick) {

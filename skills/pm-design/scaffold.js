@@ -129,7 +129,9 @@ function cmdInit() {
     title: flags.title && flags.title !== true ? String(flags.title) : '新原型',
     systemName: flags['system-name'] && flags['system-name'] !== true ? String(flags['system-name']) : '系统',
     region: flags.region && flags.region !== true ? String(flags.region) : 'BR',
-    systems, home: {}, nav: {}, pagecfg: {}
+    systems, home: {}, nav: {}, pagecfg: {},
+    /* 2026-11-30 原型质量闸（qa/prototype-quality-gate.js）：新原型一律启用，补齐下面 5 项才能交付 */
+    _gates: { quality: 1 }, _sources: {}, _sampleGate: { pages: [], approved: false }, _menuConfirmed: null, _demoChain: []
   };
   if (flags.locales && flags.locales !== true) d.locales = splitList(flags.locales);
   systems.forEach(s => { d.nav[s.key] = []; });
@@ -177,7 +179,7 @@ function buildFilter(spec) {
 }
 function cmdAddList() {
   const d = load();
-  const cfg = {};
+  const cfg = { _gen: 'scaffold' };   // 模板生成标记：质量闸 Q2 据此拦「照真系统复刻的页却用模板套」
   const title = titleOf();
   cfg.banner = title; cfg.listTitle = title;
   if (flags.filters && flags.filters !== true) cfg.filters = splitList(flags.filters).map(buildFilter);
@@ -216,7 +218,7 @@ function cmdAddForm() {
   const cols = Number(flags.cols || 2);
   const title = titleOf();
   d.pagecfg = d.pagecfg || {};
-  d.pagecfg[pageId] = { banner: title, pageForm: { title, sections: [{ cols, fields }], footer: [{ label: '取消' }, { label: '保存', primary: true }] } };
+  d.pagecfg[pageId] = { _gen: 'scaffold', banner: title, pageForm: { title, sections: [{ cols, fields }], footer: [{ label: '取消' }, { label: '保存', primary: true }] } };
   registerNav(d, pageId, navOf());
   save(PD, d);
   console.log('✓ 整页表单 [' + pageId + ']「' + title + '」· ' + cols + ' 列 · ' + fields.length + ' 字段' + (flags.hidden ? ' · 不挂导航(作跳转目标)' : ''));
@@ -228,7 +230,7 @@ function cmdAddHome() {
   const d = load();
   const title = titleOf();
   const stats = String(need('stats')).split(';').map(b => b.split(':').map(x => x.trim())).map(p => [p[0] || '', p[1] || '', p[2] || '', p[3] || '']);
-  const cfg = { stats };
+  const cfg = { _gen: 'scaffold', stats };
   if (flags.chart && flags.chart !== true) { const [ct, cv] = String(flags.chart).split(':'); cfg.chart = { title: ct, values: (cv || '').split(',').map(Number).filter(n => !isNaN(n)) }; }
   d.pagecfg = d.pagecfg || {};
   d.pagecfg[pageId] = cfg;
@@ -260,7 +262,7 @@ function cmdAddView() {
     pf.statusSteps = splitList(flags.steps).map(s => { const i = s.indexOf(':'); const label = (i >= 0 ? s.slice(0, i) : s).trim(); const state = (i >= 0 ? s.slice(i + 1).trim() : 'pending'); return { label, state: /^(done|current|pending)$/.test(state) ? state : 'pending' }; });
   }
   d.pagecfg = d.pagecfg || {};
-  d.pagecfg[pageId] = { banner: title, pageForm: pf };
+  d.pagecfg[pageId] = { _gen: 'scaffold', banner: title, pageForm: pf };
   registerNav(d, pageId, navOf());
   save(PD, d);
   console.log('✓ ' + (pf.statusSteps ? '过程型单据' : '只读详情页') + ' [' + pageId + ']「' + title + '」· ' + cols + ' 列 · ' + fields.length + ' 字段' + (flags.hidden ? ' · 不挂导航(作跳转目标)' : ''));
