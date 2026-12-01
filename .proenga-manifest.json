@@ -1,6 +1,6 @@
 {
  "_说明": "本文件由发布脚本自动生成，不要手工改。update-proenga.ps1 / update-proenga.sh 用它核对新版是否完整、判断哪些旧文件可以删除。",
- "version": "2026.12.02.5",
+ "version": "2026.12.02.6",
  "files": {
   ".agents/skills/dev-codegen/SKILL.md": "4ecaea1fd3899373f76ecd2cf6f84b03b13386ba",
   ".agents/skills/dev-prompts/SKILL.md": "624f7c3c3da8cc69e5a19863bb1d51c66ad93279",
@@ -52,12 +52,12 @@
   ".gitignore": "4c79d5bcfe93dbe43aa70c1ed11649d9d713fee9",
   ".mcp.json.example": "166f13e31ffc38be1a73b7ac9cb898f2ec19605d",
   "AGENTS.md": "9c2a615f73563232fcca450d1c05b9fc118b53fb",
-  "CHANGELOG.md": "1739631625cc85a5fc1f7c6c6b02c370e3d506ee",
+  "CHANGELOG.md": "210d233e015611e3aeaf36687760b90540205cd7",
   "CLAUDE.md": "f9c5ecb6a4ca50b4d6b80b5754d52405c4f4e07b",
   "INSTALL.md": "ff7da8ec32ac5e79af4478ba485cd0f0e94f88d4",
   "LICENSE": "af7501a71a5774098519eee4324ab75cc73d9a4a",
   "README.md": "5fc7459c6610326fc246b380599ecfcf24109e93",
-  "VERSION": "0d57fbe385e53639769f9e78698c2be1e66ca2fc",
+  "VERSION": "ec47a67a6c0b908d50529c02123a1d2bbc53e7c0",
   "anno-server/anno-config.example.json": "53f8a23cf9689de61d17667d2dac99bc0cc64b9f",
   "anno-server/assemble-once.js": "9df4eb3cde539a64cdb92deb723283ad82ffa5c4",
   "anno-server/build-shared-generator.js": "14d491f41d75ed20df4f0e88a34eefa83915b639",
@@ -117,7 +117,7 @@
   "skills/dev-prompts/SKILL.md": "cb15dc45f877284387674468f3d437f29fa247b2",
   "skills/dev-prompts/team-config.md": "c0c09cfb43935bfb271b8633f8d8291b1a87a965",
   "skills/dev-prompts/template.md": "e52d9447aee658dee14570d3b1534a3bbac3e4c6",
-  "skills/pm-design/SKILL.md": "24de9ef4cc48641fe724498f439ecef0c2f29f5a",
+  "skills/pm-design/SKILL.md": "b4be2d430eef740e59ea03086351407e316c8dcf",
   "skills/pm-design/annotation-templates.md": "1a7fc43b391305eee862fef78f82139d851cf0d0",
   "skills/pm-design/business-analysis-template.md": "1ac3e47fb84cfb7afaaac55ddeaa9f6e52dea287",
   "skills/pm-design/check-annotation-coverage.ps1": "106e061c86945652d089c4224fab33734d8e8d02",
@@ -371,6 +371,7 @@
   ],
   "CHANGELOG.md": [
    "06de227e8dcd6a040d114f881b3d9aa998616208",
+   "1739631625cc85a5fc1f7c6c6b02c370e3d506ee",
    "191544ea4c0c21860ddbfc69a7be79e9c401834f",
    "1ecae679776e621f8ee643928e3f9c639e384203",
    "2660f6a1d85c1c9a2874a9a303f35902c484d5b9",
@@ -514,6 +515,7 @@
   ],
   "skills/pm-design/SKILL.md": [
    "20400d18e2fd7888c9ddb22900078831b7a83901",
+   "24de9ef4cc48641fe724498f439ecef0c2f29f5a",
    "2af538ac3097eb9d5234c6c1f54fb68356c5a408",
    "3cd7d1ff1b14e849ec6be0a18a741af666c2dea2",
    "536eb13b693c02d46cf7d46aafeaec4cbebf7564",
