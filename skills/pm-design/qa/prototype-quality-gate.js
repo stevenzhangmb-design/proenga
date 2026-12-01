@@ -26,6 +26,7 @@
         node prototype-quality-gate.js --selftest              用内置样例自测判定逻辑（deliver-gate 调这个）
    ════════════════════════════════════════════════════════════════════════ */
 'use strict';
+require('../../_shared/qa/_tmp-sandbox'); // 临时文件进沙盒·退出自动删（铁律·见 _tmp-sandbox.js）
 const fs = require('fs'), path = require('path');
 
 const DOC_TITLE = /(单|订单|单据|DUIMP|报关资料|协议|请款|付款|收款|应付|应收|入库|出库|装箱|调整|补录|发运|缴税)/;
