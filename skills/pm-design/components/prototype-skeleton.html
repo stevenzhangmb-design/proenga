@@ -1,5 +1,6 @@
 <!-- ╔══════════════════════════════════════════════════════════════════════╗
      原型骨架（装配器结构唯一源）· prototype-skeleton · v8.11 （2026-11-10）
+     v8.70（2026-12-01）：列表日期筛选按“日”比对——区间框（type:'date'）和单日框（type:'dateOne'，“开始 ~ 结束”两个连着的单日框按起止算）把行里的日期文字（yyyy-mm-dd、dd/mm/yyyy，带不带时间都行）解析成日再比，落在所选日期或区间内就算；原来拿存值文字去比，行里写 dd/mm/yyyy 时一行都查不到、区间只命中两端。原来按文字命中的行照样命中（老数据单日结果不变）；月份框不动。新增 dayNumsOf(文字)。
      v8.69（2026-12-01）：三处原来只能写说明代替的交互，现在可以真点（都不配不生效、原行为不变）：
             ① 整页表单明细表上方按钮 sec.table.btn 可写成对象 {label, opens|goto|done} → 走 fireBtn（opens 打开本页 dialogs 里的选择弹窗）；仍写字符串 = 原来只弹提示；
             ② 整页表单普通输入框 fd.append={label, opens|goto|done} → 框右侧接一个按钮（“快速添加”“选择”），走 fireBtn；
@@ -5870,6 +5871,12 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
     else if((m=at.match(/(\d+)\s*小时前/))) t=now-(+m[1])*36e5;
     else if(/刚刚/.test(at)) t=now;
     return t; }
+  /* §v8.70 列表日期筛选用：取出文字里所有日期 → 日序号 yyyymmdd 数组（认 yyyy-mm-dd、dd/mm/yyyy，带不带时间都行；与 dateOf 同两种日期顺序）。
+     dateOf 只认带时间的第一个时间、返回毫秒，筛选要比“日”且一行可能有多个日期、可能不带时间，所以另取；认不出 = 空数组 */
+  function dayNumsOf(s){ const at=String(s==null?'':s), out=[]; let m;
+    const re=/(?<!\d)(?:(\d{4})-(\d{1,2})-(\d{1,2})|(\d{1,2})\/(\d{1,2})\/(\d{4}))(?!\d)/g;
+    while((m=re.exec(at))){ const y=+(m[1]||m[6]), mo=+(m[2]||m[5]), d=+(m[3]||m[4]); if(mo>=1 && mo<=12 && d>=1 && d<=31) out.push(y*10000+mo*100+d); }
+    return out; }
   /* 数据里只写空壳 <i class="copy-ic" data-copy="X"></i>，渲染时补上图形 —— 免得每格都塞一份 SVG */
   function fillCopyIcons(s){
     return s.indexOf('copy-ic') < 0 ? s
@@ -8157,6 +8164,10 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
             if(w && !Array.isArray(w) && typeof w==='object' && Array.isArray(w.seg)){ const ct=w.col!=null ? rowPlainText([r[w.col]]) : t; return segHit(ct, w.seg, w.any||[]); }
             /* §v8.58 kwNot：{any:[…], not:[…], col?} → 命中 any 之一且不含 not 里任何一个才算（不配 not 的老写法不变） */
             if(w && !Array.isArray(w) && typeof w==='object' && Array.isArray(w.not)){ const ct=w.col!=null ? rowPlainText([r[w.col]]) : t; const has=x=>ct.includes(String(x).toLowerCase()); return (w.any||[]).some(has) && !w.not.some(has); }
+            /* §v8.70 日期筛选：{dr:[起,止], any:[原值…], col?} → 行里（或该列）任一日期（yyyy-mm-dd / dd/mm/yyyy）落在 [起,止] 内就算（null = 不限）；原来按原值文字包含命中的照样算 */
+            if(w && !Array.isArray(w) && typeof w==='object' && Array.isArray(w.dr)){ const ct=w.col!=null ? rowPlainText([r[w.col]]) : t;
+              if((w.any||[]).some(x=>ct.includes(String(x).toLowerCase()))) return true;
+              const lo=w.dr[0], hi=w.dr[1]; return dayNumsOf(ct).some(n=>(lo==null || n>=lo) && (hi==null || n<=hi)); }
             if(w && !Array.isArray(w) && typeof w==='object' && w.col!=null){ const ct=rowPlainText([r[w.col]]); return (w.any||[]).some(x=>ct.includes(String(x).toLowerCase())); }
             return Array.isArray(w)
               ? w.some(x=>t.includes(String(x).toLowerCase()))
@@ -9170,6 +9181,10 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
           const fdef = fs[+k];
           const arr = raw.map(x=>String(x==null?'':x).trim()).filter(x=>x && !/^全部/.test(x));
           if(!arr.length) return;
+          /* §v8.70 日期区间筛选（type:'date'，存值 YYYY-MM-DD）：原来拿存值当文字去比，行里日期写成 dd/mm/yyyy 就一行都查不到、区间也只命中两端那两天。
+             改成把行里的日期解析成日再比：落在 [开始,结束] 内就算（单日 = 开始结束同一天）；原来按文字命中的照样算 */
+          if(fdef && fdef.type==='date' && !fdef.month){ const n=dayNumsOf(arr.join(' '));
+            if(n.length){ shown.push(arr.join(' / ')); kw.push(Object.assign({dr:[Math.min(...n), Math.max(...n)], any:arr}, fdef.col!=null ? {col:fdef.col} : {})); return; } }
           const all = fdef ? msOpts(fdef) : [];
           /* 全选 = 不筛。§v6.14 按【内容】判，不按个数：切页签后选项变了（入库只有 1 个选项），勾的「已取消」1 个 = 选项 1 个 → 被当成全选不筛了 */
           if(all.length && all.every(o=>raw.map(x=>String(x)).indexOf(String(K(o)))>-1)) return;
@@ -9206,6 +9221,11 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
             if(nxt && /date/i.test(nxt.type||'') && ov.length && ov.every(x=>/时间$/.test(x))) return;
             if(nxt && (!nxt.type || /^(input|search|text)$/i.test(nxt.type)) && ov.length && ov.every(x=>/(号|人|客户|名称|编码|SKU|邮箱|手机|电话)$/.test(x))) return;   /* §v6.17 会计师›客户「客户邮箱」也是选按什么搜，原来漏判 → 选了必空 */
           }
+          /* §v8.70 单日框（type:'dateOne'，存值 YYYY-MM-DD）：按日比（行里 yyyy-mm-dd / dd/mm/yyyy 都认）。
+             两个单日框连着、后一个带 sepBefore（“开始 ~ 结束”）→ 前一个当开始（≥）、后一个当结束（≤）；单独一个 = 当天 */
+          if(fdef && fdef.type==='dateOne' && !fdef.month){ const n=dayNumsOf(v)[0];
+            if(n!=null){ const pv=fs[+k-1], isEnd=!!fdef.sepBefore && !!pv && pv.type==='dateOne', isStart=!isEnd && !!nxt && nxt.type==='dateOne' && !!nxt.sepBefore;
+              shown.push(v); kw.push(Object.assign({dr:[isEnd?null:n, isStart?null:n], any:[v]}, fdef.col!=null ? {col:fdef.col} : {})); return; } }
           shown.push(v);
           /* §v3.73 kwMap：一个选项可以对应多个关键词（展开成数组 = 其中一个命中就算）。
              「已取消或已退回」这种合并选项，行里其实写的是「已取消订单」「已退回订单」——
