@@ -314,7 +314,7 @@ description: PM 用的设计 skill — 学习设计规范 + 生成可点击 HTML
 
 凡是页面上**能被用户看见并点到**的东西——按钮、状态页签、查询、查看、行操作图标、链接、分页、勾选、筛选——点下去必须出现**弹窗 / 跳转 / 换数据 / toast** 之一。**点了没反应 = 摆设 = 这个模块没做完**，不是"先搭个架子以后补"。
 细则见 [`system-design-spec.md`](system-design-spec.md) §5.4「一次性到位铁律」，其中状态页签最容易做成摆设，写法坑见那一节第 1 条（`cfg.statusTabs` 要把 `rows` 挂在页签项自己身上，挂 `cfg.rowsByStatus` 点了不换数据）。
-同一页签里再按状态细分时一律用二级页签（`statusTabs[i].subTabs`），默认 UI 不用快捷筛选（`quickFilters`），只有 1:1 复刻且参照系统确有此控件才用；见 [`system-design-spec.md`](system-design-spec.md) §⑤a，`qa/list-standard-gate.js` 会判红。
+同一页签里再按状态细分时一律用二级页签（`statusTabs[i].subTabs`，并写 `subTabsStyle:"line"`，即真系统下划线式），默认 UI 不用快捷筛选（`quickFilters`），只有 1:1 复刻且参照系统确有此控件才用；见 [`system-design-spec.md`](system-design-spec.md) §⑤a，`qa/list-standard-gate.js` 会判红。
 
 #### 第 2 条：列表右侧三件套 + 勾选列，一个都不能少
 
