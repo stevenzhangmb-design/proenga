@@ -221,13 +221,15 @@ const SEL_FIND = `(function(){
     var fi=el.closest('.el-form-item,.ant-form-item,.form-item,tr,li');
     var l=fi&&fi.querySelector('.el-form-item__label,.ant-form-item-label,label,th,td');
     var t=(l&&l.textContent||'').replace(/\\s+/g,'').replace(/[:：*]/g,'').slice(0,20);
-    return t||el.getAttribute('placeholder')||(el.querySelector('input')||{}).placeholder||'';
+    var ph=el.querySelector('.ant-select-selection__placeholder,.el-select__placeholder,.ivu-select-placeholder,.ant-select-selection-placeholder');
+    return t||el.getAttribute('placeholder')||(el.querySelector('input')||{}).placeholder||(ph&&ph.textContent.trim())||'';   /* 筛选区下拉没标签时用占位文字当名（BigSeller 筛选区实测全是空名）*/
   };
-  var add=function(el,kind){var r=el.getBoundingClientRect();if(r.width<8||r.height<8||r.top<0||r.top>innerHeight)return;
-    var v=(el.querySelector('.el-select__selected-item,.el-select__placeholder,.ant-select-selection-item,.ant-select-selection-selected-value,.ant-select-selection__placeholder,.ant-cascader-picker-label,.ivu-select-selected-value,.ivu-select-placeholder,input')||el);
+  var add=function(el,kind){var r=el.getBoundingClientRect();if(r.width<8||r.height<8)return;   /* 屏幕外的也收（筛选区横向超出一屏实锤），点之前再滚进来 */
+    el.setAttribute('data-dc-sel',String(out.length));
+    var v=(el.querySelector('.el-select__selected-item,.el-select__placeholder,.ant-select-selection-item,.ant-select-selection-selected-value,.ant-select-selection__placeholder,.ant-cascader-picker-label,.ivu-select-selected-value,.ivu-select-placeholder,[class*=-select-selection-item],[class*=-select-selection-placeholder],[class*=category_name],input')||el);
     out.push({kind:kind,label:lab(el),value:((v.value!=null&&v.tagName==='INPUT')?v.value:v.textContent||'').replace(/\\s+/g,' ').trim().slice(0,40),
       x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)});};
-  [].slice.call(root.querySelectorAll('.el-select__wrapper,.el-select>.el-input,.ant-select-selector,.ant-select-selection,.ivu-select-selection')).forEach(function(e){add(e,'select')});
+  [].slice.call(root.querySelectorAll('.el-select__wrapper,.el-select>.el-input,.ant-select-selector,.ant-select-selection,.ivu-select-selection,a.ant-dropdown-trigger[class*=select],[class*=custom_select].ant-dropdown-trigger,[class*=-select-selector]:not(.ant-select-selector),[class*=-dropdown-trigger][class*=tree],[class*=-dropdown-trigger][class*=select]')).forEach(function(e){add(e,'select')});   /* Ant 自定义前缀（BigSeller 采购计划 bs-micro-*）按后缀认 */   /* 下拉按钮 + 自定义面板（BigSeller 所有分类）*/
   [].slice.call(root.querySelectorAll('.el-cascader>.el-input,.el-cascader .el-input__wrapper,.ant-cascader .ant-select-selector,.ant-cascader-picker')).forEach(function(e){add(e,'cascader')});
   var rg=[].slice.call(root.querySelectorAll('.el-radio-group,.ant-radio-group')).map(function(g){
     return {kind:'radio',label:lab(g),options:[].slice.call(g.querySelectorAll('.el-radio,.el-radio-button,.ant-radio-wrapper,.ant-radio-button-wrapper')).map(function(o){return o.textContent.replace(/\\s+/g,' ').trim()}),
@@ -239,13 +241,15 @@ const SEL_FIND = `(function(){
    调用前设 window.__selXY = {x,y}（触发框中心）。 */
 const SEL_OPTS = `(async function(){
   var nap=function(ms){return new Promise(function(z){setTimeout(z,ms)})};
-  var IT='.el-select-dropdown__item,.el-option,.ant-select-item-option,li.ant-select-dropdown-menu-item,.ivu-select-item,li[role=option],.el-cascader-node,.ant-cascader-menu-item';
+  var IT='.el-select-dropdown__item,.el-option,.ant-select-item-option,li.ant-select-dropdown-menu-item,.ivu-select-item,li[role=option],.el-cascader-node,.ant-cascader-menu-item,.ant-select-tree-node-content-wrapper,.el-tree-node__label,.ant-checkbox-wrapper,.el-checkbox,[class*=select_single_item],[class*=select_multiple_item],[class*=tree_node],[class*=-select-item-option]';   /* BigSeller 自研 bs-new-select */   /* 树形下拉 / 勾选列表也收 */
   var xy=window.__selXY||{x:0,y:0};
-  var pop=[].slice.call(document.querySelectorAll('.el-select-dropdown,.el-cascader__dropdown,.el-cascader-panel,.ant-select-dropdown,.ant-cascader-dropdown,.ant-cascader-menus,.ivu-select-dropdown,[role=listbox],.el-popper'))
+  var pop=[].slice.call(document.querySelectorAll('.el-select-dropdown,.el-cascader__dropdown,.el-cascader-panel,.ant-select-dropdown,.ant-cascader-dropdown,.ant-cascader-menus,.ivu-select-dropdown,[role=listbox],.el-popper,.ant-dropdown:not(.ant-dropdown-hidden),[class*=-select-dropdown]:not([class*=-hidden]),[class*=-dropdown]:not([class*=-hidden]):not([class*=-trigger]),.ant-select-open [class*=option_box],.ant-select-open [class*=option_list],[class*=select][class*=open] [class*=option]'))   /* BigSeller 筛选区：勾选面板就地展开在触发框里，不挂 body */
     .filter(function(e){var r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).display!=='none'&&getComputedStyle(e).visibility!=='hidden'&&e.querySelector(IT)})
     .sort(function(a,b){var ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect();
       return (Math.abs(ra.left-xy.x)+Math.abs(ra.top-xy.y))-(Math.abs(rb.left-xy.x)+Math.abs(rb.top-xy.y))})[0];
-  if(!pop) return JSON.stringify({opts:[],pos:[]});
+  if(!pop){ /* 面板开了但没选项：记“暂无数据”，区分于“没点开” */
+    var em=[].slice.call(document.querySelectorAll('.ant-empty-description,.el-select-dropdown__empty,[class*=empty],[class*=no_data],[class*=nodata]')).filter(function(e){var r=e.getBoundingClientRect();return r.width>0&&Math.abs(r.top-xy.y)<260&&Math.abs(r.left-xy.x)<400&&/暂无|无数据|Nos*data/i.test(e.textContent)})[0];
+    return JSON.stringify({opts:[],pos:[],empty:em?em.textContent.trim().slice(0,20):''}); }
   var seen={},opts=[],pos=[];
   var grab=function(){[].slice.call(pop.querySelectorAll(IT)).forEach(function(o){
     if(o.closest('.el-cascader-menu')&&o.closest('.el-cascader-menu')!==pop.querySelector('.el-cascader-menu'))return;
@@ -280,20 +284,29 @@ async function enumSelects(c, maxOpts) {
     await c.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1, buttons: 0 });
   };
   /* 只在下拉面板开着时按 Esc —— 面板已关时按 Esc 会把整个弹窗关掉，后面的下拉全抓空（自测实锤） */
-  const PANEL_OPEN = "[].slice.call(document.querySelectorAll('.el-select-dropdown,.el-cascader__dropdown,.ant-select-dropdown,.ant-cascader-dropdown,.ant-cascader-menus,.ivu-select-dropdown')).some(function(e){var r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'})";
-  const esc = async () => { if (!(await c.evalv(PANEL_OPEN))) return; await c.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await c.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); };
+  const PANEL_OPEN = "[].slice.call(document.querySelectorAll('.el-select-dropdown,.el-cascader__dropdown,.ant-select-dropdown,.ant-cascader-dropdown,.ant-cascader-menus,.ivu-select-dropdown,.ant-dropdown:not(.ant-dropdown-hidden),[class*=-select-dropdown]:not([class*=-hidden]),.ant-select-open [class*=option_box]')).some(function(e){var r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'})";
+  const esc = async () => { if (!(await c.evalv(PANEL_OPEN))) return;
+    const cb = await c.evalv("(function(){var b=[].slice.call(document.querySelectorAll('.ant-select-open button,.ant-select-open [class*=btn]')).filter(function(x){return /^(取\s*消|cancel)$/i.test(x.textContent.trim())&&x.getBoundingClientRect().width>0})[0];if(!b)return '';var r=b.getBoundingClientRect();return JSON.stringify({x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)})})()");
+    if (cb) { const q = JSON.parse(cb); await click(q.x, q.y); await sleep(300); return; }   /* 自带【取消/确定】的勾选面板：点取消，不改筛选 */ await c.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await c.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); };
   /* 窗口在后台时浏览器会暂停动画帧，下拉展开动画卡在高 0 → 0 项（自测实锤）。先前置窗口 + 打开焦点模拟 */
   try { await c.send('Page.bringToFront'); await c.send('Emulation.setFocusEmulationEnabled', { enabled: true }); } catch (_) {}
+  const startUrl = await c.evalv('location.href');
+  /* 点了某个选项页面跳走了（面板里带跳转链接，BigSeller 实锤）→ 立刻退回，记下来，这个下拉不再逐个点 */
+  const jumpedBack = async () => { const u = await c.evalv('location.href'); if (u === startUrl) return false; await c.evalv('history.back();1'); await sleep(3000); if ((await c.evalv('location.href')) !== startUrl) { await c.evalv('location.href=' + JSON.stringify(startUrl) + ';1'); await sleep(5000); } return true; };
   const found = JSON.parse(await c.evalv(SEL_FIND) || '{"items":[],"static":[]}');
   const out = found.static.map(s => Object.assign({}, s));
   for (let i = 0; i < found.items.length && i < 30; i++) {
     const it = JSON.parse(await c.evalv(SEL_FIND) || '{"items":[]}').items[i] || found.items[i];
     const rec = { kind: it.kind, label: it.label, value: it.value, options: [], effects: {} };
     /* 弹窗居中时内容一变（如选了某项后权重表消失）整个弹窗会上下移，触发框坐标跟着变 —— 每次重开前按序号重新定位（实机 BigSeller 实锤：只记下第一个选项的联动） */
-    const reTrig = async () => { const f = JSON.parse(await c.evalv(SEL_FIND) || '{"items":[]}').items[i]; if (f) { it.x = f.x; it.y = f.y; } await c.evalv('window.__selXY={x:' + it.x + ',y:' + it.y + '};1'); };
-    await c.evalv("window.__selXY={x:" + it.x + ",y:" + it.y + "};1"); await click(it.x, it.y); await sleep(500);
+    const reTrig = async () => { const f = JSON.parse(await c.evalv(SEL_FIND) || '{"items":[]}').items[i]; if (f) { it.x = f.x; it.y = f.y; }
+      const sc = await c.evalv("(function(){var e=document.querySelector('[data-dc-sel=\"" + i + "\"]');if(!e)return '';e.scrollIntoView({block:'center',inline:'center'});var r=e.getBoundingClientRect();var x=Math.round(r.left+r.width/2),y=Math.round(r.top+r.height/2);var h=document.elementFromPoint(x,y);return JSON.stringify({x:x,y:y,ok:!!(h&&(e===h||e.contains(h)||h.contains(e)))})})()");
+      if (sc) { const q = JSON.parse(sc); it.x = q.x; it.y = q.y; it.blocked = !q.ok; } await c.evalv('window.__selXY={x:' + it.x + ',y:' + it.y + '};1'); };
+    await reTrig();
+    if (it.blocked) { rec.blocked = '点位被别的元素挡住（侧栏/浮层），没点'; out.push(rec); continue; }   /* 实锤：筛选区横向滚动后左侧下拉被侧栏盖住，点到侧栏链接跳页 */
+    await click(it.x, it.y); await sleep(500);
     let o = JSON.parse(await c.evalv(SEL_OPTS, true) || '{"opts":[]}');
-    rec.options = o.opts;
+    rec.options = o.opts; if (o.empty) rec.emptyText = o.empty;
     /* 级联：逐个展开一级节点，收二级 */
     if (it.kind === 'cascader') {
       rec.children = {};
@@ -302,7 +315,8 @@ async function enumSelects(c, maxOpts) {
         rec.children[p.t] = JSON.parse(sub || '[]'); }
     }
     /* 逐个选中，看界面变化（只改表单，不保存）*/
-    if (it.kind === 'select' && o.pos.length > 1) {
+    rec.multi = await c.evalv("!!document.querySelector('.ant-select-open .ant-checkbox-wrapper,.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-dropdown-menu-item .ant-checkbox,.el-select-dropdown.is-multiple')");
+    if (it.kind === 'select' && o.pos.length > 1 && !rec.multi) {
       const base = JSON.parse(await c.evalv(SEL_SNAP) || '{"labels":[],"th":[],"tips":[]}');
       for (let k = 0; k < o.pos.length && k < (maxOpts || 15); k++) {
         if (k > 0) { await reTrig(); await click(it.x, it.y); await sleep(450); o = JSON.parse(await c.evalv(SEL_OPTS, true) || '{"pos":[]}'); }
@@ -310,6 +324,7 @@ async function enumSelects(c, maxOpts) {
         const pk = await c.evalv(`(function(){var t=${JSON.stringify(String((o.pos[k] || {}).t || ''))};var o=[].slice.call(document.querySelectorAll('.el-select-dropdown__item,.el-option,.ant-select-item-option,li.ant-select-dropdown-menu-item,.ivu-select-item,li[role=option]')).filter(function(e){var r=e.getBoundingClientRect();return e.offsetParent&&e.textContent.replace(/\\s+/g,' ').trim()===t})[0];if(!o)return '';o.scrollIntoView({block:'nearest'});var r=o.getBoundingClientRect();return JSON.stringify({t:t,x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)});})()`);
         const p = pk ? JSON.parse(pk) : null; if (!p) { await esc(); continue; }
         await click(p.x, p.y); await sleep(600);
+        if (await jumpedBack()) { rec.navigates = p.t; break; }
         const d = diffSnap(base, JSON.parse(await c.evalv(SEL_SNAP) || '{"labels":[],"th":[],"tips":[]}'));
         /* 选中值本身的显示变化不算联动（选项文字 / 原值），只留真正多出来 / 消失的字段、表头、提示 */
         const own = new Set(rec.options.concat([it.value]).map(s => String(s).replace(/（禁用）$/, '')));
@@ -386,7 +401,7 @@ const TOKENS = `(function(){
     const j = JSON.parse(fs.readFileSync(urlsFile, 'utf8'));
     let ps = j.候选列表页 || [];
     if (onlyMod) ps = ps.filter(p => p.split('/')[1] === onlyMod);
-    targets = ps.map(p => ({ url: j.origin.replace(/\/$/, '') + p, name: p.replace(/^\//, '').replace(/\//g, '-') }));
+    targets = ps.map(p => ({ url: j.origin.replace(/\/$/, '') + p, name: p.replace(/^\//, '').replace(/\//g, '-').replace(/[?&=:*"<>|]/g, '_') }));   /* 地址带 ?status= 时 Windows 文件名不能有 ? = 等（实锤：采购计划 3 页报告写不出来） */
     const before = targets.length;
     targets = targets.filter(t => !fs.existsSync(path.join(outDir, prefix + '-' + t.name + '-深层抓取报告.json')));
     console.log('路由清单 ' + before + ' 页' + (onlyMod ? '（模块 ' + onlyMod + '）' : '') +
@@ -416,12 +431,13 @@ const TOKENS = `(function(){
     const sel = await enumSelects(c);
     const f = path.join(outDir, prefix + '.selects.json');
     fs.writeFileSync(f, JSON.stringify(sel, null, 2), 'utf8');
-    sel.items.forEach(s => console.log('  ' + (s.label || s.kind) + '（' + s.kind + '·' + (s.options || []).length + ' 项）：' + (s.options || []).join(' / ') + (Object.keys(s.effects || {}).length ? '\n      联动：' + JSON.stringify(s.effects) : '')));
+    sel.items.forEach(s => console.log('  ' + (s.label || s.kind) + '（' + s.kind + '·' + (s.options || []).length + ' 项）：' + (s.options || []).join(' / ') + (s.emptyText ? '（面板显示：' + s.emptyText + '）' : '') + (Object.keys(s.effects || {}).length ? '\n      联动：' + JSON.stringify(s.effects) : '')));
     console.log('✓ ' + sel.items.length + ' 个下拉 → ' + f); try { c.close(); } catch (_) {} return;
   }
   const basePrefix = prefix;
   let pageIdx = 0;
   for (const tgt of targets) {
+  let pageSelDone = false;
   if (tgt) {
     pageIdx++;
     prefix = basePrefix + '-' + tgt.name;
@@ -678,11 +694,13 @@ const TOKENS = `(function(){
       let selN = 0;
       if (!noSelects && e.kind !== 'statusTab') {
         try {
-          const sel = await enumSelects(c);
+          const sel = await enumSelects(c); let selName = name;
+          /* 不在弹窗里 = 只是页面筛选区（行内展开/下拉菜单这类入口），每页只记一次，免得每个入口重复写同一份 */
+          if (!sel.inDialog) { if (pageSelDone) sel.items = []; else { pageSelDone = true; selName = prefix + '-页面筛选'; } }
           if (sel.items.length) {
-            fs.writeFileSync(path.join(outDir, name + '.selects.json'), JSON.stringify(sel, null, 2), 'utf8');
+            fs.writeFileSync(path.join(outDir, selName + '.selects.json'), JSON.stringify(sel, null, 2), 'utf8');
             selN = sel.items.length;
-            const empty = sel.items.filter(s => !(s.options || []).length);
+            const empty = sel.items.filter(s => !(s.options || []).length && !s.emptyText);
             console.log('     下拉 ' + selN + ' 个：' + sel.items.map(s => (s.label || s.kind) + '(' + (s.options || []).length + (Object.keys(s.effects || {}).length ? '·联动' : '') + ')').join(' '));
             if (empty.length) console.log('     ⚠ 下拉没展开出选项：' + empty.map(s => s.label || s.kind).join(' / '));
           }
