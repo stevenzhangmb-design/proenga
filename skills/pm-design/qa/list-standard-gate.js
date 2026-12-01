@@ -37,6 +37,7 @@
      （页面、byStatus、statusTabs[i]、subTabs[j] 覆盖项）出现非空 quickFilters 就判红：
      列表按状态细分一律用二级页签 statusTabs[i].subTabs。复刻模式 A、自定义 UI 不查。
      覆盖项里写 "quickFilters": null / [] 是在关掉上级配置，不算违规。
+     用户明确决定保留的位置：project-data 顶层写 "_quickFiltersKeep": {"<路径>": "<用户决定·日期>"}，只豁免登记的路径。
      --only-quickfilters：只查这一件（交付件自检 ①.6 用，免得把列表标配四件也带进去）。
 
    用法：
@@ -211,7 +212,13 @@ files.forEach(f => {
   const mode = modeOf(data);
   /* §2026-12-02 默认 UI 不用快捷筛选 */
   if (isDefaultUI(data)) {
-    const qh = findQuickFilters(data);
+    /* 用户明确决定保留的位置：project-data 顶层 "_quickFiltersKeep": {"<路径>":"<用户决定·日期>"}。
+       只豁免登记的那几处，新出现的照样判红；理由不能空。 */
+    const keep = (data._quickFiltersKeep && typeof data._quickFiltersKeep === "object") ? data._quickFiltersKeep : {};
+    const all = findQuickFilters(data);
+    const kept = all.filter(p => typeof keep[p] === "string" && keep[p].trim());
+    const qh = all.filter(p => !kept.includes(p));
+    kept.forEach(p => console.log("     · 用户决定保留 " + p + "：" + keep[p]));
     if (qh.length) {
       qfBad += qh.length; bad += qh.length;
       console.log('\n  ' + path.basename(f) + '：默认 UI 规范不用快捷筛选，列表按状态细分请用二级页签（subTabs） —— ' + qh.length + ' 处：');

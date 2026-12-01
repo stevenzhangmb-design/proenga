@@ -226,7 +226,7 @@
 
 - 同一个状态页签里还要再分几种状态时，一律用**二级页签**：骨架写 `statusTabs[i].subTabs=[{key,label,count?,kw:{col,any}|null,…覆盖项}]`，在主页签下面再出一行页签，计数写在页签文字后面的“(N)”，不用药丸。样式以骨架 `.status-tabs.sub-tabs` 为准：页签间距 `8px`、下边距 `12px`、无下划线；每个页签高 `30px`、左右内边距 `14px`、字号 `13px`、`1px #E4E7ED` 边框、圆角 `4px`、未选文字 `#909399`；选中浅蓝底 `#ecf1ff`、边框和文字 `#3363FF`。
 - **不用快捷筛选**（`quickFilters`，页签下方一行胶囊按钮）。快捷筛选不属于默认 UI 规范；只有用户选了“1:1 复刻参照系统”、而且参照系统确实有这个控件时才可以用。
-- 机器检查：`qa/list-standard-gate.js`（交付件自检 ①.6 和交付总闸都会跑）——选了默认 UI 的原型，project-data 里任何页面（含 `byStatus`、`statusTabs`、`subTabs` 的覆盖项）出现非空 `quickFilters` 就判红；复刻模式和自定义 UI 不查。覆盖项里写 `"quickFilters": null` 用来关掉上级配置，不算违规。
+- 机器检查：`qa/list-standard-gate.js`（交付件自检 ①.6 和交付总闸都会跑）——选了默认 UI 的原型，project-data 里任何页面（含 `byStatus`、`statusTabs`、`subTabs` 的覆盖项）出现非空 `quickFilters` 就判红；复刻模式和自定义 UI 不查。覆盖项里写 `"quickFilters": null` 用来关掉上级配置，不算违规。用户明确决定保留的已有位置，在 project-data 顶层写 `"_quickFiltersKeep": {"<路径>": "<用户决定和日期>"}`，只豁免登记的路径，新出现的照样判红。
 
 **⑤b 顶部导航 + 浏览器页签（layout-tabs·2026-09-17 冻结件提炼·灰底 #f2f2f2 的正主·别跟 ⑤ 状态页签混）**
 
