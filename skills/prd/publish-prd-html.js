@@ -115,7 +115,7 @@ if(location.hash)mark(decodeURIComponent(location.hash.slice(1)));})();</script>
 h = h.replace(/<body>/, '<body>\n' + toc + '<main>').replace(/<\/body>/, '</main>\n' + tocJs + '\n</body>');
 // 流程图：```mermaid 在浏览器里画成图（和 Word 里的流程图同源）
 if (/<pre class="mermaid">/.test(h)) {
-  const cand = [path.join(__dirname, 'vendor/mermaid.min.js'), path.join(__dirname, '../pm-design/vendor/mermaid.min.js'), path.join(__dirname, '../../../anno-server/vendor/mermaid.min.js')];
+  const cand = [path.join(__dirname, 'vendor/mermaid.min.js'), path.join(__dirname, '../pm-design/vendor/mermaid.min.js'), path.join(__dirname, '../../anno-server/vendor/mermaid.min.js'), path.join(__dirname, '../../../anno-server/vendor/mermaid.min.js')];   /* 同步服务放在工具包目录里（../../anno-server）或同级（../../../anno-server）都能找到 */
   const mm = cand.find(p => fs.existsSync(p));
   if (!mm) { console.error('找不到 mermaid.min.js，流程图会显示成代码'); process.exit(3); }
   fs.copyFileSync(mm, path.join(outDir, 'mermaid.min.js'));

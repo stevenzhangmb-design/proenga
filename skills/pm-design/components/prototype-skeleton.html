@@ -239,7 +239,7 @@
             不是过滤条件 —— 拿「开单时间」四个字去匹配行，一行都命中不了，列表直接「暂无数据」。
             复现：提交失败页动一下任意下拉 → 点查询 → 全空。改成只认纯数字 key（真正的筛选值）。
             影响面是所有用 combo 筛选的页面，不止单据管理。
-     v4.7：状态面板样式按真系统（TF Commerce「订单状态」.ws-side__item）逐值校正：
+     v4.7：状态面板样式按真系统（某零售系统「订单状态」.ws-side__item）逐值校正：
             项高41/项宽176/字号14/圆角4/左内边距16；选中=白底+蓝字#3363FF+字重500（原来写的浅蓝底是臆造）。
      v4.6 （2026-10-05）
      v4.6：修详情页「区块内页签」的真 bug —— 原来用 <component :is="'el-tabs'"> + <component :is="'el-tab-pane'">
@@ -249,7 +249,7 @@
      v4.5 （2026-10-04）
      v4.5：① 弹窗字段补 `type:'btns'` —— 弹窗筛选区那排按钮（选单据弹窗的「查询 / 重置」）。原来弹窗字段
             只有输入类控件，查询按钮放不进去，筛选条件填了没地方触发，弹窗等于只能看不能查。
-            ② 行操作图标表补 `pay`（钞票）。真系统 TF Commerce 批量销售订单的行操作是四个纯图标
+            ② 行操作图标表补 `pay`（钞票）。真系统 某零售系统 批量销售订单的行操作是四个纯图标
             「查看 / 支付 / 编辑 / 更多」，其中「支付」在图标表里没有名字，会回退成文字标签，
             跟旁边三个图标混排很难看。补上后四个一致。老原型没用这个名字，行为逐字不变。
      v4.4 （2026-10-03）
@@ -285,7 +285,7 @@
             ⑤ 权限矩阵：单元格 ctrl:'checkboxes'（一格多个勾选项，可带行内下拉）+ table.checkAll 总开关（半选态）；
                整页头 detailData.headClose:true → 「✕｜标题」（真系统新增/编辑整页的头，不是「‹返回」）。
      v3.98：单据报表「按月度」堆叠面积图 areaChart（面积图数据取自同一张表，图表与表格永远对得上）。
-     v3.94：整页表单「离开输入框就校验」detailData.validateOnBlur:true（真系统 UpSeller 创建手工单据：不是点保存才报错）。
+     v3.94：整页表单「离开输入框就校验」detailData.validateOnBlur:true（真系统 某跨境电商 ERP 创建手工单据：不是点保存才报错）。
             ① 必填字段失焦为空 → 红框 + 下方「缺少必填字段」，填上就自动消失；
             ② 表格列写 required / gt0 / maxLen → 单元格同样即时校验（单位「缺少必填字段」、数量·单价「填写值须大于0」、标题「限制 1-120 字符」）；
             ③ 哪个板块还有红的，右侧锚点栏那条就变红 + 跟一个 ⓘ；
@@ -315,7 +315,7 @@
      v3.81：批量弹窗勾选的票全被 exclude/selExclude 过滤 → 不开空弹窗，直接提示 allFilteredMsg。
      v3.80：按默认 UI 规范纠正 v3.79 —— ① 查看页「返回」改白底次按钮（§⑦b）；② 详情整页补摘要卡 detailData.summary
             （与 pageForm 同一套 .pf-detail-head），过程型单据 = 摘要卡 + 步骤条；③ 弹窗说明框 info 改用 §5.3c 注意事项框的
-            橙底令牌（原来照 UpSeller 用了蓝底，默认规范里没有蓝底提示框）。
+            橙底令牌（原来照 某跨境电商 ERP 用了蓝底，默认规范里没有蓝底提示框）。
 
      v3.79：① 整页只读 detailData.readonly:true 现在真的只读 —— 原来只把底部按钮换成【返回】，字段照样是输入框/下拉；
                现在每个字段显示成纯文字（roVal：下拉显示选项文字、开关显示是/否、空值 --），表格里的控件同理，
@@ -447,7 +447,7 @@ v3.33：左侧两栏再收窄（导航 248→210、状态面板 200→180）—�
 v3.32：totalsPos / toolsPos / sortBtn / totalsBtn 改走 pick2 —— v3.31 写成只读顶层 cfg，配在 byStatus[状态] 里完全不生效（页面上看不到任何变化）。
      v3.31：照真系统截图补三处 —— 筛选行右端按钮支持下拉（导出▾ 六项两组）；「单据总金额 ↗」放页签行右端（curTotalsPos:'tabs'）；「排序⇅ 总计N ‹1/4› 50条/页▾」放工具条行右端（curToolsPos:'toolbar'）。
      v3.30：蓝链单元格整格可点 —— 订单号这类两行文字的格子，点在两行之间的空隙时 e.target 是外层 div.cell，原来只往上找就静默无反应。
-     v3.29：状态面板 262→200px（实测 UpSeller 左栏总宽 228px，我们是导航栏+面板两层，面板还更宽）——内容区被压到 880px，宽表右半边挤出屏幕、列排序点不到。
+     v3.29：状态面板 262→200px（实测 某跨境电商 ERP 左栏总宽 228px，我们是导航栏+面板两层，面板还更宽）——内容区被压到 880px，宽表右半边挤出屏幕、列排序点不到。
      v3.28：行内操作图标 ——【真 bug】图标表里没有的名字会被原样当文案显示，页面上冒出 "send"/"print" 这种英文（用户逮到）；改成认不出就返回 null，模板自动回退成文字标签。同时补齐 print/issue/void/check/fix/ignore/import/export 等常用图标。
      v3.27：primaryBtn / listHelp / selectable 改走 pick2，跟着左面板状态变（既存 bug：只读顶层 cfg，byStatus 里写了不生效 —— 草稿的【创建单据】出不来、「提交失败」写的 selectable 勾选列也一直没生效）。
      v3.26：按钮可指名打开某个详情整页 {opens:'detailView', detailName:'…'} —— 工具栏主按钮没有"当前行"，原来只能靠行文本匹配 when，「创建单据」这类新建整页会打开别人的详情。
@@ -458,24 +458,24 @@ v3.32：totalsPos / toolsPos / sortBtn / totalsBtn 改走 pick2 —— v3.31 写
      v3.25d：quickRange 的 el-radio-button 补 :label —— 原型跑的 EP 2.4.4 只认 label，光写 value 会三个按钮一个都不选中（实测 input.checked 全 false）。骨架别处的 el-radio 本来就是双写。
      v3.25c：修 v3.25 的致命错 —— 初始化用的 watch 放在了 cfg 定义之前，immediate 立刻求值抛 "Cannot access 'cfg' before initialization"，整个 setup 挂掉、筛选区与表格【整块不渲染】。改成不用 watch，默认值在模板里兜底；快捷段的存放 key 加选项指纹，换页不串味。
      v3.25b：补两个筛选控件形态 —— type:'dateOne' 单日框、f.sepBefore 控件前分隔符（真系统电子单据报表是「开始时间 ~ 结束时间」两个独立框，不是一个 daterange）。
-     v3.25：真系统报表页版式一整套（实测 UpSeller 单据报表四页截图逐项对照）——
+     v3.25：真系统报表页版式一整套（实测 某跨境电商 ERP 单据报表四页截图逐项对照）——
        cfg.pageNotice 顶部蓝色信息条(可关) / filters[{type:'quickRange'}] 时间快捷段 / cfg.filterRightBtn 筛选行右端主按钮 /
        cfg.noSearchBtn 隐藏查询重置 / cfg.tabsPos:'top' 胶囊页签(筛选行下·卡片上) / cfg.statsTitle+statsCompare 统计卡白壳与「对比:环比▾」/
        灰底卡 .flat + 标签 ⓘ 口径说明(s[4]) / cfg.listTools 表格卡标题行右端「⚙自定义列|总计N|‹1/1›|50条/页▾」/
        列 {sortable:true} 真排序 + {fixed:'left'} 左固定 / 行 __cls:'sum-row' 汇总加粗行。
        并纠正 v3.24 的认知错误：筛选行那个 radio 是【时间快捷段】不是维度切换，statusRadio 已删。
      v3.24b：修 v3.24 —— statsPos/rangeNote 那段原先插进了 listHelp 的 tooltip 内容里（只在悬停时渲染，实测 .stat-card 根本不存在），已移到筛选区与表格之间；且改用骨架既有的数组格式 [label,value,hint,cls]。
-v3.24：报表页布局（照 UpSeller 实测坐标）—— ① 【结论已被 v3.25 推翻】我把筛选行那个 radio 当成了维度切换(type:'statusRadio')，实测它是【时间快捷段】(去年|今年|本月)，维度切换是筛选行下方的胶囊页签；statusRadio 已在 v3.25 删除，改用 quickRange + cfg.tabsPos:'top'；② cfg.statsPos:'below' 让统计卡片排在筛选行【下方】（骨架原本是卡片在上、筛选在下，顺序反了）；③ cfg.rangeNote 在卡片与表格之间加一行口径灰字。
+v3.24：报表页布局（照 某跨境电商 ERP 实测坐标）—— ① 【结论已被 v3.25 推翻】我把筛选行那个 radio 当成了维度切换(type:'statusRadio')，实测它是【时间快捷段】(去年|今年|本月)，维度切换是筛选行下方的胶囊页签；statusRadio 已在 v3.25 删除，改用 quickRange + cfg.tabsPos:'top'；② cfg.statsPos:'below' 让统计卡片排在筛选行【下方】（骨架原本是卡片在上、筛选在下，顺序反了）；③ cfg.rangeNote 在卡片与表格之间加一行口径灰字。
      v3.23：showIf 支持数组 —— 一个动作对应多种行状态（「去开单」要同时出现在待开单行和部分开单行），原来只认单值配不下。
      v3.22：EP_LOCALE 补 datepicker 节点（四语）—— 手写的最小语言包只有 pagination/table/select，date-picker 缺 weeks/months 就画不出日历格子：面板高度 0、月标题显示成 el.datepicker.year。所有日期选择器都受影响，之前只数元素个数没量高度，一直没发现。
      v3.21：修 v3.20 —— 给 picker 面板的 body-wrapper 设 flex-direction:column 会把面板高度压成 0（实测 h=0、日期表 0 张）。改为只把 sidebar 绝对定位到底部、面板留 padding，日历流不动。教训：EP picker 面板别动它的盒模型流。
-     v3.20：日期面板快捷项可底部横排 —— date 字段写 popperClass:'dp-shortcuts-bottom'。UpSeller 把「今天/最近7天/最近30天/本月」横着放在日历下方（OCR 坐标 y 相同），EP 默认是左侧竖排。
+     v3.20：日期面板快捷项可底部横排 —— date 字段写 popperClass:'dp-shortcuts-bottom'。某跨境电商 ERP 把「今天/最近7天/最近30天/本月」横着放在日历下方（OCR 坐标 y 相同），EP 默认是左侧竖排。
      v3.19：行内控件宽度加 !important —— EP 单个 date-picker 的根同时带 .el-input(width:100%)，会撑满整行把控件挤到 radio 下面（实测量到 440px）。
      v3.18：弹窗里的 radio 改用与 pageForm 相同的渲染块（含 o.inline）—— v3.16 补弹窗 radio 时写成了单行简版，v3.17 的行内控件在弹窗里不生效；同一能力两套渲染是隐患，合成一套。
-     v3.17：radio 选项右侧可挂输入控件 o.inline（date/select/input），未选中自动置灰 —— UpSeller「导出 XML 单据」是「○ 按月导出 [月份框] / ● 自定义导出 [日期框]」两行同时在，旧的 sub/badge 配不出来。
+     v3.17：radio 选项右侧可挂输入控件 o.inline（date/select/input），未选中自动置灰 —— 某跨境电商 ERP「导出 XML 单据」是「○ 按月导出 [月份框] / ● 自定义导出 [日期框]」两行同时在，旧的 sub/badge 配不出来。
      v3.16：通用弹窗字段渲染补 radio（原来只有 pageForm 有，弹窗里写 type:'radio' 会掉到兜底 el-input 渲染成输入框）。
      ⚠ 骨架里有 4 处字段渲染块，通用弹窗用的是含 reviewList/multiSelect/checkGrid 的那块 —— 改弹窗字段渲染时认准这几个键，别按 password/switch 之类到处都有的串定位（2026-09-04 连插错两次）。
-v3.15：date 字段支持 month:true（年份+月份网格面板）—— UpSeller「导出XML单据」的「按月导出」就是这个面板，原来只有 date/daterange 配不出来。
+v3.15：date 字段支持 month:true（年份+月份网格面板）—— 某跨境电商 ERP「导出XML单据」的「按月导出」就是这个面板，原来只有 date/daterange 配不出来。
 v3.14：弹窗里的日期字段支持 range:true（daterange）与 shortcuts（本月/上月/近N天）—— 原来弹窗只能选单日，「按日期导出」这类要区间的场景配不出来。
 v3.13：blockIf 支持数组（一个按钮可挂多条拦截规则），向后兼容单对象写法。同时更正 §5.3t 注释里的 Manifestação 规则：结论性事件之间可互相覆盖（以最后一个为准），只有 Ciência 不能在结论性事件之后提交。
 v3.12：选项的禁用原因不再拼进 label —— EP 的 label 同时用于下拉项和触发器回显，拼进去会让选中框显示一长串被截断的说明（用户截图逮到）。改为 label 只放选项名、原因走 el-option 插槽的小灰字。同时 optionRules.disable 支持 {opt,reason}，一条规则禁多项时各给各的短原因（共用一句常常对不上）。
@@ -506,7 +506,7 @@ v1.8：真下载 —— 弹窗/按钮写 download:{filename,mime,content} → Bl
 v1.7：整页 detailData.btnPos:'top' —— 操作按钮渲染在标题栏右侧(照 某真实业务系统 退票编辑页)；不写则仍是底部固定条。
 v1.6：cfg.actionsWidth —— 操作列宽可显式指定(对齐真实系统实测值)；不写则仍走自动估算。
 v1.5：弹窗表格支持 radio 单选列 + 第二张表 table2（单元格渲染仍只一份）；表单 type:'button' 支持 disabled。
-v1.4：表单字段 type:'pick' —— 只读输入+蓝色「选择」文字链→开弹窗（ERP 选单据通用范式，照实测 TF Loja）。
+v1.4：表单字段 type:'pick' —— 只读输入+蓝色「选择」文字链→开弹窗（ERP 选单据通用范式，照实测 某零售系统）。
 v1.3：详情区块内页签——section 写 tabs:[{label,table?|fields?}] → 同卡片左右切换（「明细/操作日志」通用范式）；不写则渲染与 v1.2 逐字一致。
 v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDevkit→__anno.exportDevkit) +【🚀 一键生成代码】(annoGenCode→__anno.generateCode)·i18n exportDevkit/genCode·return 已补。
      ────────────────────────────────────────────────────────────────────────
@@ -533,7 +533,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
   body{margin:0;font-family:"Helvetica Neue",Helvetica,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","微软雅黑",Arial,sans-serif;background:#f2f3f5;color:#333;font-size:14px;}  /* 字体族+14px 均对齐真系统(实测 2026-09-09 --el-font-family / body font-size=14px)·原 Noto Sans SC/缺省字号=漂移 */
   /* §导航侧栏：height(非 min-height)+overflow-y:auto —— 菜单组全展开超一屏时【侧栏内部滚动】。
      用 min-height 会被内容撑得比视口高、又是 position:fixed，overflow 失效→底部菜单够不到(2026-07-11 真机实测逮到)。 */
-  /* §顶部导航（真系统 TF OMS 就是顶部导航模式·2026-07-12 实测对齐）：深色条 50px + 横向主菜单(悬停展开) + 内容全宽·无侧栏 */
+  /* §顶部导航（真系统 某 OMS 就是顶部导航模式·2026-07-12 实测对齐）：深色条 50px + 横向主菜单(悬停展开) + 内容全宽·无侧栏 */
   .topnav{display:flex;align-items:center;margin-left:10px;}
   .topnav .tn{position:relative;}
   .topnav .tn-btn{border:0;background:transparent;color:#cdd8ee;font-size:14px;padding:0 14px;height:50px;line-height:50px;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:5px;}
@@ -830,7 +830,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
   .stat-card.up .stat-hint{color:#67C23A;font-size:12px;font-weight:600;}
   .stat-card.down .stat-hint{color:#F56C6C;font-size:12px;font-weight:600;}
   .stat-card.flat0 .stat-hint{color:#909399;font-size:12px;}
-  /* §v3.25 真系统报表页版式（实测 UpSeller 单据报表四页） */
+  /* §v3.25 真系统报表页版式（实测 某跨境电商 ERP 单据报表四页） */
     .page-notice{display:flex;align-items:center;gap:9px;background:#EAF3FF;border:1px solid #D3E4FB;border-radius:6px;padding:10px 14px;margin-bottom:14px;color:#1F3D6B;font-size:13px;}
     .page-notice .pn-ic{color:#3363FF;font-size:14px;line-height:1;}
     .page-notice .pn-x{margin-left:auto;cursor:pointer;color:#8A9BB5;font-size:14px;line-height:1;padding:2px 4px;}
@@ -1041,7 +1041,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
   .cell-pop-tb th:last-child,.cell-pop-tb td:last-child{text-align:right;white-space:nowrap;}
   .cell-pop-tb td{padding:6px 10px;color:#444;border-bottom:1px solid #f2f4f7;}
   .cell-pop-tb tr:last-child td{border-bottom:none;}
-  /* §v6.11 点开式小浮层（subPop）：锚在链接正下方、能移进去点里面的单号、内容多了自己滚动（UpSeller Return History）。2026-10-16 */
+  /* §v6.11 点开式小浮层（subPop）：锚在链接正下方、能移进去点里面的单号、内容多了自己滚动（某跨境电商 ERP Return History）。2026-10-16 */
   .cell-pop-float.is-sticky{pointer-events:auto;max-height:260px;overflow:auto;}
   .cell-pop-float.is-sticky .cell-pop-tb th:last-child,.cell-pop-float.is-sticky .cell-pop-tb td:last-child{text-align:left;}
   .sub-pop-link{color:#3363FF;font-size:12px;cursor:pointer;}
@@ -1055,7 +1055,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
   .cell-pop-grid .cell-pop-val{line-height:22px;font-size:13px;}
   .cell-pop-grid .copy-ic{align-self:center;}
   .cell-pop-val{color:#303133;word-break:break-all;font-family:Consolas,Menlo,monospace;}
-  /* §v3.61 详情表单：输入框右侧单位 / 前置下拉+输入 / 合计区（UpSeller 创建手工单据 截图量：合计区 标签列约 235px、行高约 34px） */
+  /* §v3.61 详情表单：输入框右侧单位 / 前置下拉+输入 / 合计区（某跨境电商 ERP 创建手工单据 截图量：合计区 标签列约 235px、行高约 34px） */
   .fd-suffix{color:#909399;font-size:13px;}
   .fd-input-select .el-input-group__prepend{padding:0;background:#fff;}
   .fd-input-select .el-input-group__prepend .el-select{margin:0;}
@@ -1243,7 +1243,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
     .sb-status .sp-grouphead{color:#303133;}
     .sb-status .sp-caret{color:#a8abb2;font-size:12px;}
   .status-panel .sp-title{padding:12px 14px;font-size:15px;font-weight:600;color:#303133;}
-  /* §v4.7 2026-10-05 登真系统（TF Commerce 批量销售订单「订单状态」面板 .ws-side__item）逐值实测校正：
+  /* §v4.7 2026-10-05 登真系统（某零售系统 批量销售订单「订单状态」面板 .ws-side__item）逐值实测校正：
        项高 41px · 字号 14px · 圆角 4px · 左内边距 16px
        选中 = 【白底 + 蓝字 #3363FF + 字重 500】，**不是浅蓝底**（原来写的 #eef3ff 是我臆造的）
        未选 = 透明底 + #333（原来写的 #444 也差一档） */
@@ -1286,7 +1286,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
   .tf-alert-fold:hover{color:#8a5a1f;}
   /* §v3.79 蓝底说明框（真系统开具更正单顶部）：浅蓝底、深色字、右侧/右下蓝色「查看更多 ∨ / 收起 ∧」 */
   /* §v3.80 按默认规范 §5.3c 注意事项框取色（橙底 #fdf6ec · ⓘ #f2ac3a · 字 #7d5a2a · 14px/22px · padding 12 16 · 圆角 4），
-     不用 UpSeller 的蓝底 —— 本项目功能照 UpSeller、UI 走我们默认规范（三种模式里的 B）。 */
+     不用 某跨境电商 ERP 的蓝底 —— 本项目功能照 某跨境电商 ERP、UI 走我们默认规范（三种模式里的 B）。 */
   .dlg-info{display:flex;align-items:flex-end;gap:16px;background:#fdf6ec;border-radius:4px;padding:12px 16px;margin:0 0 16px;
     color:#7d5a2a;font-size:14px;line-height:22px;}
   .dlg-info .tf-alert-ic{align-self:flex-start;}
@@ -1442,7 +1442,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
   .pf-radio-row .pf-inline-ctrl,
   .pf-radio-row .pf-inline-ctrl.el-input{flex:0 0 auto !important;width:236px !important;}
   .pf-radio-row .pf-inline-ctrl.el-date-editor--daterange{width:300px !important;}
-  /* §v3.21 日期面板快捷项【底部横排】（UpSeller 实拍：日历在上、四个快捷横排在下）
+  /* §v3.21 日期面板快捷项【底部横排】（某跨境电商 ERP 实拍：日历在上、四个快捷横排在下）
      v3.20 曾用 flex-direction:column 改 body-wrapper，把面板高度压成了 0 —— EP 的
      picker 面板对内部盒模型很敏感，别动它的流。这里只把 sidebar 抽出来绝对定位到底部，
      面板底部用 padding 让出空位，日历本身一点不动。 */
@@ -1682,7 +1682,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
   .dv-errsum-it u{text-decoration:none;color:var(--el-color-primary);margin-left:8px;}
   .el-form-item.is-err .el-input__wrapper,.el-form-item.is-err .el-select__wrapper,.el-form-item.is-err .el-textarea__inner{box-shadow:0 0 0 1px #f56c6c inset !important;}
   .fd-err{color:#f56c6c;font-size:12px;line-height:18px;margin-top:4px;}
-  /* §v3.94 离开输入框即校验（UpSeller 创建手工单据）：锚点栏该板块变红并跟一个红 ⓘ；表格单元格下方出红字 */
+  /* §v3.94 离开输入框即校验（某跨境电商 ERP 创建手工单据）：锚点栏该板块变红并跟一个红 ⓘ；表格单元格下方出红字 */
   .detail-anchors .da.err{color:#f56c6c;}
   .detail-anchors .da.err.on{color:#f56c6c;}
   /* §v5.9 注意：anchorPos:'right' 的右移由 §v3.47 的 `.detail-view.anchors-right{flex-direction:row-reverse}`
@@ -1747,7 +1747,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
   .list-help-pop .lh-body ul{margin:2px 0 4px;padding-left:18px;list-style:disc;}
   .list-help-pop .lh-body ul ul{list-style:circle;margin:0;}
   .list-help-pop .lh-body li{margin:1px 0;}
-  /* ════════ §v5.2 结算台(POS) —— 数值全部按 2026-10-08 登录 TF Commerce /cashier 实测 ════════
+  /* ════════ §v5.2 结算台(POS) —— 数值全部按 2026-10-08 登录 某零售系统 /cashier 实测 ════════
      顶栏 57px 白底下边框 #ebeef5 · 网点绿标 12px/#67c23a/底 #f0f9eb/边 #b3e19d/radius4
      左结账清单栏 460px · 其表头 48px padding 14/16 · 中工具条按钮 120×36 · body 14px */
   /* §v5.3 高度减的是【顶栏+页签条+卡片内边距】的总和，不是只减顶栏 —— 原来 92px 算少了，
@@ -1770,7 +1770,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
   .pos-tbtn{height:32px;padding:0 14px;border:1px solid #dcdfe6;background:#fff;border-radius:4px;font-size:14px;color:#303133;cursor:pointer;}
   .pos-tbtn:hover{border-color:#3363FF;color:#3363FF;}
   .pos-user{font-size:14px;color:#303133;}
-  /* §v6.0 结算台模块切换抽屉 —— 2026-10-10 登录真系统 TF Commerce /cashier 实测逐值复刻。
+  /* §v6.0 结算台模块切换抽屉 —— 2026-10-10 登录真系统 某零售系统 /cashier 实测逐值复刻。
      真系统里结算台【没有菜单栏】：点左上角那个图标，从左边滑出 320px 抽屉，里面 5 张卡片，
      点哪张进哪个模块。下面每个数字都是 getComputedStyle 抽的，不是估的：
        抽屉 320 宽 / 遮罩 rgba(0,0,0,.5) / 标题 16px·600·#303133·padding 20 16 16
@@ -2637,7 +2637,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
                序列号 / A1证书 / 零售电子单据配置 / 关联网点 / 税种列表 / 出票规则 全都够不着（电商同配置同样中招）。
                滚动模式下锚点栏只是个方便入口，侧边菜单在时藏掉没问题，所以只放开 pane 模式。 -->
           <!-- §v5.9 再放开一种：页面自己声明了 anchorPos（左/右）＝它明确要锚点栏，侧边菜单在也要显示。
-               原规则「侧边菜单在时一律藏掉」把 UpSeller 创建手工单据那种【右侧锚点栏】整个藏没了，
+               原规则「侧边菜单在时一律藏掉」把 某跨境电商 ERP 创建手工单据那种【右侧锚点栏】整个藏没了，
                连带 anchorErr 的红 ⓘ 也永远看不到 —— 32 个字段的长表单恰恰最需要它。 -->
           <div v-if="detailData.anchors && (menuMode!=='side' || detailData.anchorMode==='pane' || detailData.anchorPos)" class="detail-anchors">
             <!-- §v4.3 anchorsTitle → 锚点栏顶上的分组标题（真系统 OMS「编辑业务账号」左栏第一行是「业务账号」，下面才是 公司信息/序列号/…） -->
@@ -2910,7 +2910,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
               <div v-if="pn.table && pn.table.rel" class="dv-tb-rel"><template v-for="(seg,si) in relSegs(pn.table.rel)" :key="'rl'+si"><a v-if="seg.no" class="cell-link" style="cursor:pointer" @click.stop="dvRelGo(pn.table.rel)">{{ seg.t }}</a><span v-else>{{ seg.t }}</span></template></div>
               <!-- §v8.30（S）table.minRowsInline:true → 点了提交后行数不够 minRows 时，表格下面红字显示 minSubmitMsg/minMsg，锚点也变红（不配不生效） -->
               <div v-if="minRowsErr(pn)" class="cell-err" style="margin-top:6px;white-space:normal">{{ minRowsErr(pn) }}</div>
-              <!-- §v3.61 detailData.reqStarAfter:true → 必填红星放在字段名后面（UpSeller 创建手工单据：「业务账号*」） -->
+              <!-- §v3.61 detailData.reqStarAfter:true → 必填红星放在字段名后面（某跨境电商 ERP 创建手工单据：「业务账号*」） -->
               <!-- §v3.99 整页板块也能「标签在左、控件在右」：sec/pn 写 labelPos:'left'（+labelWidth）。
                    原来这里写死 label-position="top"，与真系统那种左标签的整页表单对不上。 -->
               <el-form v-else :label-position="(pn.labelPos||sec.labelPos)==='left'?'left':'top'"
@@ -2983,7 +2983,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
                     <el-input v-model="fd.value" readonly :placeholder="phOf(fd.ph, fd.label, 1, fdDisabled(fd))" :disabled="fdDisabled(fd)" style="flex:1"></el-input>
                     <a class="fd-pick" @click="fd.opens ? (dlgRow=null, dialogName=fd.opens) : msg(L(fd.label))">{{ L(fd.pickText||T('select')||'选择') }}</a>
                   </div>
-                  <!-- §v3.61 日期时间（UpSeller「出入库时间」：日历 + 时/分/秒 + 此刻/确定）
+                  <!-- §v3.61 日期时间（某跨境电商 ERP「出入库时间」：日历 + 时/分/秒 + 此刻/确定）
                        写法：{type:'datetime', value:'06/09/2026 18:51:40', format:'DD/MM/YYYY HH:mm:ss'} -->
                   <el-date-picker v-else-if="fd.type==='datetime'" v-model="fd.value" type="datetime" style="width:100%" @blur="dvBlur(fd)" @change="dvBlur(fd)"
                                   :format="fd.format||'DD/MM/YYYY HH:mm:ss'" :value-format="fd.format||'DD/MM/YYYY HH:mm:ss'"
@@ -3018,7 +3018,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
                     </template>
                     <span v-if="fd.addBtn" class="fd-group-add" @click="msg(L(fd.label)+'：'+T('rowAdded'))">⊕</span>
                   </div>
-                  <!-- §v3.61 前置下拉 + 输入（UpSeller 承运商「税号」= [个人编号▾|企业编号] + 输入；占位符随所选类型变）
+                  <!-- §v3.61 前置下拉 + 输入（某跨境电商 ERP 承运商「税号」= [个人编号▾|企业编号] + 输入；占位符随所选类型变）
                        写法：{type:'inputSelect', selectOptions:['个人编号','企业编号'], selectValue:'个人编号', selectWidth:90, phBy:{个人编号:'000.000.000-00',企业编号:'00.000.000/0000-00'}} -->
                   <!-- §v5.9 inputSuggest：能自己打字、也能从历史里挑（真系统「开单事由」就是这种）。
                        普通 input 挑不了历史，纯 select 又打不了新词 —— 这一类字段必须两者都要。 -->
@@ -3035,7 +3035,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
                   </el-input>
                   <!-- §5.3o 普通输入：支持【前缀标签】(真系统「交易性质」= [出库]+输入) 与【字数统计】(39/60)
                        写法：{ label:"交易性质", prefix:"出库", max:60 } / { label:"税种名称", max:1000 }
-                       §v3.61 fd.suffix：输入框内右侧单位（UpSeller「运费 0,00 BRL」） -->
+                       §v3.61 fd.suffix：输入框内右侧单位（某跨境电商 ERP「运费 0,00 BRL」） -->
                   <el-input v-else v-model="fd.value" :placeholder="phOf(fd.ph, fd.label, 0, fdDisabled(fd))" :disabled="fdDisabled(fd)"
                             :maxlength="fd.maxSoft?undefined:fd.max" :show-word-limit="!!fd.max && !fd.maxSoft" @blur="dvBlur(fd)" @input="fd.maxSoft && (fd._err || String(fd.value||'').length>fd.max) && dvBlur(fd)"><!-- §v8.30（S）fd.maxSoft:true → 不在输入框里截断（粘贴超长也保留），超过 max 就红字提示 maxMsg（默认「{f}最多 N 个字符」），右侧仍显示 n / max 计数 -->
                     <template v-if="fd.maxSoft && fd.max && !fd.suffix" #suffix><span class="el-input__count" :style="String(fd.value||'').length>fd.max?{color:'#f56c6c'}:null"><span class="el-input__count-inner">{{ String(fd.value||'').length }} / {{ fd.max }}</span></span></template>
@@ -3049,7 +3049,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
                   <div v-if="fieldErr(sec,fd)" class="fd-err"><span v-if="!fd._err">⚠ </span>{{ fieldErr(sec,fd) }}</div>
                 </el-form-item>
               </el-form>
-              <!-- §v3.61 合计区：pn.summary=[{label,value,strong?}] → 表单下方单独一块（UpSeller 支付信息下的 产品总额/运费/折扣/合计）；
+              <!-- §v3.61 合计区：pn.summary=[{label,value,strong?}] → 表单下方单独一块（某跨境电商 ERP 支付信息下的 产品总额/运费/折扣/合计）；
                    strong:true 的行上方加分隔线、字加粗 -->
               <div v-if="pn.summary" class="dv-summary">
                 <div v-if="pn.summaryTitle" class="dv-summary-title">{{ L(pn.summaryTitle) }}</div>
@@ -3360,7 +3360,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
                           :class="f.width?'fw-fixed':''" :style="f.width?{width:f.width+'px'}:null">
               <!-- §5.3b 组合筛选(真系统 zgl-search-box·下拉选字段+输入值+精确/模糊)：type:'combo' 时渲染三段组合控件 -->
               <!-- §5.3b 组合筛选有 3 种形态（2026-07-14 实测校正）：
-                   ① 三段：[字段▾][输入⌕][精确/模糊▾]  ← 默认（TF OMS 单据管理）
+                   ① 三段：[字段▾][输入⌕][精确/模糊▾]  ← 默认（某 OMS 单据管理）
                    ② 两段：[字段▾][输入⌕]              ← 写 match:null（某真实业务系统 待导入的「单据号」）
                    ③ 日期：[字段▾][日期选择器📅]        ← 写 dateMode:true（某真实业务系统 的「开单时间」= 选时间字段 + 选日期） -->
               <!-- §v3.25b f.sepBefore：控件前的分隔符（真系统「开始时间 ~ 结束时间」中间那个 ~） -->
@@ -3633,7 +3633,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
               </template>
             </span>
             <!-- ╔══ §v7.0 列表标配三件套（2026-11-04 用户明令 · 默认就有，不配也有）══════════════
-                 为什么内置而不是让每个项目自己配：真系统（TF OMS/WMS）每个列表右端都有这些，
+                 为什么内置而不是让每个项目自己配：真系统（某 OMS/WMS）每个列表右端都有这些，
                  可骨架以前把它们全交给 project-data 去写 —— `selectable` / 导出 / 刷新 默认全关，
                  于是"有没有"全看画原型时记不记得写一行。靠记性 = 必漏，用户为此反复返工。
                  现在反过来：**不写就是真系统的样子**，要【关】才需要显式写理由。
@@ -3641,7 +3641,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
                  三件各自的真值依据（2026-11-04 用 skills/rpa/layout.js 抽 5 个模块页实测）：
                    · 导出     ✅ 真系统 98 页有，**白底边框按钮 + ∨ 下拉**（按勾选导出 / 按筛选导出）
                    · 刷新 ⟳   ✅ 真系统有，class el-icon refresh-icon，**20×20**，工具条行最右
-                   · 自定义列 ❌ TF OMS/WMS 实测【没有】→ 按用户 2026-11-04 要求纳入默认规范
+                   · 自定义列 ❌ 某 OMS/WMS 实测【没有】→ 按用户 2026-11-04 要求纳入默认规范
                              （所以它只在模式 C 默认开；复刻模式 A 请显式 listStd:{cols:false}）
 
                  ⚠️ 别再把导出写进 cfg.listTools —— 那条路渲染成 .lt-btn 蓝色文字链，
@@ -3715,14 +3715,14 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
                     <span v-if="String(L(row[g.idx].t)).indexOf('<')>-1" class="cell-pop-ref" @mouseenter="cellPopShow($event,row[g.idx])" @mouseleave="cellPopHide" v-html="L(row[g.idx].t)"></span>
                     <span v-else class="cell-pop-ref" @mouseenter="cellPopShow($event,row[g.idx])" @mouseleave="cellPopHide">{{ L(row[g.idx].t) }}</span>
                     <span v-if="row[g.idx].sub" class="cell-sub" v-html="L(row[g.idx].sub)" @click.stop="onCellAct"></span>
-                    <!-- §v6.11 subPop:{text,pop,popTable,popWidth} → 值下面一行蓝字，点开锚在它下方的小浮层（UpSeller Return History） -->
+                    <!-- §v6.11 subPop:{text,pop,popTable,popWidth} → 值下面一行蓝字，点开锚在它下方的小浮层（某跨境电商 ERP Return History） -->
                     <div v-if="row[g.idx].subPop"><span class="sub-pop-link" @click.stop="cellPopShow($event,row[g.idx].subPop,true)">{{ L(row[g.idx].subPop.text) }}</span></div>
                   </span>
                   <!-- §v6.9 列表单元格「蓝链 + ✏️」：真系统单据主体的「绑定店铺」列就是这个样子
                        （`多个(2)` 蓝链，后面跟一个铅笔图标，点了进编辑页并定位到那个板块）。
                        写法：{cellLink:{text:'多个(3)', opens:'detailView', anchor:'hqstores', tip:'…'}, edit:{...}}
                        注意：详情表格里的 ctrl:'link' 主列表【不认】，所以单独给一条分支。 -->
-                  <!-- §v6.12 单据主体「关联网点/仓库」「绑定店铺」列（照 UpSeller 公司列表，2026-10-19）：
+                  <!-- §v6.12 单据主体「关联网点/仓库」「绑定店铺」列（照 某跨境电商 ERP 公司列表，2026-10-19）：
                        ① 没关联：{cellLink:{text:'关联网点/仓库', plus:true, opens:'detailView', anchor:'stores'}, warn:'业务账号未关联…'}
                           → 蓝色「＋ 关联网点/仓库」，下面一行红字提示，点了进编辑页并定位到那个板块；
                        ② 关联多个：{listPop:{text:'已关联网点/仓库(3)', pop:[{cells:[…]}], popTable:{cols:[…]}}, edit:{…}}
@@ -3985,7 +3985,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
             </template>
           </div>
         </div>
-        <!-- §v6.0 结算台共用外壳 —— 真系统（TF Commerce /cashier，2026-10-10 实测）的结算台是独立应用，
+        <!-- §v6.0 结算台共用外壳 —— 真系统（某零售系统 /cashier，2026-10-10 实测）的结算台是独立应用，
              【没有菜单栏】：顶栏是四个模块共用的一条，换模块靠左上角图标拉出抽屉。所以这条顶栏从 .pos
              内部挪到外面，结算 / 交接日终汇总 / 订单管理 / 网点预订 四个页面都挂它。 -->
         <template v-if="isPosPage">
@@ -4040,7 +4040,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
         <div v-if="curPosHw" class="hw" :data-annotation="ak('硬件设备')">
           <div class="hw-banner">
             <!-- 标题单独成行（里面别塞别的元素），否则保真审计的「分区标题」识别会把它漏掉 -->
-            <div class="hw-bt"><span>{{ L(curPosHw.bannerTitle||'TF Loja 打印助手') }}</span></div>
+            <div class="hw-bt"><span>{{ L(curPosHw.bannerTitle||'打印助手') }}</span></div>
             <em v-if="!hwDetected" class="hw-warn">{{ L(curPosHw.notFound||'未检测到，请下载安装并启动后点「刷新」') }}</em>
             <div class="hw-bd">{{ L(curPosHw.bannerDesc) }}</div>
             <div class="hw-bb">
@@ -5709,7 +5709,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
     pickOne:      {zh:'请至少勾选一项。',       en:'Please select at least one item.', pt:'Selecione ao menos um item.', spa:'Seleccione al menos un elemento.'},
     noticeTitle:  {zh:'注意事项：',           en:'Notes:',                pt:'Observações:',          spa:'Notas:'},
     saveRules:    {zh:'保存前会校验：',       en:'Checked before saving:', pt:'Validado ao salvar:',  spa:'Se valida al guardar:'},
-    /* §v3.94 离开输入框即校验用的三句提示（真系统 UpSeller 创建手工单据逐字） */
+    /* §v3.94 离开输入框即校验用的三句提示（真系统 某跨境电商 ERP 创建手工单据逐字） */
     reqMissing:   {zh:'缺少必填字段',         en:'Required field is missing', pt:'Campo obrigatório não preenchido', spa:'Falta un campo obligatorio'},
     /* §v6.19 字段提示统一句式（与 PRD 规范 §4.5.3 同一套·用户 10-26 定）：{f}=字段名（取当前语言的字段名），{n}{x}{y}=数字 */
     batchPh: {zh:'批量搜索用逗号,隔开',   en:'Separate multiple values with commas', pt:'Separe vários valores com vírgula', spa:'Separe varios valores con comas'},   /* §v8.66 组合框没写 ph 时的默认占位 */
@@ -5929,7 +5929,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
         import:'<path d="M12 14.5V3.5m0 11-4-4m4 4 4-4M4.5 20.5h15"/>',
         export:'<path d="M12 3.5v11m0-11-4 4m4-4 4 4M4.5 20.5h15"/>',
         more:  '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
-        /* §v4.5 pay：钞票 —— 真系统（TF Commerce 批量销售订单）行操作第二个就是它「支付」，原来没有这个名字会回退成文字，
+        /* §v4.5 pay：钞票 —— 真系统（某零售系统 批量销售订单）行操作第二个就是它「支付」，原来没有这个名字会回退成文字，
            跟旁边三个纯图标混排很难看。 */
         pay:   '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/>',
         mail:  '<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.5 7 12 13l8.5-6"/>',
@@ -5982,7 +5982,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
       const tbHide = k => { const v=viewOf(curView.value); return !!(v && Array.isArray(v.topbarHide) && v.topbarHide.indexOf(k)>-1); };
       /* §v4.2 视图自带的顶栏右侧按钮（真系统会计师端的「? 帮助」） */
       const topbarExtra = computed(()=>{ const v=viewOf(curView.value); return (v && v.topbarExtra) || []; });
-      /* §v4.2 视图自带页脚（真系统会计师端底部 © 2026 UpSeller｜服务条款｜隐私政策｜帮助中心） */
+      /* §v4.2 视图自带页脚（真系统会计师端底部 © 2026 某跨境电商 ERP｜服务条款｜隐私政策｜帮助中心） */
       const viewFooter  = computed(()=>{ const v=viewOf(curView.value); return (v && v.footer) || null; });
       const userMenu    = computed(()=>{ const v=viewOf(curView.value); return (v && v.userMenu) || []; });
       const userIconMode= computed(()=>{ const v=viewOf(curView.value); return !!(v && v.userIcon); });
@@ -6055,7 +6055,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
       const notifCount = computed(()=>{ const n=_tbOf().notif; const base = n!=null ? Number(n) : 0;
         const readN = bellItems.value.filter(m=>m.unread && bellRead[_bellKey(m)]).length;   /* §v8.40（AI）不配 bellMsgs 时 readN=0，与原来一致 */
         return Math.max(0, base - readN); });
-      /* §菜单模式：'top'=顶部导航(默认·真系统 TF OMS 模式) / 'side'=左侧栏(经典B端)。用户可切换，选择记忆到 localStorage */
+      /* §菜单模式：'top'=顶部导航(默认·真系统 某 OMS 模式) / 'side'=左侧栏(经典B端)。用户可切换，选择记忆到 localStorage */
       const menuMode = ref((()=>{ try{ const v=localStorage.getItem('__proto_menu__'); return (v==='side'||v==='top')?v:'top'; }catch(_){ return 'top'; } })());
       function setMenuMode(m){ if(m!=='top'&&m!=='side') return; menuMode.value=m; try{ localStorage.setItem('__proto_menu__',m); }catch(_){} }
       /* §左侧状态面板(真系统「单据管理」)：当前选中项 + 分组展开态 */
@@ -6466,7 +6466,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
       /* ════════════ §v5.2 结算台(POS)页型 ════════════════════════════════════════
          为什么要新页型：结算台是【三栏终端布局】（左结账清单 / 中竖排工具条 / 右扫码+分类+商品网格），
          列表页型、表单页型、custom 都套不上 —— custom 是 v-html，点了没反应，违背
-         「复刻件里每个可见按钮点了必须有反应」。TF Commerce 结算台下还有 交接日终汇总 /
+         「复刻件里每个可见按钮点了必须有反应」。某零售系统 结算台下还有 交接日终汇总 /
          订单管理 / 网点预订 / 硬件设备 4 个模块要复刻，所以做成可复用页型而不是一次性 HTML。
          数据形状见 project-data 的 pagecfg.<页>.pos。2026-10-08 实测真系统后落地。 */
       const curPos   = computed(()=> pick2('pos'));
@@ -6750,7 +6750,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
       const posAmtLabel = computed(()=>{ const c=curPos.value||{}; return c.amtLabel || c.gotText || {zh:'实收金额',en:'Amount received',pt:'Valor recebido'}; });
       const posAmtUnit = computed(()=>{ const c=curPos.value||{};
         if(c.amtUnit===false) return ''; if(c.amtUnit) return L(c.amtUnit); return c.amtPrefix ? '' : L('元'); });
-      /* ════ §v5.5 葡语地区开单（零售电子单据）—— 这一段是【净新增的葡语地区设计】，不是复刻 TF Commerce
+      /* ════ §v5.5 葡语地区开单（零售电子单据）—— 这一段是【净新增的葡语地区设计】，不是复刻 某零售系统
          （抓来的那套是中国版，只有凭条、没有任何单据概念）。
          三条葡语地区硬规矩决定了设计：
          ① 每笔零售销售必须开零售电子单据，不是可选项 → 所以没有「开单据」按钮，开单是【确定】的必然后果
@@ -7658,7 +7658,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
           posTip(L((curHandover.value&&curHandover.value.uploadedMsg))); }, 900);
       }
       /* ════════════ §v6.0 结算台模块切换抽屉 ═══════════════════════════════════════
-         2026-10-10 登录真系统 TF Commerce /cashier 抓的交互：结算台是独立应用，【没有菜单栏】。
+         2026-10-10 登录真系统 某零售系统 /cashier 抓的交互：结算台是独立应用，【没有菜单栏】。
          点左上角图标 → 左侧滑出 320px 抽屉 → 点里面的卡片才进那个模块 → 抽屉关、页面换。
          所以这四个页面（结算 / 交接日终汇总 / 订单管理 / 网点预订）不该挂在顶部菜单里，
          只留一个入口进结算台，之后一律走抽屉 —— 这就是「按真实系统做交互」。
@@ -8351,7 +8351,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
         try{ return (failMap.value && failMap.value.get) ? (failMap.value.get(r)||null) : null; }catch(e){ return null; } });
       function fillFailD(s){ if(s==null) return s; const str=String(s); if(str.indexOf('{fail.')<0) return s;
         const f=detailFail.value; return str.replace(/\{fail\.(\w+)\}/g,(_,k)=>{ if(!f) return ''; const v=f[k]; return v==null?'':String(L(v)||v); }); }
-      /* ═══ §v3.94 离开输入框即校验（真系统 UpSeller「创建手工单据」：不是点保存才报错，鼠标一离开就红）═══
+      /* ═══ §v3.94 离开输入框即校验（真系统 某跨境电商 ERP「创建手工单据」：不是点保存才报错，鼠标一离开就红）═══
          开关：detailData.validateOnBlur:true。做三件事——
          ① 必填字段失焦为空 → 红框 + 下方「缺少必填字段」；填了就自动消失；
          ② 表格列写 {required:true} / {gt0:true} / {maxLen:n} → 单元格同样即时校验（单位「缺少必填字段」、数量·单价「填写值须大于0」、标题「限制 1-120 字符」）；
