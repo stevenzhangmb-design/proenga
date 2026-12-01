@@ -18,7 +18,8 @@
       只打开界面就抓，抓完立刻退。要抓确认弹窗本身，用 --allow-confirm（仍不点最终确认）。
 
    用法：
-     node deepcrawl.js <port> <输出目录> <页面名前缀> [--allow-confirm] [--max N]
+     node deepcrawl.js <port> <输出目录> <页面名前缀> [--allow-confirm] [--max N] [--no-selects]
+   每个新界面默认穷举下拉：全部选项 + 逐个选中后的界面变化 → <名>.selects.json（2026-12-01）
 
    例：
      node deepcrawl.js 9611 "E:\\真值" WMS-出库订单
@@ -205,6 +206,132 @@ async function freezeChunked(c, outFile) {
   return html.length;
 }
 
+/* ════ 下拉穷举（2026-12-01 用户要求：“深度把 bigseller 操作数据，复刻下拉”）════
+   以前只冻结界面 HTML，下拉没展开 → 选项只抓到当前显示的那一个（补货策略“预测日销量”7 个选项只抓到 1 个）。
+   现在每个新界面（弹窗优先，否则整页）里的每个下拉 / 级联 / 单选组：
+     ① 真实鼠标点开 → 滚到底收全部选项（虚拟列表也收全）；级联逐个展开一级节点收二级
+     ② 逐个选中每个选项（只改表单、不点保存，真系统零写入）→ 记下这一选让表单多了 / 少了哪些字段、表头、提示
+     ③ 选回原值
+   结果写 <名>.selects.json，报告里每行带 selects 数；选项为 0 的下拉判 ⚠ 打出来。 */
+const SEL_FIND = `(function(){
+  var dl=[].slice.call(document.querySelectorAll('.el-dialog,.el-drawer,.ant-modal,.ant-drawer-content'))
+    .filter(function(e){var r=e.getBoundingClientRect();return r.width>0&&r.height>0}).pop();
+  var root=dl||document.body, out=[];
+  var lab=function(el){
+    var fi=el.closest('.el-form-item,.ant-form-item,.form-item,tr,li');
+    var l=fi&&fi.querySelector('.el-form-item__label,.ant-form-item-label,label,th,td');
+    var t=(l&&l.textContent||'').replace(/\\s+/g,'').replace(/[:：*]/g,'').slice(0,20);
+    return t||el.getAttribute('placeholder')||(el.querySelector('input')||{}).placeholder||'';
+  };
+  var add=function(el,kind){var r=el.getBoundingClientRect();if(r.width<8||r.height<8||r.top<0||r.top>innerHeight)return;
+    var v=(el.querySelector('.el-select__selected-item,.el-select__placeholder,.ant-select-selection-item,input')||el);
+    out.push({kind:kind,label:lab(el),value:((v.value!=null&&v.tagName==='INPUT')?v.value:v.textContent||'').replace(/\\s+/g,' ').trim().slice(0,40),
+      x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)});};
+  [].slice.call(root.querySelectorAll('.el-select__wrapper,.el-select>.el-input,.ant-select-selector')).forEach(function(e){add(e,'select')});
+  [].slice.call(root.querySelectorAll('.el-cascader>.el-input,.el-cascader .el-input__wrapper,.ant-cascader .ant-select-selector')).forEach(function(e){add(e,'cascader')});
+  var rg=[].slice.call(root.querySelectorAll('.el-radio-group,.ant-radio-group')).map(function(g){
+    return {kind:'radio',label:lab(g),options:[].slice.call(g.querySelectorAll('.el-radio,.el-radio-button,.ant-radio-wrapper,.ant-radio-button-wrapper')).map(function(o){return o.textContent.replace(/\\s+/g,' ').trim()}),
+      value:((g.querySelector('.is-checked,.ant-radio-wrapper-checked,.ant-radio-button-wrapper-checked')||{}).textContent||'').trim()};});
+  [].slice.call(root.querySelectorAll('select')).forEach(function(s){rg.push({kind:'native',label:lab(s),options:[].slice.call(s.options).map(function(o){return o.text.trim()}),value:(s.options[s.selectedIndex]||{}).text||''})});
+  return JSON.stringify({inDialog:!!dl,items:out,static:rg});})()`;
+/* 当前打开的下拉面板里的选项（取最后一个可见的弹层；虚拟列表先滚到底再收） */
+/* ⚠ 弹层要【含选项】且【离触发框最近】：鼠标移过去会弹悬停提示(el-popper/tooltip)，取“最后一个可见弹层”会取到提示框 → 0 项（自测实锤）。
+   调用前设 window.__selXY = {x,y}（触发框中心）。 */
+const SEL_OPTS = `(async function(){
+  var nap=function(ms){return new Promise(function(z){setTimeout(z,ms)})};
+  var IT='.el-select-dropdown__item,.el-option,.ant-select-item-option,li[role=option],.el-cascader-node';
+  var xy=window.__selXY||{x:0,y:0};
+  var pop=[].slice.call(document.querySelectorAll('.el-select-dropdown,.el-cascader__dropdown,.el-cascader-panel,.ant-select-dropdown,.ant-cascader-dropdown,[role=listbox],.el-popper'))
+    .filter(function(e){var r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).display!=='none'&&getComputedStyle(e).visibility!=='hidden'&&e.querySelector(IT)})
+    .sort(function(a,b){var ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect();
+      return (Math.abs(ra.left-xy.x)+Math.abs(ra.top-xy.y))-(Math.abs(rb.left-xy.x)+Math.abs(rb.top-xy.y))})[0];
+  if(!pop) return JSON.stringify({opts:[],pos:[]});
+  var seen={},opts=[],pos=[];
+  var grab=function(){[].slice.call(pop.querySelectorAll('.el-select-dropdown__item,.el-option,.ant-select-item-option,li[role=option],.el-cascader-node')).forEach(function(o){
+    if(o.closest('.el-cascader-menu')&&o.closest('.el-cascader-menu')!==pop.querySelector('.el-cascader-menu'))return;
+    var t=o.textContent.replace(/\\s+/g,' ').trim(); if(!t||seen[t])return; seen[t]=1; opts.push(t+(/is-disabled|ant-select-item-option-disabled/.test(o.className)?'（禁用）':''));
+    var r=o.getBoundingClientRect(); pos.push(r.height>0?{t:t,x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)}:{t:t});});};
+  grab();
+  var sc=pop.querySelector('.el-scrollbar__wrap,.rc-virtual-list-holder,.el-select-dropdown__wrap')||pop;
+  for(var k=0;k<40&&sc.scrollHeight>sc.clientHeight+2&&sc.scrollTop+sc.clientHeight<sc.scrollHeight-2;k++){sc.scrollTop+=sc.clientHeight*0.8;await nap(150);grab();}
+  sc.scrollTop=0; await nap(120);
+  /* 滚回顶后重取坐标（滚动后坐标会变）*/
+  pos=pos.map(function(p){var o=[].slice.call(pop.querySelectorAll('.el-select-dropdown__item,.el-option,.ant-select-item-option,li[role=option],.el-cascader-node')).filter(function(e){return e.textContent.replace(/\\s+/g,' ').trim()===p.t})[0];
+    if(!o)return p;var r=o.getBoundingClientRect();return {t:p.t,x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2),vis:r.top>=0&&r.bottom<=innerHeight&&r.height>0};});
+  return JSON.stringify({opts:opts,pos:pos});})()`;
+/* 表单快照：用来比“选了某个选项后界面多了 / 少了什么” */
+const SEL_SNAP = `(function(){
+  var dl=[].slice.call(document.querySelectorAll('.el-dialog,.el-drawer,.ant-modal,.ant-drawer-content')).filter(function(e){return e.getBoundingClientRect().width>0}).pop();
+  var root=dl||document.body, T=function(sel){return [].slice.call(root.querySelectorAll(sel)).filter(function(e){return e.getBoundingClientRect().width>0}).map(function(e){return e.textContent.replace(/\\s+/g,' ').trim().slice(0,40)}).filter(Boolean)};
+  return JSON.stringify({labels:T('.el-form-item__label,.ant-form-item-label'),th:T('th'),tips:T('.el-alert,.el-form-item__error,.tips,[class*=tip]').slice(0,8)});})()`;
+const diffSnap = (a, b) => {
+  const d = {};
+  for (const k of ['labels', 'th', 'tips']) {
+    const add = b[k].filter(x => !a[k].includes(x)), rm = a[k].filter(x => !b[k].includes(x));
+    if (add.length) d[k + '+'] = add; if (rm.length) d[k + '-'] = rm;
+  }
+  return d;
+};
+async function enumSelects(c, maxOpts) {
+  /* 和 act.js tap 同一套：先 mouseMoved 再按下/抬起，带 buttons —— Element Plus 下拉缺了这两样点不开（自测实锤：4 个下拉全是 0 项） */
+  const click = async (x, y) => {
+    await c.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, buttons: 0 }); await sleep(60);
+    await c.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1, buttons: 1 }); await sleep(60);
+    await c.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1, buttons: 0 });
+  };
+  /* 只在下拉面板开着时按 Esc —— 面板已关时按 Esc 会把整个弹窗关掉，后面的下拉全抓空（自测实锤） */
+  const PANEL_OPEN = "[].slice.call(document.querySelectorAll('.el-select-dropdown,.el-cascader__dropdown,.ant-select-dropdown,.ant-cascader-dropdown')).some(function(e){var r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'})";
+  const esc = async () => { if (!(await c.evalv(PANEL_OPEN))) return; await c.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await c.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); };
+  /* 窗口在后台时浏览器会暂停动画帧，下拉展开动画卡在高 0 → 0 项（自测实锤）。先前置窗口 + 打开焦点模拟 */
+  try { await c.send('Page.bringToFront'); await c.send('Emulation.setFocusEmulationEnabled', { enabled: true }); } catch (_) {}
+  const found = JSON.parse(await c.evalv(SEL_FIND) || '{"items":[],"static":[]}');
+  const out = found.static.map(s => Object.assign({}, s));
+  for (let i = 0; i < found.items.length && i < 30; i++) {
+    const it = JSON.parse(await c.evalv(SEL_FIND) || '{"items":[]}').items[i] || found.items[i];
+    const rec = { kind: it.kind, label: it.label, value: it.value, options: [], effects: {} };
+    await c.evalv("window.__selXY={x:" + it.x + ",y:" + it.y + "};1"); await click(it.x, it.y); await sleep(500);
+    let o = JSON.parse(await c.evalv(SEL_OPTS, true) || '{"opts":[]}');
+    rec.options = o.opts;
+    /* 级联：逐个展开一级节点，收二级 */
+    if (it.kind === 'cascader') {
+      rec.children = {};
+      for (const p of o.pos.slice(0, 20)) { if (!p.vis) continue; await click(p.x, p.y); await sleep(400);
+        const sub = await c.evalv(`JSON.stringify([].slice.call(document.querySelectorAll('.el-cascader-menu,.ant-cascader-menu')).slice(1,2).map(function(m){return [].slice.call(m.querySelectorAll('.el-cascader-node,.ant-cascader-menu-item')).map(function(n){return n.textContent.replace(/\\s+/g,' ').trim()})})[0]||[])`);
+        rec.children[p.t] = JSON.parse(sub || '[]'); }
+    }
+    /* 逐个选中，看界面变化（只改表单，不保存）*/
+    if (it.kind === 'select' && o.pos.length > 1) {
+      const base = JSON.parse(await c.evalv(SEL_SNAP) || '{"labels":[],"th":[],"tips":[]}');
+      for (let k = 0; k < o.pos.length && k < (maxOpts || 15); k++) {
+        if (k > 0) { await click(it.x, it.y); await sleep(450); o = JSON.parse(await c.evalv(SEL_OPTS, true) || '{"pos":[]}'); }
+        /* 选项在面板里要先滚进可视区再取坐标（面板有滚动条时，靠下的选项坐标落在面板外，点不到）*/
+        const pk = await c.evalv(`(function(){var t=${JSON.stringify(String((o.pos[k] || {}).t || ''))};var o=[].slice.call(document.querySelectorAll('.el-select-dropdown__item,.el-option,.ant-select-item-option,li[role=option]')).filter(function(e){var r=e.getBoundingClientRect();return e.offsetParent&&e.textContent.replace(/\\s+/g,' ').trim()===t})[0];if(!o)return '';o.scrollIntoView({block:'nearest'});var r=o.getBoundingClientRect();return JSON.stringify({t:t,x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)});})()`);
+        const p = pk ? JSON.parse(pk) : null; if (!p) { await esc(); continue; }
+        await click(p.x, p.y); await sleep(600);
+        const d = diffSnap(base, JSON.parse(await c.evalv(SEL_SNAP) || '{"labels":[],"th":[],"tips":[]}'));
+        /* 选中值本身的显示变化不算联动（选项文字 / 原值），只留真正多出来 / 消失的字段、表头、提示 */
+        const own = new Set(rec.options.concat([it.value]).map(s => String(s).replace(/（禁用）$/, '')));
+        for (const k of Object.keys(d)) { d[k] = d[k].filter(x => !own.has(x) && !/^(请选择|请输入|全部)/.test(x)); if (!d[k].length) delete d[k]; }
+        if (Object.keys(d).length) rec.effects[p.t] = d;
+      }
+      /* 选回原值 */
+      await click(it.x, it.y); await sleep(450); o = JSON.parse(await c.evalv(SEL_OPTS, true) || '{"pos":[]}');
+      const back = o.pos.find(p => p.t === it.value && p.vis);
+      if (back) { await click(back.x, back.y); await sleep(400); }
+      else {
+        /* 原值是占位（没选）→ 关面板后悬停触发框，点清空按钮恢复成没选；清不掉就在结果里标 restored:false */
+        await esc(); await sleep(300);
+        await c.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: it.x, y: it.y, buttons: 0 }); await sleep(300);
+        const clr = await c.evalv(`(function(){var e=document.elementFromPoint(${it.x},${it.y});var w=e&&e.closest('.el-select,.ant-select');var b=w&&w.querySelector('.el-select__clear,.el-input__clear,.ant-select-clear');if(!b)return '';var r=b.getBoundingClientRect();return r.width?JSON.stringify({x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)}):'';})()`);
+        if (clr) { const q = JSON.parse(clr); await click(q.x, q.y); await sleep(300); } else rec.restored = false;
+      }
+    } else await esc();
+    await sleep(300);
+    out.push(rec);
+  }
+  return { inDialog: found.inDialog, items: out };
+}
+
 /* 抽这一屏所有组件的 computed 样式（1:1 复刻靠的就是这些数） */
 const TOKENS = `(function(){
   var pick=function(sel,n){
@@ -238,6 +365,7 @@ const TOKENS = `(function(){
   const outDir = a[1];
   let prefix = a[2] || 'page';
   const allowConfirm = a.includes('--allow-confirm');
+  const noSelects = a.includes('--no-selects');   /* 默认穷举下拉；只要界面不要选项时加这个 */
   const maxI = a.indexOf('--max');
   const MAX = maxI > 0 ? +a[maxI + 1] : 999;
   /* --urls <routes.json> [--mod <模块>]：按路由清单【逐页】深抓，一次跑完整个模块。
@@ -281,6 +409,14 @@ const TOKENS = `(function(){
   } catch (_) {}
 
   const c = await connect(port);
+  /* --selects-only：只穷举【当前界面】（先手动/用 act.js 打开弹窗）的下拉，不点任何入口 */
+  if (a.includes('--selects-only')) {
+    const sel = await enumSelects(c);
+    const f = path.join(outDir, prefix + '.selects.json');
+    fs.writeFileSync(f, JSON.stringify(sel, null, 2), 'utf8');
+    sel.items.forEach(s => console.log('  ' + (s.label || s.kind) + '（' + s.kind + '·' + (s.options || []).length + ' 项）：' + (s.options || []).join(' / ') + (Object.keys(s.effects || {}).length ? '\n      联动：' + JSON.stringify(s.effects) : '')));
+    console.log('✓ ' + sel.items.length + ' 个下拉 → ' + f); try { c.close(); } catch (_) {} return;
+  }
   const basePrefix = prefix;
   let pageIdx = 0;
   for (const tgt of targets) {
@@ -536,7 +672,21 @@ const TOKENS = `(function(){
         : (inlineGrew ? ('行内展开/收起（节点 ' + (before.nodes || 0) + '→' + (now.nodes || 0) +
                          (now.imgs !== before.imgs ? '·图 ' + before.imgs + '→' + now.imgs : '') + '）')
         : now.url)));
-      report.push({ text: e.text, kind: e.kind, result: what, kb: Math.round(kb / 1024) });
+      /* 下拉穷举：新界面里每个下拉/级联/单选组的全部选项 + 选中后的界面变化 */
+      let selN = 0;
+      if (!noSelects && e.kind !== 'statusTab') {
+        try {
+          const sel = await enumSelects(c);
+          if (sel.items.length) {
+            fs.writeFileSync(path.join(outDir, name + '.selects.json'), JSON.stringify(sel, null, 2), 'utf8');
+            selN = sel.items.length;
+            const empty = sel.items.filter(s => !(s.options || []).length);
+            console.log('     下拉 ' + selN + ' 个：' + sel.items.map(s => (s.label || s.kind) + '(' + (s.options || []).length + (Object.keys(s.effects || {}).length ? '·联动' : '') + ')').join(' '));
+            if (empty.length) console.log('     ⚠ 下拉没展开出选项：' + empty.map(s => s.label || s.kind).join(' / '));
+          }
+        } catch (er) { console.log('     ⚠ 下拉穷举出错：' + er.message); }
+      }
+      report.push({ text: e.text, kind: e.kind, result: what, kb: Math.round(kb / 1024), selects: selN });
       console.log('  [' + (i + 1) + '/' + Math.min(todo.length, MAX) + '] ' + e.text + ' → ' + what + ' (' + Math.round(kb / 1024) + 'KB)');
 
       /* 退回来：Esc → 点取消/关闭 → 浏览器后退，三道保险 */
