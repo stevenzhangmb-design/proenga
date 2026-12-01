@@ -1,6 +1,6 @@
 <!-- ╔══════════════════════════════════════════════════════════════════════╗
      原型骨架（装配器结构唯一源）· prototype-skeleton · v8.11 （2026-11-10）
-     v8.71（2026-12-02）：二级页签（statusTabs[i].subTabs）样式改为与状态页签完全相同（真系统卡片式页签：选中白底、#E4E7ED 边框、蓝字 #3363FF；未选灰字 #909399；张数行内“(N)”）；删掉原来自带的“带边框小方块、选中浅蓝底”样式（规范和真系统都没有）。只改样式，不改逻辑。
+     v8.72（2026-12-02）：撤回 v8.71 对所有二级页签的样式改动——二级页签默认样式恢复原样（带边框小方块、选中浅蓝底），已有原型不变；新增可选项 statusTabs[i].subTabsStyle:"card"，只有写了它的那一个页签的二级页签用状态页签同一套卡片样式。
      v8.70（2026-12-01）：列表日期筛选按“日”比对——区间框（type:'date'）和单日框（type:'dateOne'，“开始 ~ 结束”两个连着的单日框按起止算）把行里的日期文字（yyyy-mm-dd、dd/mm/yyyy，带不带时间都行）解析成日再比，落在所选日期或区间内就算；原来拿存值文字去比，行里写 dd/mm/yyyy 时一行都查不到、区间只命中两端。原来按文字命中的行照样命中（老数据单日结果不变）；月份框不动。新增 dayNumsOf(文字)。
      v8.69（2026-12-01）：三处原来只能写说明代替的交互，现在可以真点（都不配不生效、原行为不变）：
             ① 整页表单明细表上方按钮 sec.table.btn 可写成对象 {label, opens|goto|done} → 走 fireBtn（opens 打开本页 dialogs 里的选择弹窗）；仍写字符串 = 原来只弹提示；
@@ -1507,8 +1507,12 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
   .status-tabs .stab{height:40px;line-height:40px;padding:0 20px;font-size:14px;font-weight:500;color:#909399;cursor:pointer;border:1px solid transparent;border-radius:8px 8px 0 0;display:flex;align-items:center;gap:4px;box-sizing:border-box;margin-bottom:-1px;}
   .status-tabs .stab.on{background:#fff;border-color:#E4E7ED;border-bottom-color:#fff;color:#3363FF;}
   /* 计数 = 行内文字(真系统"已启用 (3706)")·继承页签色·非灰色药丸(旧灰药丸=画蛇添足已删) */
-  /* §v8.71 二级页签(subTabs) = 与状态页签同一套真系统样式（卡片式·选中白底+边框#E4E7ED+蓝字·未选灰字#909399·计数行内“(N)”），不另立样式。
-     原 v8.60 的“带边框小方块+选中浅蓝底”规范里没有、真系统也没有，已删。 */
+  /* §v8.60 二级页签默认样式（带边框小方块·选中浅蓝底）——保持原样，已有原型不变。
+     §v8.72 写了 statusTabs[i].subTabsStyle:"card" 的，二级页签用状态页签同一套真系统卡片样式（选中白底+边框#E4E7ED+蓝字·未选灰字·计数“(N)”）。 */
+  .status-tabs.sub-tabs:not(.sub-card){border-bottom:none;gap:8px;margin:0 0 12px;}
+  .status-tabs.sub-tabs:not(.sub-card) .stab{height:30px;line-height:30px;padding:0 14px;font-size:13px;border:1px solid #E4E7ED;border-radius:4px;margin:0;}
+  .status-tabs.sub-tabs:not(.sub-card) .stab.on{background:#ecf1ff;border-color:#3363FF;color:#3363FF;}
+  .status-tabs.sub-tabs:not(.sub-card) .stab-badge{font-size:13px;}
   .status-tabs .stab-badge{background:none;color:inherit;border-radius:0;padding:0;font-size:14px;line-height:inherit;}
     /* §v3.31 页签行右端的外链（单据总金额 ↗） */
     .status-tabs .tabs-extra{margin-left:auto;align-self:center;color:#3363FF;cursor:pointer;font-size:13px;padding-right:4px;}
@@ -3548,7 +3552,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
           </div>
           <!-- §v8.60 二级页签：statusTabs[i].subTabs=[{key,label,count?,kw:{col,any}|null,flagHide?,…覆盖项}] → 主页签下面再出一行页签。
                二级页签不另存行：按 kw 从主页签的行里筛（单据状态一变，自动换到对应的二级页签）；其它键（actions/columns/alert/quickFilters…）覆盖主页签。 -->
-          <div v-if="curSubTabs" class="status-tabs sub-tabs" :data-annotation="ak('二级页签')">
+          <div v-if="curSubTabs" class="status-tabs sub-tabs" :class="{'sub-card': subCard}" :data-annotation="ak('二级页签')">
             <span v-for="(st,si) in curSubTabs" :key="K(st.key)" class="stab" :class="{on: activeSub? activeSub===K(st.key) : si===0}" @click="goSub(K(st.key))">{{ L(st.label) }}<span v-if="st.count!=null" class="stab-badge">({{ subCount(st) }})</span></span>
           </div>
           <!-- §快捷筛选(v2.2)：第二维度一行可点标签（开单状态 / 失败原因…）。与主状态页签可叠加，
@@ -6142,6 +6146,8 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
       const activeSub = ref('');
       const curSubTabs = computed(()=>{ const t=tabCfg.value; if(!t || !Array.isArray(t.subTabs) || !t.subTabs.length) return null;
         const l=t.subTabs.filter(x=>x && !flagOff(x)); return l.length ? l : null; });
+      /* §v8.72 statusTabs[i].subTabsStyle:'card' → 该页签的二级页签用状态页签同一套卡片样式 */
+      const subCard = computed(()=>!!(tabCfg.value && tabCfg.value.subTabsStyle==='card'));
       const subTabCfg = computed(()=>{ const l=curSubTabs.value; if(!l) return null; return l.find(x=>K(x.key)===activeSub.value) || l[0]; });
       const _SUB_SKIP = {key:1,label:1,count:1,kw:1,rows:1,fails:1,subTabs:1};
       const pick2 = k => {
@@ -11774,7 +11780,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
         colsDlgOpen,hiddenCols,colsDlgList,colsAllState,colsToggle,colsToggleAll,colsReset,colTreeShown,
         doCopy,reviewItems,reviewTotal,curSumRow,sumRowMethod,tbLabel,autoRecalc,pnClosed,qrPick,qrKey,cmpOn,cmpKind,pgSize,curListTools,curFilterRightBtn,curFilterBtnRight,cellPopShow,cellPopHide,curMoreFilter,mfRefEl,setMfRef,comboMatch,mfOpen,mfDraft,mfToggle,mfReset,mfOk,curTotalsPos,curToolsPos,curSortBtn,curTotalsBtn,curHideListTitle,curPrimaryBtn,curPrimaryBtnTop,curListHelp,curSelectable,failMap,bandLv,bandCellStyle,canFire,setFlagSw,flagOff,pfLocked,pfTblRows,pfLookup,pfFv,pfFiltOpts,pfFiltGo,pfFiltReset,pfTblAll,pfOrdOn,pfOrd,pfSideOn,pfSideCur,pfSideGo,pfSideNavStyle,pfSideCls,bandWayOk,doGoto,doDownload,doTransition,dvSearchField,dvHeadState,dvHeadToggle,cbAllState,cbAllToggle,curNoPager,curPageForm,curCustom,curFlowSteps,curEmptyState,curPageBack,curNote,dlgInfoOpen,dlgInfoFoldable,showSelToolbar,msOpen,msKw,msDraft,msVisible,msToggle,msPick,msAllChecked,msSetAll,msSave,msCancel,msSummary,dlgFilterModel,dlgRadio,dlgTables,secTab,secIsTabs,secPanes,secTabsBind,secPaneBind,curQuickFilters,qfOn,qfPick,curListTotals,curColumns,colTree,b64page,goTopItem,pageIn,curActions,curLinkCols,curSelActions,curStatusTabs,curListTitle,curFilters,curAlert,curAlertTitle,
         dvSearch,dvVisRows,bulkEdit,recalcReturn,dlgOk,dlgClose,dlgCancel,dlgBeforeClose,
-        actHidden,curActionsWidth,fdShow,hintColor,dtShortcuts,optDisabledReason,onCellAct,dvMergeFirst,loading,doSearch,comboPaste,goPanel,panelCountOf,navCount,qfCount,goTab,stCount,curSubTabs,activeSub,goSub,subCount,curHidePanel,tblSpan,renderRows,rowSpan,rowSelectable,rowClass,curFails };
+        actHidden,curActionsWidth,fdShow,hintColor,dtShortcuts,optDisabledReason,onCellAct,dvMergeFirst,loading,doSearch,comboPaste,goPanel,panelCountOf,navCount,qfCount,goTab,stCount,curSubTabs,subCard,activeSub,goSub,subCount,curHidePanel,tblSpan,renderRows,rowSpan,rowSelectable,rowClass,curFails };
     }
   }).use(ElementPlus).mount('#app');
 })();
