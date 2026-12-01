@@ -32,8 +32,15 @@
       真系统没有列配置就不许加，所以模式 A 自动跳过本闸。
       判定走 __DESIGN_CHOICE__ / _mode 字段，缺省当模式 C。
 
+   §2026-12-02 加第二件：默认 UI 不用快捷筛选（规范 system-design-spec.md §⑤a）。
+     选了默认 UI 的原型（choice.ui 缺省或 'default'，且不是复刻模式），project-data 里任何位置
+     （页面、byStatus、statusTabs[i]、subTabs[j] 覆盖项）出现非空 quickFilters 就判红：
+     列表按状态细分一律用二级页签 statusTabs[i].subTabs。复刻模式 A、自定义 UI 不查。
+     覆盖项里写 "quickFilters": null / [] 是在关掉上级配置，不算违规。
+     --only-quickfilters：只查这一件（交付件自检 ①.6 用，免得把列表标配四件也带进去）。
+
    用法：
-     node list-standard-gate.js <project-data.json> [更多...]
+     node list-standard-gate.js <project-data.json> [更多...] [--only-quickfilters] [--warn-only]
      不传参数时自动扫 .claude/ledgers.txt 里登记过的项目源
    退出码：0 = 全部合规或已豁免；1 = 有缺失。
    ════════════════════════════════════════════════════════════════════════ */
@@ -139,6 +146,37 @@ function collectPages(data) {
   return out;
 }
 
+/* 默认 UI 才查快捷筛选：复刻模式 A 不查；choice.ui 写了 default 以外的值（custom 等）也不查。 */
+function isDefaultUI(data) {
+  if (modeOf(data) === 'A') return false;
+  const c = data.__DESIGN_CHOICE__ || data._choice || data.choice || {};
+  const ui = String((c && c.ui) || 'default').toLowerCase();
+  return ui === 'default';
+}
+/* 非空 = 骨架会渲染出那一行胶囊按钮（v-if="curQuickFilters" 为真）。
+   null / false / [] / {items:[]} 是覆盖项在关掉上级配置，放行。 */
+function qfNonEmpty(v) {
+  if (v == null || v === false) return false;
+  if (Array.isArray(v)) return v.length > 0;
+  if (typeof v === 'object') return !(Array.isArray(v.items) && v.items.length === 0) && Object.keys(v).length > 0;
+  return !!v;
+}
+function findQuickFilters(data) {
+  const hits = [];
+  const seen = new Set();
+  (function walk(node, trail) {
+    if (!node || typeof node !== 'object' || seen.has(node)) return;
+    seen.add(node);
+    if (Array.isArray(node)) { node.forEach((v, i) => walk(v, trail + '[' + i + ']')); return; }
+    Object.keys(node).forEach(k => {
+      const p = trail ? trail + '.' + k : k;
+      if (k === 'quickFilters') { if (qfNonEmpty(node[k])) hits.push(p); return; }
+      walk(node[k], p);
+    });
+  })(data, '');
+  return hits;
+}
+
 function modeOf(data) {
   const c = data.__DESIGN_CHOICE__ || data._choice || data.choice || {};
   const s = JSON.stringify(c) + String(data._mode || '');
@@ -163,12 +201,24 @@ if (!files.length) {
   process.exit(0);
 }
 
-let bad = 0, okPages = 0, exempt = 0, skippedA = 0;
-console.log('【㊿ 列表标配闸】勾选列 / 导出 / 列配置 / 刷新 —— 四件缺一即红');
+const ONLY_QF = process.argv.includes('--only-quickfilters');
+let bad = 0, okPages = 0, exempt = 0, skippedA = 0, qfBad = 0;
+console.log(ONLY_QF ? '【㊿ 列表标配闸·只查快捷筛选】默认 UI 不用快捷筛选，按状态细分用二级页签'
+  : '【㊿ 列表标配闸】勾选列 / 导出 / 列配置 / 刷新 —— 四件缺一即红；默认 UI 不用快捷筛选');
 files.forEach(f => {
   let data; try { data = JSON.parse(fs.readFileSync(f, 'utf8').replace(/^﻿/, '')); }
   catch (e) { console.log('  ✗ 读不出 ' + f + '：' + e.message); bad++; return; }
   const mode = modeOf(data);
+  /* §2026-12-02 默认 UI 不用快捷筛选 */
+  if (isDefaultUI(data)) {
+    const qh = findQuickFilters(data);
+    if (qh.length) {
+      qfBad += qh.length; bad += qh.length;
+      console.log('\n  ' + path.basename(f) + '：默认 UI 规范不用快捷筛选，列表按状态细分请用二级页签（subTabs） —— ' + qh.length + ' 处：');
+      qh.forEach(p => console.log('     🔴 ' + p));
+    } else console.log('\n  ' + path.basename(f) + '：默认 UI，没有用快捷筛选 ✓');
+  } else console.log('\n  · ' + path.basename(f) + '：复刻模式或自定义 UI，不查快捷筛选');
+  if (ONLY_QF) return;
   const pages = collectPages(data);
   if (mode === 'A') {
     skippedA += pages.length;
@@ -193,12 +243,20 @@ files.forEach(f => {
    本条规范 2026-11-04 才定，不该追溯判死所有历史原型，更不该在别人正在做的项目上判红。 */
 const WARN_ONLY = process.argv.includes('--warn-only');
 
+if (ONLY_QF) {
+  if (!bad) { console.log('\n✅ 默认 UI 没有用快捷筛选（或非默认 UI 不查）'); process.exit(0); }
+  console.log('\n🔴 默认 UI 规范不用快捷筛选，列表按状态细分请用二级页签（subTabs）：');
+  console.log('   把该页签的 quickFilters 改成 statusTabs[i].subTabs=[{key,label,count,kw:{col,any}}…]（规范 system-design-spec.md §⑤a）。');
+  if (WARN_ONLY) { console.log('\n⚠ 只警告不判红：这份源不是本次显式要交付的项目。'); process.exit(0); }
+  process.exit(1);
+}
 if (!bad) {
   console.log('\n✅ 全部列表页都有 勾选列 / 导出 / 列配置 / 刷新' +
     (exempt ? '（另有 ' + exempt + ' 页已写明豁免理由）' : '') +
     (skippedA ? '；复刻模式页 ' + skippedA + ' 个按基线跳过' : ''));
   process.exit(0);
 }
+if (qfBad) console.log('\n🔴 快捷筛选 ' + qfBad + ' 处：默认 UI 规范不用快捷筛选，列表按状态细分请用二级页签（statusTabs[i].subTabs，规范 §⑤a）。');
 console.log('\n🔴 ' + bad + ' 处不合规。照这个写法补（骨架早就支持，只是默认关着）：');
 console.log('   勾选列        : "selectable": true   ← 只有这一件要自己写');
 console.log('   导出/列配置/刷新: 什么都别写 —— 骨架 listStd 标配自动有（导出∨ 在左排末尾，⚙ ⟳ 在右端）。');

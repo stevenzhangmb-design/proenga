@@ -183,6 +183,17 @@ const showRed = out => out.split(/\r?\n/).filter(l => /❌|⚠|FAIL|- /.test(l))
   else { console.log('    ⚠ 表单字段规范有待改项（现阶段只提示，不算红；form-field-spec-gate.js）：'); showRed(r.out); }
 }
 {
+  /* §2026-12-02 默认 UI 不用快捷筛选（规范 system-design-spec.md §⑤a）：选了默认 UI 的原型，project-data 任何页面
+     （含 byStatus / statusTabs / subTabs 覆盖项）出现非空 quickFilters 判红；复刻模式、自定义 UI 不查。
+     只查这一件（--only-quickfilters），列表标配的其它四件仍由交付总闸 ㊿ 管。 */
+  if (!PDATA || !fs.existsSync(PDATA)) console.log('    ⚠ 快捷筛选检查未跑（不算通过）：没传 project-data。');
+  else {
+    const r = runGate(path.join(__dirname, 'list-standard-gate.js'), [PDATA, '--only-quickfilters']);
+    if (r.c === 0) console.log('    ✓ 没有用快捷筛选（默认 UI 按状态细分用二级页签；非默认 UI 不查）');
+    else { red++; console.log('    ✗ 默认 UI 规范不用快捷筛选，列表按状态细分请用二级页签（subTabs）（list-standard-gate.js）：'); r.out.split(/\r?\n/).filter(l => /🔴/.test(l)).slice(0, 12).forEach(l => console.log('      ' + l.trim())); }
+  }
+}
+{
   // 配对 PRD：project-data 的 _prd → 同目录 → 按项目名在上级目录模糊匹配（skills/prd/qa/_find-paired-prd.js）
   const fp = require(path.join(__dirname, '..', '..', 'prd', 'qa', '_find-paired-prd.js')).findPairedPrd({ proto: DELIV, projectData: PDATA });
   const prdFile = fp && fp.file;

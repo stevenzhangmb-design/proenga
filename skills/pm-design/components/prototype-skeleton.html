@@ -500,6 +500,7 @@ v2.5：筛选区 type:'multiSelect' —— 多选下拉面板(搜索+全部+复�
 v2.4：修 v2.3 两处——弹窗 select 补 :placeholder（原来写了 ph 也只显示「请选择」）；弹窗分页改用与列表页相同的 EP layout（原自造 T('totalCount')/T('perPage') 是不存在的 key，渲染成空白）。
 v2.3：弹窗补 ① type:'combo' 组合筛选（复用列表同一套结构，model 走 dlgFilterModel 互不干扰）② 表格分页条 tb.pager。用于选票类弹窗照搬真系统交互。
 v2.2：quickFilters —— 状态页签下方一行第二维度快捷筛选(带计数·可点·与主页签叠加)。主状态机页签只放单据生命周期，税务/开单状态走这里，两个维度不打架。
+       （2026-12-02 补注：默认 UI 不用 quickFilters，列表按状态细分用二级页签 statusTabs[i].subTabs；quickFilters 只给“1:1 复刻参照系统且参照系统确有此控件”时用，见 system-design-spec.md §⑤a。）
 v2.1：① listTotals 改走 pick2(统计条随状态页签变) ② 按钮 copy:'文本' 真写剪贴板(排查信息一次带走)。
 v2.0：goto 跨页跳转 —— 按钮/菜单项/失败出路写 goto:'页面id'|{sys,page} → 真跳过去(跨系统自动切)；okButtons 改走 fireBtn 故也能带 goto/download。目标页不存在会提示，不做哑按钮。
 v1.9：① act:'transition' 行状态真迁移(改单元格/跨页签搬行/计数同步) ② 查询真过滤(筛选值→整行文本包含匹配)。此前这些动作只弹提示、数据不动。
@@ -3552,7 +3553,8 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
             <span v-for="(st,si) in curSubTabs" :key="K(st.key)" class="stab" :class="{on: activeSub? activeSub===K(st.key) : si===0}" @click="goSub(K(st.key))">{{ L(st.label) }}<span v-if="st.count!=null" class="stab-badge">({{ subCount(st) }})</span></span>
           </div>
           <!-- §快捷筛选(v2.2)：第二维度一行可点标签（开单状态 / 失败原因…）。与主状态页签可叠加，
-               点击复用 v1.9 的 __filterKw 过滤 —— 不新造一套过滤逻辑，避免两处行为不一致。 -->
+               点击复用 v1.9 的 __filterKw 过滤 —— 不新造一套过滤逻辑，避免两处行为不一致。
+               默认 UI 不用，用 subTabs（二级页签）；只有 1:1 复刻且参照系统确有此控件才用（system-design-spec.md §⑤a）。 -->
           <div v-if="curQuickFilters" class="qf-bar" :data-annotation="ak('快捷筛选')">
             <span class="qf-label">{{ L(curQuickFilters.label) }}：</span>
             <span v-for="(it,qi) in curQuickFilters.items" :key="qi"

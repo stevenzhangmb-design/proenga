@@ -572,7 +572,7 @@ try {
   if (src && fs.existsSync(src)) {
     const wo = explicit ? [] : ["--warn-only"];
     const tag = explicit ? "" : "·存量只警告";
-    addJob("㊿列表标配(勾选列/导出/列配置/刷新·" + path.basename(src) + tag + ")", "list-standard-gate.js", [src, ...wo]);
+    addJob("㊿列表标配(勾选列/导出/列配置/刷新·默认UI禁快捷筛选·" + path.basename(src) + tag + ")", "list-standard-gate.js", [src, ...wo]);
     /* ⓵ 渲染保真闸（2026-11-04 加）：㊿ 查「project-data 里写没写」，这一道查「渲染出来对不对」。 */
     addJob("⓵渲染保真(逐页在浏览器里抽真实渲染·对某 OMS/WMS实测基线·治『配置写对了却没渲染出来』" + tag + ")", "render-fidelity-gate.js", [src, ...wo]);
   }
