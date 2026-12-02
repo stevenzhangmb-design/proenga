@@ -1,5 +1,6 @@
 <!-- ╔══════════════════════════════════════════════════════════════════════╗
      原型骨架（装配器结构唯一源）· prototype-skeleton · v8.11 （2026-11-10）
+     v8.75（2026-12-02）：整页表单板块 sec.sumBar="文字" → 标题下灰底汇总条（TF 零售 采购入库：共 N 种，入库量合计 N）。不写不生效。
      v8.74b（2026-12-02）：列表筛选下拉 f.multiple:true → 多选（折叠标签 + 悬停看全部 + 可清空，值为数组）；不写 = 单选原行为（TF ERP 采购单“全部仓库▾”多选）。
      v8.74（2026-12-02）：?page= 直接打开不在菜单里的子页（新建/详情）时，系统归属先认 PAGECFG[页].sys，再按页 id 前缀（如 pt_）找唯一含同前缀菜单页的系统；
             修：供应商平台的 pt_po_view / pt_asn_new 等子页直开时顶栏落在 ERP。都不满足 = 原行为（默认系统）。
@@ -1264,6 +1265,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
   .status-panel .sp-empty{padding:14px;color:#a8abb2;font-size:13px;}
   .status-panel .sp-caret{color:#a8abb2;font-size:12px;}
   /* §注意事项框(真系统 el-alert warning·橙底ⓘ·实测单据主体各 tab 大量使用) */
+  .sec-sumbar{background:#f5f7fa;border-radius:4px;padding:10px 16px;margin:0 0 12px;font-size:13px;color:#303133;}
   .tf-alert{display:flex;gap:8px;background:#fdf6ec;border-radius:4px;padding:12px 16px;margin-bottom:16px;}
   /* §v8.31（V）pageForm.order：内容区改纵向 flex，按 order 排说明条 / 设置卡 / 主表格卡；没列到的排最后 */
   .pf-ordered{display:flex;flex-direction:column;}
@@ -2758,6 +2760,8 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
               </div>
               <!-- §v4.3 sec.alertPos:'below' —— 注意事项摆在卡片标题下面（真系统「序列号」页就是这个顺序） -->
               <div v-if="sec.alert && sec.alertPos==='below'" class="tf-alert"><i class="tf-alert-ic">ⓘ</i><div class="tf-alert-body"><b v-if="sec.alertTitle!==false">{{ T('noticeTitle') }}</b><div v-for="(ln,li) in (Array.isArray(sec.alert)?sec.alert:[sec.alert])" :key="li">{{ L(ln) }}</div></div></div>
+              <!-- §v8.75 sec.sumBar="共 N 种，入库量合计 N" → 标题下一条灰底汇总条（TF 零售 采购入库 入库页 / 详情页 商品信息上方） -->
+              <div v-if="sec.sumBar" class="sec-sumbar">{{ L(sec.sumBar) }}</div>
               <!-- §v4.3 sec.btnsRow:true → 按钮另起一行：第一个靠左、其余靠右（真系统「税种列表」下面就是 [IBPT预估税率] … [+ 新增税种]） -->
               <div v-if="sec.btns && sec.btnsRow && !detailData.readonly" class="sec-btns-row">
                 <el-button v-for="(b,bi) in sec.btns" :key="bi" :type="b.type||'default'" :class="bi===1?'is-push-right':''"
@@ -3915,7 +3919,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
             </div>
           </div>
           <template v-for="(sec,si) in (curPageForm.sections||[])" :key="si">
-            <div v-if="sec.title" class="form-sec-title">{{ L(sec.title) }}</div>
+            <div v-if="sec.title" class="form-sec-title">{{ L(sec.title) }}</div><div v-if="sec.sumBar" class="sec-sumbar">{{ L(sec.sumBar) }}</div>
             <!-- §区块内页签(2026-09-17·真系统「订单查看」商品信息|费用|操作日志=页签非分区)：sec.tabs=[{label,table:{columns,rows}}] -->
             <el-tabs v-if="sec.tabs" class="pf-sec-tabs" style="margin-bottom:16px">
               <el-tab-pane v-for="(tb,ti) in sec.tabs" :key="ti" :label="L(tb.label)">
@@ -5062,7 +5066,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
       <el-tabs v-if="cfg.formDialog.tabs" v-model="activeFormTab">
         <el-tab-pane v-for="(tab,ti) in cfg.formDialog.tabs" :key="K(tab.key)" :label="L(tab.label)" :name="K(tab.key)">
           <div v-for="(sec,si) in tab.sections" :key="si" class="form-sec">
-            <div v-if="sec.title" class="form-sec-title">{{ L(sec.title) }}</div>
+            <div v-if="sec.title" class="form-sec-title">{{ L(sec.title) }}</div><div v-if="sec.sumBar" class="sec-sumbar">{{ L(sec.sumBar) }}</div>
             <el-table v-if="sec.table" :data="sec.table.rows" border size="small" @click="onCellAct">
               <el-table-column v-for="(col,ci) in sec.table.columns" :key="ci" :label="L(colLabel(col))"><template #default="{row}"><span v-if="row[ci] && typeof row[ci]==='object' && Array.isArray(row[ci].pop)" class="cell-pop-ref" @mouseenter="cellPopShow($event,row[ci])" @mouseleave="cellPopHide">{{ L(row[ci].t) }}</span><span v-else v-html="cell(row[ci])"></span></template></el-table-column>
             </el-table>
@@ -5090,7 +5094,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
         </el-tab-pane>
       </el-tabs>
       <div v-else v-for="(sec,si) in (cfg.formDialog.sections||[])" :key="si" class="form-sec">
-        <div v-if="sec.title" class="form-sec-title">{{ L(sec.title) }}</div>
+        <div v-if="sec.title" class="form-sec-title">{{ L(sec.title) }}</div><div v-if="sec.sumBar" class="sec-sumbar">{{ L(sec.sumBar) }}</div>
         <el-form label-position="top" size="small" class="form-grid" :class="'cols-'+(sec.cols||2)">
           <el-form-item v-for="(fd,fi) in sec.fields" :key="fi" :label="L(fd.label)" :class="{'span-2':fd.span===2}">
             <el-select v-if="fd.type==='select'" v-model="fd.value"><el-option v-for="o in (fd.options||[])" :key="K(o)" :label="L(o)" :value="K(o)" :title="L(o)"></el-option></el-select>
