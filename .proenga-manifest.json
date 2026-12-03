@@ -1,6 +1,6 @@
 {
  "_说明": "本文件由发布脚本自动生成，不要手工改。update-proenga.ps1 / update-proenga.sh 用它核对新版是否完整、判断哪些旧文件可以删除。",
- "version": "2026.12.03.3",
+ "version": "2026.12.03.4",
  "files": {
   ".agents/skills/dev-codegen/SKILL.md": "4ecaea1fd3899373f76ecd2cf6f84b03b13386ba",
   ".agents/skills/dev-prompts/SKILL.md": "624f7c3c3da8cc69e5a19863bb1d51c66ad93279",
@@ -57,7 +57,7 @@
   "INSTALL.md": "ff7da8ec32ac5e79af4478ba485cd0f0e94f88d4",
   "LICENSE": "af7501a71a5774098519eee4324ab75cc73d9a4a",
   "README.md": "5fc7459c6610326fc246b380599ecfcf24109e93",
-  "VERSION": "d934f68e6ae3b6ea039395f385a23068dea00530",
+  "VERSION": "0ead7315e9e7d4ad3ec9d45044a86c0eeaa0f0ee",
   "anno-server/anno-config.example.json": "53f8a23cf9689de61d17667d2dac99bc0cc64b9f",
   "anno-server/assemble-once.js": "9df4eb3cde539a64cdb92deb723283ad82ffa5c4",
   "anno-server/build-shared-generator.js": "14d491f41d75ed20df4f0e88a34eefa83915b639",
@@ -266,7 +266,7 @@
   "skills/pm-design/vendor/vue.js": "9469d82c60cfbfdf5956a9202f85ff8b6a563eb4",
   "skills/pm-design/vendor/vue.js.url": "fcb48932d3e2970b30928af2371c0e20a08ce5bf",
   "skills/pm-design/工程命名规范.md": "fad4be1fcb9b7e214075e046e47f6376a4531e50",
-  "skills/prd/SKILL.md": "31f8e239cb79be5ed580bde17acd4512625a8304",
+  "skills/prd/SKILL.md": "2eb8fd16f5d99dcaf8a0018251acbcd60cd4d1f2",
   "skills/prd/_anno-browser.js": "7a2a212dcfa5ffc7705706941dea9a2e0232c4f2",
   "skills/prd/_rules/prd-directory-numbering.mdc": "5ed5c46349e71b0efed3cb7db9295afc38454fdd",
   "skills/prd/_rules/prd-post-generation-deepcheck.mdc": "d8665d3a968ee4d07cead6dd92f780669536381d",
@@ -290,7 +290,7 @@
   "skills/prd/qa/prd-draft-sync-gate.js": "64990887cb171cb2b2b5d7a15a7c4157498953b9",
   "skills/prd/qa/prd-name-fidelity-gate.js": "b873b20953132c590020d72ae8694fb889ab8e6d",
   "skills/prd/qa/prd-prototype-field-gate.js": "0941d4223de6394595a9c29a4f2bb89da1db09e6",
-  "skills/prd/qa/prd-structure-lint.js": "b60a9b5158b85f074303c8994b66838f523a08ac",
+  "skills/prd/qa/prd-structure-lint.js": "97e7ea1601b5ef6be17e01ac3025ddd7369c6642",
   "skills/prd/qa/prd-system-attribution-gate.js": "43886c655860ba7f9a4e0cc7a0dd7f1c9da6bc5b",
   "skills/prd/references/quality-checklist.md": "6e39a880ab41196852dc557349f63eb078fffa6f",
   "skills/prd/references/standards/confirmation-dialog.md": "7b5620c5de2676109b1abe03a6bdf9e60f8e8508",
@@ -888,6 +888,7 @@
    "0b78d3f7001b55f6a455973661210015a1711207",
    "0efb50fd5c2b3f6b5cd45641ce408ee9dc366d70",
    "30f3e2bd276ddb81d3d028fa1a68d71b1eb67c41",
+   "31f8e239cb79be5ed580bde17acd4512625a8304",
    "3215db3b02f48d51a18b6866ce6804c2d9aa774e",
    "37160ade40c6f0759e7356efeb5b3a21b59416e1",
    "3dcb81c8a900a37f53087c2f88b12dd53d5805be",
@@ -951,6 +952,7 @@
   ],
   "skills/prd/qa/prd-structure-lint.js": [
    "8491fb1f3501609b211f0187b90ae49d170830be",
+   "b60a9b5158b85f074303c8994b66838f523a08ac",
    "d59e8dcb0dc633f11a1d937f022c3d7193b99060",
    "ed1494c677a7c05e547722f4d529ccb0b9353732"
   ],

@@ -184,6 +184,22 @@ BANS.forEach(([w]) => { if (md.includes(w)) E("BAN", `全文出现禁用措辞�
   const langImg = []; lines.forEach((l, i) => { const m = l.match(/!\[([^\]]*)\]/); if (m && /(英文|英语|葡文|葡语|葡萄牙语|西班牙语|西文|外语|多语言)(版)?界面|English UI|Portuguese UI/i.test(m[1]) && !/用户要求/.test(m[1])) langImg.push(`第 ${i + 1} 行「${m[1].slice(0, 30)}」`); });
   if (langImg.length) E("STD", `有 ${langImg.length} 张截图不是中文界面（PRD 截图一律用中文界面）：${langImg.slice(0, 5).join("；")}${langImg.length > 5 ? " 等" : ""}`);
 }
+/* REV 不写反向说明（2026-12-03 用户铁律，见 SKILL.md §不写反向说明铁律）：只卡意思明确的反向说明句式；
+   引号里的界面原文、`代码`、代码块（流程图源码）、图片行、第 2 章版本变更不查。 */
+{
+  const REV = ["不与税局交互", "不改变任何数据", "不改变任何状态", "界面上没有这一列", "系统不保存", "系统不提交", "系统不落库", "系统不更新任何数据", "在税局仍然有效", "不在本页签显示"];
+  let inCode = false, inHist = false; const hits = [];
+  lines.forEach((l, i) => {
+    if (/^\s*```/.test(l)) { inCode = !inCode; return; }
+    if (inCode) return;
+    if (/^##\s/.test(l)) inHist = /^##\s+\d+\s+版本变更/.test(l);
+    if (inHist || /!\[/.test(l)) return;
+    const t = l.replace(/“[^”]*”|"[^"]*"|`[^`]*`/g, "");
+    const w = REV.find(p => t.includes(p));
+    if (w) hits.push(`第 ${i + 1} 行「${w}」`);
+  });
+  if (hits.length) E("WRITE", `有 ${hits.length} 处反向说明（只写会发生什么，不写不会发生什么；见 skills/prd/SKILL.md §不写反向说明铁律）：${hits.slice(0, 8).join("；")}${hits.length > 8 ? " 等" : ""}`);
+}
 /* --writing-only：不按标准模板写的 PRD、用户在对话框里要求增加的文字，同样要守写法规则（2026-11-06 用户明令：不管是否按标准模板，统一遵守）。
    只查上面的写法类（「」、口语、句末标点等），不查模板结构。make-doc.ps1 对非模板文档自动用这个模式。 */
 if (process.argv.includes("--writing-only")) {
