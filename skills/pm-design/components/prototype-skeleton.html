@@ -1,5 +1,6 @@
 <!-- ╔══════════════════════════════════════════════════════════════════════╗
      原型骨架（装配器结构唯一源）· prototype-skeleton · v8.11 （2026-11-10）
+     v8.76（2026-12-03）：整页表单板块也认 sec.showWhenField={label,has|notHas|eq}（可数组），按本页字段当前值显示 / 隐藏（TF OMS 创建入库单：到仓方式切换 商品明细 ↔ 箱子明细）。不写不生效。
      v8.75（2026-12-02）：整页表单板块 sec.sumBar="文字" → 标题下灰底汇总条（TF 零售 采购入库：共 N 种，入库量合计 N）。不写不生效。
      v8.74b（2026-12-02）：列表筛选下拉 f.multiple:true → 多选（折叠标签 + 悬停看全部 + 可清空，值为数组）；不写 = 单选原行为（TF ERP 采购单“全部仓库▾”多选）。
      v8.74（2026-12-02）：?page= 直接打开不在菜单里的子页（新建/详情）时，系统归属先认 PAGECFG[页].sys，再按页 id 前缀（如 pt_）找唯一含同前缀菜单页的系统；
@@ -3918,7 +3919,8 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
               </template>
             </div>
           </div>
-          <template v-for="(sec,si) in (curPageForm.sections||[])" :key="si">
+          <!-- §v8.76 整页表单板块也认 showWhenField（按本页某个字段的当前值显示 / 隐藏，如 TF OMS 创建入库单：到仓方式=快递包裹 显示商品明细，其余显示箱子明细） -->
+          <template v-for="(sec,si) in (curPageForm.sections||[]).filter(pfSecVisible)" :key="si">
             <div v-if="sec.title" class="form-sec-title">{{ L(sec.title) }}</div><div v-if="sec.sumBar" class="sec-sumbar">{{ L(sec.sumBar) }}</div>
             <!-- §区块内页签(2026-09-17·真系统「订单查看」商品信息|费用|操作日志=页签非分区)：sec.tabs=[{label,table:{columns,rows}}] -->
             <el-tabs v-if="sec.tabs" class="pf-sec-tabs" style="margin-bottom:16px">
@@ -10635,6 +10637,10 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
         const k=dialogName.value+"#"+si;
         return dlgFold[k]!==undefined ? dlgFold[k] : !!(sec.collapse&&sec.collapse.open); }
       function secToggle(si,sec){ const k=dialogName.value+"#"+si; dlgFold[k]=!secOpen(si,sec); }
+      /* §v8.76 整页表单板块：sec.showWhenField = {label, has|notHas|eq} 或数组（都满足才显示），读本页其它板块里同名字段的当前值。不写 = 一直显示 */
+      function pfSecVisible(sec){ const w=sec&&sec.showWhenField; if(!w) return true; const pf=curPageForm.value||{};
+        const valOf=lbl=>{ let v=null, got=false; (pf.sections||[]).forEach(s=>((s&&s.fields)||[]).forEach(f=>{ if(!got && f && lblIs(f.label,lbl)){ v=f.value; got=true; } })); return String(L(v)||''); };
+        return [].concat(w).every(c=>{ const t=valOf(c.label); if(c.eq!=null) return t===L(c.eq) || t===K(c.eq); if(c.notHas!=null) return t.indexOf(c.notHas)<0; if(c.has!=null) return t.indexOf(c.has)>-1; return !!t; }); }
       function secVisible(sec,si){ if(!sec||(!sec.showWhenField && !sec.showWhenAny && !sec.rowNot)) return true;
         /* §v8.1 showWhenField 可写成数组 = 几个条件都满足才显示（开单弹窗：单据类型选了电子单据 55，并且买家类型是企业 / 个人） */
         const ws=[].concat(sec.showWhenField); const d=(cfg.value.dialogs||{})[dialogName.value]||{};
@@ -11785,7 +11791,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
       curPosHw,hwDetected,hwAddOpen,                                                   /* §v6.1 硬件设备页 */
       poFilterOpen,poFilterSel,poMenu,poMenuPick,poRet,poRetWay,poRetSel,poRetReason,poRetDesc,poRetQty,poRetAmt,   /* §v6.2 订单管理 */
       poRetCount,poRetAll,poRetNames,poRetMax,poRetMaxQty,poRetErr,poRetCheck,poRetCol,poRetColErr,poRetColNeed,poRetColFields,poRetTitle,poRetToggleAll,poRetBack,poRetPick,poRetDone,poRetAtCounter,
-      curPosOrder,poNfBadge,poNfHasRid,relSegs,dvRelGo,poRel,dvNfView,dvNfCan,dvNfOpen,dvNfNoText,dvNfCfgT,dlgShownRows,fbItemShow,dlgRadioVal,dlgRadioChange,dlgRadioOff,dlgRadioOffMsg,posTx,poNfHist,poNfView,poNfItems,poNfSecs,poNfCfg,poNfKey,posVoidRows,posVoidFill,actLock,secOpen,secToggle,secVisible,pageBtns,dlgFieldChange,poSel,poGoNo,poOrder,poOrders,poActions,poActLock,poActNote,poAct,poReceipt,poRcpKind,poRcpBtn,posTip,statusTabByKey,poFilterReset,poFilterApply,poQ,poSearchApply,flowTip,metaOf,ak,go,closeTab,setSys,resetFilter,msg,onAnnoToggle,genPRD,annoShare,annoDevkit,annoGenCode,annoClear,annoRestore,
+      curPosOrder,poNfBadge,poNfHasRid,relSegs,dvRelGo,poRel,dvNfView,dvNfCan,dvNfOpen,dvNfNoText,dvNfCfgT,dlgShownRows,pfSecVisible,fbItemShow,dlgRadioVal,dlgRadioChange,dlgRadioOff,dlgRadioOffMsg,posTx,poNfHist,poNfView,poNfItems,poNfSecs,poNfCfg,poNfKey,posVoidRows,posVoidFill,actLock,secOpen,secToggle,secVisible,pageBtns,dlgFieldChange,poSel,poGoNo,poOrder,poOrders,poActions,poActLock,poActNote,poAct,poReceipt,poRcpKind,poRcpBtn,posTip,statusTabByKey,poFilterReset,poFilterApply,poQ,poSearchApply,flowTip,metaOf,ak,go,closeTab,setSys,resetFilter,msg,onAnnoToggle,genPRD,annoShare,annoDevkit,annoGenCode,annoClear,annoRestore,
         activeStatus,formVisible,activeFormTab,detailData,detailFP,detailAct,openFullPage,dialogName,activeAnchor,curAnchor,selCount,dlgOpen,btnLabel,fireBtn,needSel,closeDetail,detailSave,gotoAnchor,addTableRow,delTableRow,removePairedRow,dlgTblRows,dlgAllChecked,dlgSomeChecked,dlgCheckAll,
         dvBlur,dlgBlur,dlgCellBlur,dlgColShow,dlgPickSumText,dlgLineCalc,dlgFillAll,cellErr,cellTouch,anchorErr,minRowsErr,dvTick,sugFetch,cellAi,   /* §v3.94 离开输入框即校验 · §v5.9 建议输入 / AI 推 NCM */
         secIsPill,secActive,secGoTab,                /* §v3.96 胶囊式板块页签 */
