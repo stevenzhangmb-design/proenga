@@ -1,5 +1,7 @@
 <!-- ╔══════════════════════════════════════════════════════════════════════╗
      原型骨架（装配器结构唯一源）· prototype-skeleton · v8.11 （2026-11-10）
+     v8.77（2026-12-03）：整页表单左右布局——板块写 aside:true 放左栏（400px 灰底，如扫码装箱扫描区），其余放右栏；sec.hint 左栏说明；sec.btnsBottom 板块底部按钮。不写 aside 时外层 display:contents，原排版不变。
+            同版：整页表单表格单元格认真控件 {ctrl:'input'|'select'|'checkbox'|'del'|'link'}（原来只能 v-html 假框，点了没反应）；表头 {label,required,bulk,bulkText,starLeft} → 必填红 *（starLeft 放左）+「批量」链真套用到本列；弹窗表头「批量」也改为真套用（原来只弹提示）。
      v8.76（2026-12-03）：整页表单板块也认 sec.showWhenField={label,has|notHas|eq}（可数组），按本页字段当前值显示 / 隐藏（某 OMS 创建入库单：到仓方式切换 商品明细 ↔ 箱子明细）。不写不生效。
      v8.75（2026-12-02）：整页表单板块 sec.sumBar="文字" → 标题下灰底汇总条（TF 零售 采购入库：共 N 种，入库量合计 N）。不写不生效。
      v8.74b（2026-12-02）：列表筛选下拉 f.multiple:true → 多选（折叠标签 + 悬停看全部 + 可清空，值为数组）；不写 = 单选原行为（TF ERP 采购单“全部仓库▾”多选）。
@@ -1569,6 +1571,17 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
   /* §v3.80 业务弹窗标题 16px/600（规范 §5.3d 表单弹窗；确认框走 MessageBox，不受影响） */
   .el-dialog__title{font-size:16px;font-weight:600;color:#333;}
   .page-form>.form-sec-title:first-child{padding-top:4px;}
+  /* §v8.77 整页表单左右布局（aside 板块放左栏）；没有 aside 时 .pf-contents/.pf-sec 用 display:contents，不改变原排版 */
+  .pf-contents,.pf-contents>.pf-sec{display:contents;}
+  .page-form>.pf-contents>.pf-sec:first-child>.form-sec-title:first-child{padding-top:4px;}
+  .pf-aside-layout{display:grid;grid-template-columns:400px minmax(0,1fr);column-gap:24px;align-items:start;}
+  .pf-aside-layout>.pf-sec{grid-column:2;min-width:0;}
+  .pf-aside-layout>.pf-sec-aside{grid-column:1;grid-row:1 / span 50;background:#f5f7fa;border-radius:4px;padding:8px 16px 16px;}
+  .pf-aside-layout>.pf-sec-aside .form-grid{grid-template-columns:1fr !important;}
+  .pf-aside-hint{color:#909399;font-size:13px;margin:-4px 0 12px;}
+  .pf-sec-btns-bottom{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px;}
+  .pf-sec-btns-bottom .el-button+.el-button{margin-left:0;}
+  .pf-sec-btns-bottom .is-block{width:100%;}
   .page-form .form-grid .el-form-item{margin-bottom:10px;}
   .page-form .form-grid .el-form-item:has(.el-textarea){margin-bottom:18px;}
   .page-form .form-grid .span-2{grid-column:span 2;} .page-form .form-grid .span-3{grid-column:1/-1;}
@@ -3920,8 +3933,10 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
             </div>
           </div>
           <!-- §v8.76 整页表单板块也认 showWhenField（按本页某个字段的当前值显示 / 隐藏，如 某 OMS 创建入库单：到仓方式=快递包裹 显示商品明细，其余显示箱子明细） -->
-          <template v-for="(sec,si) in (curPageForm.sections||[]).filter(pfSecVisible)" :key="si">
-            <div v-if="sec.title" class="form-sec-title">{{ L(sec.title) }}</div><div v-if="sec.sumBar" class="sec-sumbar">{{ L(sec.sumBar) }}</div>
+          <!-- §v8.77 左右布局：板块写 aside:true → 放左栏（固定宽，如扫码装箱的扫描区），其余板块放右栏；没有 aside 板块时外层 display:contents，布局与原来逐字一致 -->
+          <div :class="(curPageForm.sections||[]).some(s=>s&&s.aside)?'pf-aside-layout':'pf-contents'">
+          <div v-for="(sec,si) in (curPageForm.sections||[]).filter(pfSecVisible)" :key="si" class="pf-sec" :class="{'pf-sec-aside':!!sec.aside}">
+            <div v-if="sec.title" class="form-sec-title">{{ L(sec.title) }}</div><div v-if="sec.hint && sec.aside" class="pf-aside-hint">{{ L(sec.hint) }}</div><div v-if="sec.sumBar" class="sec-sumbar">{{ L(sec.sumBar) }}</div>
             <!-- §区块内页签(2026-09-17·真系统「订单查看」商品信息|费用|操作日志=页签非分区)：sec.tabs=[{label,table:{columns,rows}}] -->
             <el-tabs v-if="sec.tabs" class="pf-sec-tabs" style="margin-bottom:16px">
               <el-tab-pane v-for="(tb,ti) in sec.tabs" :key="ti" :label="L(tb.label)">
@@ -3932,8 +3947,22 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
             </el-tabs>
             <template v-else>
             <div v-if="sec.table && sec.table.btn" style="margin:4px 0 12px"><el-button v-if="sec.table.btn && typeof sec.table.btn==='object' && sec.table.btn.label!=null" :type="sec.table.btn.primary?'primary':undefined" @click="fireBtn(sec.table.btn)">{{ btnLabel(sec.table.btn) }}</el-button><el-button v-else @click="msg(L(sec.table.btn)+'：打开选择弹窗（原型演示）')">{{ L(sec.table.btn) }}</el-button></div>
+            <!-- §v8.77 整页表单表格也是真控件：单元格 {ctrl:'input'|'select'|'checkbox'|'del'|'link'} → 真输入框 / 下拉 / 勾选 / 删除这一行 / 链接（原来只能 v-html 假框，点了没反应）；
+                 表头 {label, required:true} → 列名右侧红 *；{label, bulk:true} → 列名旁「批量」链，套用到本列所有行（与详情页 bulkEdit 同一个函数） -->
             <el-table v-if="sec.table" :data="sec.table.rows" border class="gl-table" style="margin-bottom:16px" @click="onCellAct">
-              <el-table-column v-for="(col,ci) in sec.table.columns" :key="ci" :label="L(colLabel(col))"><template #default="{row}"><span v-if="row[ci] && typeof row[ci]==='object' && Array.isArray(row[ci].pop)" class="cell-pop-ref" @mouseenter="cellPopShow($event,row[ci])" @mouseleave="cellPopHide">{{ L(row[ci].t) }}</span><span v-else v-html="cell(row[ci])"></span></template></el-table-column>
+              <el-table-column v-for="(col,ci) in sec.table.columns" :key="ci" :label="L(colLabel(col))" :min-width="(col&&typeof col==='object'&&col.width)||undefined">
+                <template #header><span v-if="col&&typeof col==='object'&&col.required&&col.starLeft" style="color:#f56c6c;margin-right:3px">*</span><span>{{ L(colLabel(col)) }}</span><span v-if="col&&typeof col==='object'&&col.required&&!col.starLeft" style="color:#f56c6c;margin-left:3px">*</span><a v-if="col&&typeof col==='object'&&col.bulk" style="margin-left:8px;color:#3363FF;font-size:12px;font-weight:400;cursor:pointer" @click.stop="bulkEdit(sec.table,ci)">{{ L(col.bulkText)||({zh:'批量',en:'Bulk',pt:'Em lote'})[lang]||'批量' }}</a></template>
+                <template #default="{row,$index}">
+                  <template v-if="isCtrl(row[ci])">
+                    <el-select v-if="row[ci].ctrl==='select'" v-model="row[ci].value" size="small" style="width:100%"><el-option v-for="o in (row[ci].options||[row[ci].value])" :key="K(o)" :label="L(o)" :value="K(o)" :title="L(o)"></el-option></el-select>
+                    <el-checkbox v-else-if="row[ci].ctrl==='checkbox'" v-model="row[ci].value">{{ L(row[ci].text||'') }}</el-checkbox>
+                    <el-link v-else-if="row[ci].ctrl==='del'" type="primary" :underline="false" @click="sec.table.rows.splice($index,1); msg(T('deleted')||'已删除')">{{ L(row[ci].text)||T('del')||'删除' }}</el-link>
+                    <span v-else-if="row[ci].ctrl==='link'"><el-link v-for="(lk,li) in (Array.isArray(row[ci].links)?row[ci].links:[row[ci]])" :key="li" type="primary" :underline="false" style="margin-right:12px" @click="fireBtn(Object.assign({},row[ci],lk,{ctrl:null,links:null}), row)">{{ L(lk.text||lk.label) }}</el-link></span>
+                    <el-input v-else v-model="row[ci].value" size="small" :placeholder="L(row[ci].ph||'')"></el-input>
+                  </template>
+                  <span v-else-if="row[ci] && typeof row[ci]==='object' && Array.isArray(row[ci].pop)" class="cell-pop-ref" @mouseenter="cellPopShow($event,row[ci])" @mouseleave="cellPopHide">{{ L(row[ci].t) }}</span><span v-else v-html="cell(row[ci])"></span>
+                </template>
+              </el-table-column>
             </el-table>
             <el-form v-else label-position="top" class="form-grid pf-grid" :class="'cols-'+(sec.cols||3)">
               <el-form-item v-for="(fd,fi) in (sec.fields||[])" :key="fi" :label="L(fd.label)" :required="!!fd.required" :class="{'span-2':fd.span===2,'span-3':fd.span===3}">
@@ -3949,8 +3978,11 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
                 <el-input v-else v-model="fd.value" :disabled="!!fd.disabled" :placeholder="phOf(fd.ph, fd.label)"><template v-if="fd.append" #append><el-button @click="fireBtn(fd.append)">{{ btnLabel(fd.append) }}</el-button></template></el-input>
               </el-form-item>
             </el-form>
+            <!-- §v8.77 板块底部一排按钮 sec.btnsBottom=[{label,opens|goto|done,primary,block}]（扫码装箱左栏：封箱并开新箱 / 重置） -->
+            <div v-if="sec.btnsBottom" class="pf-sec-btns-bottom"><el-button v-for="(b,bi) in sec.btnsBottom" :key="bi" :type="b.primary?'primary':undefined" :class="{'is-block':!!b.block}" @click="fireBtn(b)">{{ btnLabel(b) }}</el-button></div>
             </template>
-          </template>
+          </div>
+          </div>
           <div v-if="(curPageForm.footer||[]).length" class="page-form-footer">
             <el-button v-for="(b,bi) in curPageForm.footer" :key="bi" :type="b.primary?'primary':undefined" @click="fireBtn(b)">{{ btnLabel(b) }}</el-button>
           </div>
@@ -5578,7 +5610,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
                 <span>{{ L(col&&typeof col==='object'&&col.label!=null ? col.label : col) }}</span><span v-if="col&&col.required" style="color:#f56c6c;margin-left:3px">*</span><!-- §v8.64（2423）弹窗表头必填星号在列名右侧（规范 §7.2） -->
                 <!-- §v3.67 col.tip：表头字段名后面的问号，鼠标移上去解释这一列（真系统「事件编号 ?」） -->
                 <el-tooltip v-if="col&&col.tip" effect="dark" placement="top" popper-class="th-tip-wide"><template #content><span style="white-space:normal">{{ L(col.tip) }}</span></template><span class="th-q">?</span></el-tooltip>
-                <a v-if="col&&col.bulk" style="color:#3363FF;font-size:12px;font-weight:400;margin-left:8px;cursor:pointer" @click="msg(L((col&&col.label)||col)+'：批量填入')">{{ L(col.bulkText)||'批量' }}</a>
+                <a v-if="col&&col.bulk" style="color:#3363FF;font-size:12px;font-weight:400;margin-left:8px;cursor:pointer" @click="bulkEdit(sec.table,ci)">{{ L(col.bulkText)||({zh:'批量',en:'Bulk',pt:'Em lote'})[lang]||'批量' }}</a><!-- §v8.77 弹窗表头「批量」真套用到本列所有行（原来只弹提示） -->
               </template>
               <template #default="{row,$index}">
                 <!-- §v3.51 段落分隔行：首格写 {html:'…'} 时整行当小标题渲染（校验清单要分
