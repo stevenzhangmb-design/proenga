@@ -29,7 +29,10 @@
      没过就点刷新换一张重来，最多 4 次。
 
    用法：
-     node slider.js [port=9222] [--dry]     --dry 只算不拖
+     node slider.js [port=9222] [--dry] [--dist N]
+       --dry      只算不拖
+       --dist N   人工指定拖动距离（像素）。自动找缺口算错时用：自己看截图量出
+                  「缺口左沿 − 拼图块左沿」填进来。算错不会报错，只会安静地拖错距离。
    ════════════════════════════════════════════════════════════════════════ */
 'use strict';
 const { connect } = require('./_cdp');
@@ -153,7 +156,7 @@ async function shotRegion(c, r) {
   return 'data:image/png;base64,' + result.data;
 }
 
-async function attempt(c, dry) {
+async function attempt(c, dry, forceDist) {
   const info = JSON.parse(await c.evalv(PROBE) || '{}');
   if (!info.ok) return { done: false, fatal: '探测失败：' + info.why };
   if (!info.handle) return { done: false, fatal: '没找到可拖动的手柄（页面上可能不是滑块验证）' };
@@ -170,6 +173,13 @@ async function attempt(c, dry) {
     if (a.gap > 0) { dist = a.gap - a.pzX; how = '拼图：拼图左沿 ' + Math.round(a.pzX) + ' → 缺口左沿 ' + a.gap + '（偏离度 ' + a.dev + '）'; }
   }
   if (!(dist > 4)) { dist = info.trackRight - (info.handle.x + info.handle.w) - 2; how = '没找到拼图块 → 当纯滑动条拖到最右'; }
+  /* ⚠️ 2026-12-03 加 --dist 人工兜底。为什么需要：像素分析找缺口并不总是对，而且
+     **它算错时不会报错**，只会安静地拖一个错距离，表面上"拖过了"、验证框还在。
+     实测 某 WMS 登录页：自动算出"缺口左沿 116 → 拖 109px"，但对着截图量，
+     拼图块左沿在 652、缺口左沿在 895，真实要拖约 243px —— 差了一倍多。
+     这类图（彩色高饱和背景 + 两块形状相近的拼图）最容易骗过亮度差算法。
+     所以留一个入口：自己看截图量出距离，用 --dist 直接指定，不再猜。 */
+  if (forceDist > 0) { how = '人工指定距离（--dist）'; dist = forceDist; }
   console.log('   ' + how + ' · 手柄 (' + Math.round(hx) + ',' + Math.round(hy) + ') · 拖 ' + Math.round(dist) + 'px');
   if (dry) return { done: true, dry: true };
 
@@ -193,11 +203,13 @@ async function attempt(c, dry) {
 (async () => {
   const port = +(process.argv.find(a => /^\d+$/.test(a)) || 9222);
   const dry = process.argv.includes('--dry');
+  const di = process.argv.indexOf('--dist');
+  const forceDist = di > 0 ? +process.argv[di + 1] : 0;
   const c = await connect(port);
   try { await c.send('Page.bringToFront'); } catch (_) {}
   try {
     for (let i = 1; i <= 4; i++) {
-      const r = await attempt(c, dry);
+      const r = await attempt(c, dry, forceDist);
       if (r.fatal) { console.error('✗ ' + r.fatal); process.exit(1); }
       if (r.dry) { console.log('(--dry 只算不拖)'); return; }
       if (r.done) { console.log('✅ 第 ' + i + ' 次过关 · 当前 ' + await c.evalv('location.href')); return; }

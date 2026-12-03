@@ -185,15 +185,18 @@ BANS.forEach(([w]) => { if (md.includes(w)) E("BAN", `全文出现禁用措辞�
   if (langImg.length) E("STD", `有 ${langImg.length} 张截图不是中文界面（PRD 截图一律用中文界面）：${langImg.slice(0, 5).join("；")}${langImg.length > 5 ? " 等" : ""}`);
 }
 /* REV 不写反向说明（2026-12-03 用户铁律，见 SKILL.md §不写反向说明铁律）：只卡意思明确的反向说明句式；
-   引号里的界面原文、`代码`、代码块（流程图源码）、图片行、第 2 章版本变更不查。 */
+   引号里的界面原文、`代码`、代码块（流程图源码）、图片行、第 2 章版本变更不查。
+   字段规范、用例规则两类小节暂不查（2026-12-03 用户明令：这两类先保持原样；模板的校验句式改不改等用户定）。 */
 {
   const REV = ["不与税局交互", "不改变任何数据", "不改变任何状态", "界面上没有这一列", "系统不保存", "系统不提交", "系统不落库", "系统不更新任何数据", "在税局仍然有效", "不在本页签显示"];
-  let inCode = false, inHist = false; const hits = [];
+  let inCode = false, inHist = false, inFsUc = false; const hits = [];
   lines.forEach((l, i) => {
     if (/^\s*```/.test(l)) { inCode = !inCode; return; }
     if (inCode) return;
     if (/^##\s/.test(l)) inHist = /^##\s+\d+\s+版本变更/.test(l);
-    if (inHist || /!\[/.test(l)) return;
+    const ht = /^#{1,6}\s/.test(l) ? l : (/^:::\s*\{custom-style="Heading [789]"\}/.test(l) ? (lines[i + 1] || "") : null);
+    if (ht !== null) { inFsUc = /字段规范|用例规则/.test(ht); return; }
+    if (inHist || inFsUc || /!\[/.test(l)) return;
     const t = l.replace(/“[^”]*”|"[^"]*"|`[^`]*`/g, "");
     const w = REV.find(p => t.includes(p));
     if (w) hits.push(`第 ${i + 1} 行「${w}」`);
