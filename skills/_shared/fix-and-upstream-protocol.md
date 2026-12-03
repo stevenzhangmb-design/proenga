@@ -32,6 +32,16 @@
 4. 要推广到以后新画的原型时，写成新原型的默认写法；已有原型不动，除非用户点名。
 - 反例：用户只让改一个页签的二级页签样式，改了骨架里所有二级页签共用的样式，别的页面的二级页签也变了。
 
+**机器检查（2026-12-03 用户批准的三条约束办法）**
+- **动手前**：需求清单这一条的证据栏先写「只改：页面 › 页签 › 位置；不动：…」。本轮新标「已做」的条目缺这一句，收工钩子 `skills/_shared/qa/_stop-ledger-check.js` 拦住（纯问答、只读核查写「已在对话框回答」或「只读核查」豁免）。
+- **改骨架、标注层、host-shell、page-renderer、默认规范时，必须跑全页截图对比**：
+  1. 改之前（或改了但交付件还没重建时）：`node skills/pm-design/qa/shared-change-diff.js before <project-data.json>`；
+  2. 改完重建交付件后：`node skills/pm-design/qa/shared-change-diff.js after <project-data.json> --scope-ledger <原型改动清单.md> --item <条目号>`（或 `--scope "页面id或菜单名,…"`）；
+  3. 交付件每一页改前改后像素比对，范围外有页面变了 = FAIL：先问用户，或改成只对点名位置生效；
+  4. 收工钩子 `skills/pm-design/qa/_stop-shared-diff-check.js`：共用件有未提交改动、已登记的交付件在改动之后重建过，却没有对应当前交付件的 PASS 报告 = 拦住。
+  截图只覆盖每页打开后的默认画面；弹窗、二级页签、详情仍按第 3 步逐个打开截图。
+- **改骨架 CSS 时写出处**：新增或改过的规则在紧邻注释里写 `出处：规范§节号` 或 `出处：learned-specs/<实测文件名>`；`skills/pm-design/qa/css-provenance-gate.js`（已挂 deliver-gate）判红；存量在 `css-provenance-baseline.json`，只许减不许增。
+
 ### A4. 🏛 每个修复必须配一道闸或静态断言（防重新引入）
 > **修好一个 bug ≠ 它不会回来。** 必须留下机器防线：谁（任何人、任何 AI、任何工具）把它改回去，**闸立刻红、禁交付**。
 

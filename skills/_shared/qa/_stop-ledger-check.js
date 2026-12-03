@@ -12,6 +12,13 @@
 const fs = require('fs');
 const path = require('path');
 
+/* 「只改：…；不动：…」——两半都要有实际内容（不动那一半可以写“无”并说明原因）。分隔用中英文分号或换行前的逗号都行。 */
+const SCOPE_RE = /只改\s*[:：]\s*[^；;|]*\S[^；;|]*[；;,，]\s*不动\s*[:：]\s*\S/;
+/* 豁免：纯问答、只读核查类条目（没改任何文件）。只认这几个固定写法，不认单独的“只读”（业务文字里常有“只读带出原值”）。 */
+const SCOPE_EXEMPT_RE = /已在对话框回答|只读核查|只读检查|纯问答|（只读）|\(只读\)/;
+
+if (process.argv[2] === '--self-test') { selfTest(); return; }
+
 let input = '';
 process.stdin.on('data', c => { input += c; });
 process.stdin.on('end', () => {
@@ -57,6 +64,11 @@ process.stdin.on('end', () => {
         if (was === '已做') return;                         // 不是本轮改的
         if (line.indexOf('（有截图）') > -1 && line.indexOf('截图对比') < 0)
           open.push('· [' + path.basename(f) + '] 第 ' + id + ' 条带截图，却没有「截图对比」证据：在交付件里截同一位置和用户截图对比后写进证据栏，再改已做');
+        /* §2026-12-03 用户批准「动手前先写只改/不动」：本轮新标「已做」的改动类条目，行里必须有
+           「只改：…；不动：…」这一句（动手前在「本轮·待做」时就写上最好）。纯问答、只读核查类豁免。 */
+        if (!SCOPE_EXEMPT_RE.test(line) && !SCOPE_RE.test(line))
+          open.push('· [' + path.basename(f) + '] 第 ' + id + ' 条标了已做，却没写「只改：…；不动：…」：写明这次只改了哪些位置（页面 › 页签 › 位置）、哪些位置明确不动，再改已做；'
+            + '纯问答或只读核查的条目在证据栏写「已在对话框回答」或「只读核查」');
       });
     }
   }
@@ -100,3 +112,35 @@ process.stdin.on('end', () => {
       + '写了“我的理解”又动了文件的，要改成「等你定」等用户确认。确实要用户拍板的写明建议。\n' + list,
   }));
 });
+
+/* ── 自测：node _stop-ledger-check.js --self-test（临时目录造清单 + 本轮基线，红/绿各若干） ── */
+function selfTest() {
+  require('./_tmp-sandbox');                            // 临时文件铁律：退出整目录自动删
+  const os = require('os');
+  const { spawnSync } = require('child_process');
+  const cases = [
+    ['绿：已做 + 只改/不动 写全', '| 1 | 2026-12-03 | 把列表页的按钮改蓝 | 已做 | 只改：列表页 › 工具栏 › 导出按钮；不动：其它页面的按钮。交付件里点开截图核对一致 |', false],
+    ['绿：纯问答条目豁免', '| 1 | 2026-12-03 | 这个字段是什么意思 | 已做 | 已在对话框回答 |', false],
+    ['绿：只读核查条目豁免', '| 1 | 2026-12-03 | 查一下导出按钮在哪几页 | 已做 | 只读核查：共 3 页，结果已回复 |', false],
+    ['绿：上一轮就已做的老条目不追溯', '| 1 | 2026-12-01 | 老要求 | 已做 | 已修改 |', false, '已做'],
+    ['红：已做但缺只改/不动', '| 1 | 2026-12-03 | 把列表页的按钮改蓝 | 已做 | 交付件里点开截图核对一致 |', true],
+    ['红：只写了只改没写不动', '| 1 | 2026-12-03 | 把列表页的按钮改蓝 | 已做 | 只改：列表页 › 工具栏 › 导出按钮。已截图 |', true],
+    ['红：业务文字里的“只读”不算豁免', '| 1 | 2026-12-03 | 弹窗里客户名称改成只读带出原值 | 已做 | 交付件里点开核对 |', true],
+  ];
+  let fail = 0;
+  for (const [label, row, wantBlock, wasStatus] of cases) {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ledger-st-'));
+    const md = path.join(root, '原型改动清单.md');
+    fs.mkdirSync(path.join(root, '.claude'));
+    fs.writeFileSync(md, '| # | 日期 | 你的要求 | 状态 | 证据 |\n|---|---|---|---|---|\n' + row + '\n', 'utf8');
+    fs.writeFileSync(path.join(root, '.claude', 'ledgers.txt'), md + '\n', 'utf8');
+    fs.writeFileSync(path.join(root, '.claude', 'ledger-turn.json'), JSON.stringify({ open: true, base: { '原型改动清单.md#1': wasStatus || '本轮·待做' } }), 'utf8');
+    const r = spawnSync(process.execPath, [__filename], { input: '{}', encoding: 'utf8', env: Object.assign({}, process.env, { CLAUDE_PROJECT_DIR: root }) });
+    const blocked = /"decision":"block"/.test(r.stdout || '');
+    const ok = blocked === wantBlock;
+    console.log((ok ? '  ✓ ' : '  ✘ ') + label + (ok ? '' : '  ← 判定不符：' + (r.stdout || r.stderr || '').slice(0, 200)));
+    if (!ok) fail++;
+  }
+  console.log(fail ? '自测：' + fail + ' 例不符 ✘' : '自测：全部符合 ✓');
+  process.exit(fail ? 1 : 0);
+}

@@ -12,6 +12,12 @@
           },
           {
             "type": "command",
+            "command": "node \"$HOME/.claude/skills/pm-design/qa/_stop-shared-diff-check.js\"",
+            "timeout": 15,
+            "statusMessage": "共用件截图对比(改骨架/共用件后范围外页面变了=拦)"
+          },
+          {
+            "type": "command",
             "command": "node \"$HOME/.claude/skills/_shared/qa/_stop-ledger-check.js\"",
             "timeout": 15,
             "statusMessage": "需求清单核对(还有「本轮·待做」不准收工)"

@@ -28,6 +28,7 @@ const WANT = {
     H('skills/prd/qa/_stop-hook-check.js', 120, '交付快闸自检(PRD结构/字段/系统归属/改名/原型漂移)'),
     H('skills/pm-design/qa/_stop-hook-prototype-check.js', 60, '原型交付守门人'),
     H('skills/_shared/qa/_stop-ledger-check.js', 15, '需求清单核对(还有「本轮·待做」不准收工)'),
+    H('skills/pm-design/qa/_stop-shared-diff-check.js', 15, '共用件截图对比(改了共用件且交付件已重建·必须全页截图对比PASS)'),
     H('skills/_shared/qa/_stop-speed-budget.js', 15, '交付预算闸(改了源没重建交付件=白改)')] }]
 };
 const scripts = [].concat(...Object.values(WANT).map(a => [].concat(...a.map(g => g.hooks)))).map(h => h.command.match(/"(.+)"/)[1]);

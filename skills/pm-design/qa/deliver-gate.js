@@ -86,6 +86,8 @@ const gates = [
   ["㊽工具语法自检(skills/rpa+pm-design+qa 逐个 node --check·治『注释里的反引号截断模板字符串致整个工具跑不起来』)", "rpa-tool-syntax-gate.js"],
   /* 53 2026-11-30 加·根治「有真值仍一次性套模板出 86 页粗原型·分组乱做·单据无明细·数据逐页随机」（用户：我如何约束你） */
   ["53原型质量闸自测(来源/禁套模板/样板确认/菜单确认/对照报告/单据明细/演示链·判定逻辑 9 例·无参即自测)", "prototype-quality-gate.js"],
+  /* 54～57 2026-12-03 加·用户批准的三条约束办法（样式写出处 / 改共用件全页截图对比 / 动手前写只改不动），每条都由机器卡 */
+  ["54骨架样式出处(新增或改过的CSS规则必须在紧邻注释写 出处：规范§节 或 learned-specs/文件·存量走基线只许减不许增)", "css-provenance-gate.js"],
 ];
 
 /* ㊵-b 活体杀进程压力闸：会真反复杀 anno-server 5 次（中断服务·测自愈+数据不坏）。
@@ -524,6 +526,10 @@ const jobs = [];
 const addJob = (label, file, args, cleanup) => jobs.push({ idx: jobs.length, label, file, args: args || [], cleanup });
 const preFail = [];            // 拼参数阶段就失败的项（照旧记红）
 for (const [label, file] of gates) addJob(label, file);
+/* 带参数的自测类闸（gates 表只能无参调用） */
+addJob("55共用件全页截图对比自测(随包样例：同一份0变化·改一页范围内绿/范围外红·清单「只改」认页)", "shared-change-diff.js", ["--self-test"]);
+addJob("56共用件截图对比收工钩子自测(改了共用件且交付件已重建·无PASS报告/FAIL/报告过期=拦)", "_stop-shared-diff-check.js", ["--self-test"]);
+addJob("57需求清单收工钩子自测(本轮新标已做缺「只改：…；不动：…」=拦·问答/只读核查豁免)", "../../_shared/qa/_stop-ledger-check.js", ["--self-test"]);
 
 // ⑧ 对当前 prd-data 的所有 fp 跑 PRD 内容合规校验器
 try {
