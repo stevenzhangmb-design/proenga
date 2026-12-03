@@ -1,6 +1,6 @@
 {
  "_说明": "本文件由发布脚本自动生成，不要手工改。update-proenga.ps1 / update-proenga.sh 用它核对新版是否完整、判断哪些旧文件可以删除。",
- "version": "2026.12.03.1",
+ "version": "2026.12.03.2",
  "files": {
   ".agents/skills/dev-codegen/SKILL.md": "4ecaea1fd3899373f76ecd2cf6f84b03b13386ba",
   ".agents/skills/dev-prompts/SKILL.md": "624f7c3c3da8cc69e5a19863bb1d51c66ad93279",
@@ -57,7 +57,7 @@
   "INSTALL.md": "ff7da8ec32ac5e79af4478ba485cd0f0e94f88d4",
   "LICENSE": "af7501a71a5774098519eee4324ab75cc73d9a4a",
   "README.md": "5fc7459c6610326fc246b380599ecfcf24109e93",
-  "VERSION": "7c9d57624d0a7dafa39a20938ae06e7f7ef69214",
+  "VERSION": "d6346078029072345b433314d984daad675acb85",
   "anno-server/anno-config.example.json": "53f8a23cf9689de61d17667d2dac99bc0cc64b9f",
   "anno-server/assemble-once.js": "9df4eb3cde539a64cdb92deb723283ad82ffa5c4",
   "anno-server/build-shared-generator.js": "14d491f41d75ed20df4f0e88a34eefa83915b639",
@@ -77,7 +77,7 @@
   "skills/_shared/efficiency-cheatsheet.md": "419ef2c13016f19756be0df45eed69c2fdd8aaf2",
   "skills/_shared/fix-and-upstream-protocol.md": "214db97fe19ccccbcc14360d0620d4579efe6ad4",
   "skills/_shared/qa/_no-throwaway-script-hook.js": "1c47a3ab40b998c6cf79e699bb7a947fe7ca540a",
-  "skills/_shared/qa/_stop-ledger-check.js": "63021ef2affa33f04c8e7f120dcda68606ccff9e",
+  "skills/_shared/qa/_stop-ledger-check.js": "f03123c70ea4cd2ce262910ac2604927ba22bcb1",
   "skills/_shared/qa/_stop-speed-budget.js": "69977aedd79d2bec4a96d917edfd7e966c652f4b",
   "skills/_shared/qa/_tmp-root.js": "4f3ebfa69336e2ca08d96dabb38d53e7f47b09af",
   "skills/_shared/qa/_tmp-sandbox.js": "d79bddca8adc677d72df87574166d481e391bb8e",
@@ -490,7 +490,8 @@
    "f6ff6ea04e7e87b075900df1e94a67b109efe479"
   ],
   "skills/_shared/qa/_stop-ledger-check.js": [
-   "3b6862899850c7b5e74afd52f379799c5c6f9c00"
+   "3b6862899850c7b5e74afd52f379799c5c6f9c00",
+   "63021ef2affa33f04c8e7f120dcda68606ccff9e"
   ],
   "skills/_shared/qa/verify-render-sync.js": [
    "0ce492c834f2e7a266b75a1c4bdbdae03d1f868b"
