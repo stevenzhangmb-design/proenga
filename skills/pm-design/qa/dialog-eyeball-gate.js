@@ -129,7 +129,20 @@ if (!jobs.length) { console.log('㊻ 弹窗眼验闸：没有弹窗可验，跳�
     const fileUrl = 'file:///' + path.resolve(html).replace(/\\/g, '/');
     let lastPage = null;
     for (const j of jobs) {
-      if (lastPage !== j.page) { await c.navigate(fileUrl + '?page=' + encodeURIComponent(j.page)); await new Promise(r => setTimeout(r, 1500)); lastPage = j.page; }
+      if (lastPage !== j.page) {
+        await c.navigate(fileUrl + '?page=' + encodeURIComponent(j.page));
+        /* §2026-12-05 换成等页面真挂上，不按固定 1.5 秒。
+           大一点的交付件 1.5 秒根本挂不完，驱动时拿不到 #app，于是整页弹窗全报「NOAPP」。
+           以前这种情况是静默跳过的，所以看不出来；现在打不开要判红，等待不足就会变成误报。 */
+        for (let w = 0; w < 100; w++) {
+          await new Promise(r => setTimeout(r, 120));
+          const ready = await c.evalv("(function(){var a=document.querySelector('#app');"
+            + "return !!(a&&a.childElementCount>0&&document.readyState==='complete');})()");
+          if (ready === true) break;
+        }
+        await new Promise(r => setTimeout(r, 400));
+        lastPage = j.page;
+      }
       /* 直接驱动 Vue：把 dialogName 设成目标弹窗（比四处找按钮稳）
          §2026-12-04 修两处，这道闸此前实际上是【永远绿】的：
          ① 只走 __vue_app__._instance.proxy 一条路，当前骨架上实测返回 NOVM、弹窗根本没打开；

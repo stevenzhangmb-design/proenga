@@ -1,6 +1,6 @@
 {
  "_说明": "本文件由发布脚本自动生成，不要手工改。update-proenga.ps1 / update-proenga.sh 用它核对新版是否完整、判断哪些旧文件可以删除。",
- "version": "2026.12.05.1",
+ "version": "2026.12.05.2",
  "files": {
   ".agents/skills/dev-codegen/SKILL.md": "4ecaea1fd3899373f76ecd2cf6f84b03b13386ba",
   ".agents/skills/dev-prompts/SKILL.md": "624f7c3c3da8cc69e5a19863bb1d51c66ad93279",
@@ -53,12 +53,12 @@
   ".gitignore": "4c79d5bcfe93dbe43aa70c1ed11649d9d713fee9",
   ".mcp.json.example": "166f13e31ffc38be1a73b7ac9cb898f2ec19605d",
   "AGENTS.md": "9c2a615f73563232fcca450d1c05b9fc118b53fb",
-  "CHANGELOG.md": "08dbacdbb448832f701eae3d8975c9399ffefc18",
+  "CHANGELOG.md": "624843ded4874d2dd2213e7b85bac5ab41180a90",
   "CLAUDE.md": "f9c5ecb6a4ca50b4d6b80b5754d52405c4f4e07b",
   "INSTALL.md": "ff7da8ec32ac5e79af4478ba485cd0f0e94f88d4",
   "LICENSE": "af7501a71a5774098519eee4324ab75cc73d9a4a",
   "README.md": "677446ee2ab8fcb97416b9c4e17342df59f25f89",
-  "VERSION": "b30f82c94199fc580baab767ab9f3be7b7e4ad87",
+  "VERSION": "3364afa846c47803f51e7b85400f0df1c99ef0b2",
   "anno-server/anno-config.example.json": "53f8a23cf9689de61d17667d2dac99bc0cc64b9f",
   "anno-server/assemble-once.js": "9df4eb3cde539a64cdb92deb723283ad82ffa5c4",
   "anno-server/build-shared-generator.js": "14d491f41d75ed20df4f0e88a34eefa83915b639",
@@ -126,7 +126,7 @@
   "skills/pm-design/components/annotation-layer.html": "ab0ff7b134260ce2a0c094ed2862a42e4c49e758",
   "skills/pm-design/components/host-shell.html": "acd5ff6f9442c671ac28300abacfb1d2da1f6f18",
   "skills/pm-design/components/page-renderer.html": "26f6b8ecde893828746e3aa4580eb4d8e5705329",
-  "skills/pm-design/components/prototype-skeleton.html": "e6924ea945339a995e212b1c6ee1cfdac39223a2",
+  "skills/pm-design/components/prototype-skeleton.html": "9cb6907822717239c1a43adc2e562826e85ec031",
   "skills/pm-design/examples/capture-mode-retail-product-management.md": "dcd7502db7fbcf9b0e526c91ef57ec5a8ce408e3",
   "skills/pm-design/examples/project-data.sample.json": "f4e74b564b66664abb132f0cce30f4c748dbd434",
   "skills/pm-design/i18n-compact.js": "7c19f2194a4253fabae88cd25751493fcedf0ca2",
@@ -187,7 +187,7 @@
   "skills/pm-design/qa/deliverable-verify-gate.js": "60ba6eebc7d7ef04e7a9fc66b736704a8ce4f338",
   "skills/pm-design/qa/design-baseline.json": "35056b8f6cab55666e7ab674a9136fb277e25e37",
   "skills/pm-design/qa/design-token-gate.js": "f8c30871774aa38033a221aa0cbd137618500740",
-  "skills/pm-design/qa/dialog-eyeball-gate.js": "d012832b5d3ed54e540e048ca636f881cd991e63",
+  "skills/pm-design/qa/dialog-eyeball-gate.js": "5e65080cf5943e8c701daa8f494aaa1edea3ec74",
   "skills/pm-design/qa/dialog-sync-prototype-gate.js": "7ca0fa7c7a5dd6131ee6e8fcdfab4e33ab4ea0f8",
   "skills/pm-design/qa/export-target-gate.js": "fbe0d602d1eae333132fb3de2f758b5dad3d5b2c",
   "skills/pm-design/qa/fidelity-audit.js": "82f0a5d9f0ec10004fda8c2d419a93728cd069ed",
@@ -199,7 +199,7 @@
   "skills/pm-design/qa/fixtures/vt/br-trilingual.json": "eecfce2cb5394f2e2344baccd77752b26d81eaaa",
   "skills/pm-design/qa/fixtures/vt/cn-b-admin.json": "79f69ba8ef5b336f9b5f558f60392a8406ff104b",
   "skills/pm-design/qa/form-field-spec-gate.js": "01b35a0841c79809f0523d81c1a1f15e19a56959",
-  "skills/pm-design/qa/form-structure-gate.js": "e88e471dadea5def78111d18a84620f60146d399",
+  "skills/pm-design/qa/form-structure-gate.js": "127a6e4d001885c261308acacbce9f232979a6a6",
   "skills/pm-design/qa/fresh-install-smoke.js": "b188b883db074840e5494b70a9a155cd0a9369fc",
   "skills/pm-design/qa/full-interaction-regression-gate.js": "4a02abd5a2690cfdd2c9337b7188e1f34b645204",
   "skills/pm-design/qa/full-pipeline-audit.js": "506ec53bfd93ac0a50ffd0ae0f0d260b7399fe1c",
@@ -395,6 +395,7 @@
   ],
   "CHANGELOG.md": [
    "06de227e8dcd6a040d114f881b3d9aa998616208",
+   "08dbacdbb448832f701eae3d8975c9399ffefc18",
    "0f8f327d09d51f96e253f0634fad53d50160e55f",
    "105e737b64823150489c8b5cbf9128fca7910d75",
    "1739631625cc85a5fc1f7c6c6b02c370e3d506ee",
@@ -625,6 +626,7 @@
    "d05e424bbc5d636937e2a4bfe6f06afb4afb5798",
    "dbc9edb4b5383c215e53d6cc5babe56d0369e41c",
    "e07a526987d420e4e0afed1318bffd7efc836569",
+   "e6924ea945339a995e212b1c6ee1cfdac39223a2",
    "f4afb0a4f1581421ad12767e9fd89798598aa6ef",
    "f4ed502cd6f9e275f994708e197aa29bdc4f5a6b",
    "fed9e680602509d59afe9673281c42c104570726",
@@ -689,6 +691,7 @@
    "71f77d9ccd665b93a49db6666afa6e110cad885c",
    "77b11b423852085d7961c69bfd0467caed2982e7",
    "8670962d4ec9f59f23fe45f61764a42b22b49d53",
+   "92724be8b434af8c5eb3f2ea8259b578d794139b",
    "a17b43145741080cff30942b33deff7e4e432b8c",
    "bd75b5103f92313a111e7ed60d0dfbaca6c853b9",
    "e8417c11ae8ca81e7815a0c76f80b05f8ce9655d",
@@ -779,6 +782,7 @@
   ],
   "skills/pm-design/qa/dialog-eyeball-gate.js": [
    "506bb9b5469f81d5458213036daf12244e6e2ab9",
+   "d012832b5d3ed54e540e048ca636f881cd991e63",
    "d8c7d752b7af1a25c22bd09b4f00f7e5b99912d0"
   ],
   "skills/pm-design/qa/dialog-sync-prototype-gate.js": [
@@ -798,6 +802,9 @@
   ],
   "skills/pm-design/qa/fixtures/vt/cn-b-admin.json": [
    "d2c410443e6dc9a3cfb5e9a32649808a39aae85f"
+  ],
+  "skills/pm-design/qa/form-structure-gate.js": [
+   "e88e471dadea5def78111d18a84620f60146d399"
   ],
   "skills/pm-design/qa/fresh-install-smoke.js": [
    "f185b97a76c31be4912baf9ddd0274979c6a07c6"

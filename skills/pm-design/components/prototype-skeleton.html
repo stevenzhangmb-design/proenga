@@ -1011,14 +1011,22 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
   .el-dialog.fdlg{display:flex;flex-direction:column;max-height:calc(100vh - 48px);margin:24px auto !important;}
   .el-dialog.fdlg > .el-dialog__header,.el-dialog.fdlg > .el-dialog__footer{flex:0 0 auto;}
   .el-dialog.fdlg > .el-dialog__body{flex:1 1 auto;min-height:0;overflow-y:auto;}
-  /* 高度跟随上下文：列表筛选区 32px；弹窗表单是 size="small"→24px（实测 combo 内控件就是 24px，
-     写死 32px 会与同排 combo 差 8px、看着没对齐。2026-08-28 用户逮到） */
+  /* 高度 32px，筛选区和弹窗里都一样。出处：system-design-spec.md §5.3、§7.9。
+     §2026-08-28：原本弹窗里写死 32px，而同排的 Element Plus 控件因为表单带 size="small" 是 24px，
+       两者差 8px 看着没对齐（用户逮到），当时的修法是把这里也跟着降到 24px。
+     §2026-12-05 纠正：降到 24px 是把错的那一头当成了标准。登录真系统逐值复量后确认，
+       弹窗里的控件本来就是 32/30、字号 14px，和整页表单完全相同。
+       所以现在是把 size="small" 去掉、让同排控件回到 32px，这里也跟着回到 32px——
+       两边都对齐在【真系统的那个值】上，而不是对齐在小一档上。
+     ⚠️ 这两处必须成对改：只改一边就会重新出现 8px 错位。 */
   .ms-trigger{display:flex;align-items:center;justify-content:space-between;height:32px;padding:0 11px;
     background:#fff;border-radius:4px;box-shadow:0 0 0 1px #dcdfe6 inset;cursor:pointer;box-sizing:border-box;width:100%;}
   .ms-trigger:hover{box-shadow:0 0 0 1px #c0c4cc inset;}
   .ms-trigger.is-open{box-shadow:0 0 0 1px var(--el-color-primary) inset;}
-  .el-dialog .ms-trigger{height:24px;padding:0 8px;}
-  .el-dialog .ms-text{font-size:12px;}
+  /* 出处：规范§7.9 —— 真系统弹窗里的控件与整页表单同值（32px / 14px），不是小一档 */
+  .el-dialog .ms-trigger{height:32px;padding:0 11px;}
+  /* 出处：规范§7.9 */
+  .el-dialog .ms-text{font-size:14px;}
   .el-dialog .ms-caret{font-size:10px;margin-left:6px;}
   .ms-text{font-size:14px;color:#606266;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .ms-text.is-ph{color:#a8abb2;}
@@ -1569,7 +1577,12 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
      底部按钮 min-width 80（原来「返回」只有 60 宽） */
   .detail-view .form-sec-title{font-size:16px;font-weight:600;color:#333;}
   .detail-view .form-grid .el-form-item__label{font-size:14px;line-height:22px;}
-  .detail-footer .el-button{min-width:80px;}
+  /* 出处：规范§7.8 —— 真系统所有按钮 min-width 均为 80px。
+     §2026-12-05 补上整页表单页脚和弹窗页脚：此前只覆盖筛选区、工具条、详情页页脚三处，
+     这两处页脚漏了、实际只有 60px，和同页工具栏按钮并排时一眼能看出不一样宽。 */
+  .detail-footer .el-button,
+  .page-form-footer .el-button,
+  .el-dialog__footer .el-button{min-width:80px;}
   /* §v3.80 业务弹窗标题 16px/600（规范 §5.3d 表单弹窗；确认框走 MessageBox，不受影响） */
   .el-dialog__title{font-size:16px;font-weight:600;color:#333;}
   .page-form>.form-sec-title:first-child{padding-top:4px;}
@@ -5109,7 +5122,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
             <el-table v-if="sec.table" :data="sec.table.rows" border size="small" @click="onCellAct">
               <el-table-column v-for="(col,ci) in sec.table.columns" :key="ci" :label="L(colLabel(col))"><template #default="{row}"><span v-if="row[ci] && typeof row[ci]==='object' && Array.isArray(row[ci].pop)" class="cell-pop-ref" @mouseenter="cellPopShow($event,row[ci])" @mouseleave="cellPopHide">{{ L(row[ci].t) }}</span><span v-else v-html="cell(row[ci])"></span></template></el-table-column>
             </el-table>
-            <el-form v-else label-position="top" size="small" class="form-grid" :class="'cols-'+(sec.cols||2)">
+            <el-form v-else label-position="top" class="form-grid" :class="'cols-'+(sec.cols||2)">
               <el-form-item v-for="(fd,fi) in sec.fields" :key="fi" :label="L(fd.label)" :class="{'span-2':fd.span===2}">
                 <el-select v-if="fd.type==='select'" v-model="fd.value"><el-option v-for="o in (fd.options||[])" :key="K(o)" :label="L(o)" :value="K(o)" :title="L(o)"></el-option></el-select>
                 <el-date-picker v-else-if="fd.type==='date'" v-model="fd.value" :type="fd.range?'daterange':(fd.month?'month':'date')" :unlink-panels="!!fd.range" :shortcuts="dtShortcuts(fd)" :start-placeholder="T('startTime')" :end-placeholder="T('endTime')" :placeholder="phOf(fd.ph, fd.label, 1)"></el-date-picker>
@@ -5134,7 +5147,8 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
       </el-tabs>
       <div v-else v-for="(sec,si) in (cfg.formDialog.sections||[])" :key="si" class="form-sec">
         <div v-if="sec.title" class="form-sec-title">{{ L(sec.title) }}</div><div v-if="sec.sumBar" class="sec-sumbar">{{ L(sec.sumBar) }}</div>
-        <el-form label-position="top" size="small" class="form-grid" :class="'cols-'+(sec.cols||2)">
+        <!-- §2026-12-05 同上：去掉 size="small"，出处 system-design-spec.md §7.9 -->
+        <el-form label-position="top" class="form-grid" :class="'cols-'+(sec.cols||2)">
           <el-form-item v-for="(fd,fi) in sec.fields" :key="fi" :label="L(fd.label)" :class="{'span-2':fd.span===2}">
             <el-select v-if="fd.type==='select'" v-model="fd.value"><el-option v-for="o in (fd.options||[])" :key="K(o)" :label="L(o)" :value="K(o)" :title="L(o)"></el-option></el-select>
             <el-date-picker v-else-if="fd.type==='date'" v-model="fd.value" :type="fd.range?'daterange':(fd.month?'month':'date')" :unlink-panels="!!fd.range" :shortcuts="dtShortcuts(fd)" :start-placeholder="T('startTime')" :end-placeholder="T('endTime')" :placeholder="phOf(fd.ph, fd.label, 1)"></el-date-picker>
@@ -5177,7 +5191,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
       <!-- §v3.48 弹窗标签位置可配：labelPos:'left' + labelWidth（真系统导出弹窗是「业务账号」在左、控件在右） -->
       <el-form v-if="cfg.dialogs[dialogName].fields" :label-position="cfg.dialogs[dialogName].labelPos||'top'"
                :label-width="cfg.dialogs[dialogName].labelWidth||undefined"
-               size="small" class="form-grid" :class="['cols-'+(cfg.dialogs[dialogName].cols||2), cfg.dialogs[dialogName].labelPos==='left'?'lbl-left':'']"
+               class="form-grid" :class="['cols-'+(cfg.dialogs[dialogName].cols||2), cfg.dialogs[dialogName].labelPos==='left'?'lbl-left':'']"
                :require-asterisk-position="cfg.dialogs[dialogName].reqStarAfter===false?'left':'right'"><!-- §v8.64（2423）规范 §7.2：必填星号在字段名右侧（“字段名 *”），与整页表单一致；弹窗写 reqStarAfter:false 才放左侧 -->
         <!-- 必填红星：fd.required → is-required（真系统企业编号*/A1证书*/A1密码* 都带星） -->
         <template v-for="(fd,fi) in cfg.dialogs[dialogName].fields" :key="fi">

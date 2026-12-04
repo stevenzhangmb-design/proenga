@@ -240,8 +240,28 @@ function cmp(得, 期, 项) {
       if (st.len === last) { stable++; if (stable >= 3 && st.ready) break; } else { last = st.len; stable = 0; }
     }
 
+    /* 主动把第一个弹窗叫出来再量。
+       §7.9 的基线全是弹窗的值，不开弹窗就永远验不到，那半个闸等于摆设。
+       驱动方式和弹窗眼验闸一致：两种取 Vue 实例的路都试（骨架版本不同取法不一样）。 */
+    const opened = await send('Runtime.evaluate', {
+      expression: `(function(){try{
+        var app=document.querySelector('#app'); if(!app) return 'NOAPP';
+        var root=(app.__vue_app__&&app.__vue_app__._instance&&app.__vue_app__._instance.proxy)
+          ||(app._vnode&&app._vnode.component&&app._vnode.component.proxy);
+        if(!root) return 'NOVM';
+        /* 骨架里弹窗配置挂在 cfg.dialogs（见骨架模板 el-dialog 那段的 v-if），
+           不是挂在页对象上——取错地方会一直拿到 NODLG。 */
+        var cfg=root.cfg||{}; var names=Object.keys(cfg.dialogs||{});
+        if(!names.length) return 'NODLG（这一页没有配弹窗）';
+        root.dlgRow=null; root.dialogName=names[0]; root.dlgOpen=true; return 'OK:'+names[0];
+      }catch(e){return 'ERR '+e.message;}})()`, returnByValue: true
+    });
+    const openRes = (opened.result && opened.result.value) || '';
+    if (String(openRes).startsWith('OK')) await sleep(900);
+
     const r = await send('Runtime.evaluate', { expression: MEASURE, returnByValue: true });
     const got = JSON.parse((r.result && r.result.value) || '{}');
+    got.弹窗驱动 = openRes;
 
     /* 控件太少说明这页根本不是表单页（列表页也会有一两个零散输入框），
        拿这一两个控件去比"整页表单该怎么排"只会误判。少于 3 个就不判，并说清楚没验。
@@ -260,6 +280,7 @@ function cmp(得, 期, 项) {
       }
     }
     console.log('\n════ ㊿ 表单结构闸 ════  基线：规范 §7.8 / §7.9（真系统实测）');
+    if (got.弹窗驱动) console.log('  弹窗驱动：' + got.弹窗驱动);
     if (got.整页 && (got.整页.样本 || 0) >= MIN) console.log('  整页表单：量到 ' + got.整页.样本 + ' 个控件');
     if (got.弹窗 && (got.弹窗.样本 || 0) >= MIN) console.log('  弹窗：量到 ' + got.弹窗.样本 + ' 个控件');
     else if (!got.弹窗) console.log('  弹窗：本页没有打开的弹窗');
