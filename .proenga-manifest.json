@@ -1,6 +1,6 @@
 {
  "_说明": "本文件由发布脚本自动生成，不要手工改。update-proenga.ps1 / update-proenga.sh 用它核对新版是否完整、判断哪些旧文件可以删除。",
- "version": "2026.12.04.9",
+ "version": "2026.12.04.10",
  "files": {
   ".agents/skills/dev-codegen/SKILL.md": "4ecaea1fd3899373f76ecd2cf6f84b03b13386ba",
   ".agents/skills/dev-prompts/SKILL.md": "624f7c3c3da8cc69e5a19863bb1d51c66ad93279",
@@ -58,7 +58,7 @@
   "INSTALL.md": "ff7da8ec32ac5e79af4478ba485cd0f0e94f88d4",
   "LICENSE": "af7501a71a5774098519eee4324ab75cc73d9a4a",
   "README.md": "677446ee2ab8fcb97416b9c4e17342df59f25f89",
-  "VERSION": "4216584bf97742fddb40c4b183239cb3f5331707",
+  "VERSION": "0085ab4cb220476f9e77ae50cada5a9616fccb04",
   "anno-server/anno-config.example.json": "53f8a23cf9689de61d17667d2dac99bc0cc64b9f",
   "anno-server/assemble-once.js": "9df4eb3cde539a64cdb92deb723283ad82ffa5c4",
   "anno-server/build-shared-generator.js": "14d491f41d75ed20df4f0e88a34eefa83915b639",
@@ -325,7 +325,7 @@
   "skills/rpa/launch.js": "0dbbc541cb77d8c229d3e317e2bf43a5dfc74c4c",
   "skills/rpa/layout.js": "2fc86dba1567818248605a7c7b80672f9f8cb0cb",
   "skills/rpa/login.js": "1f6885e4f08a475d7cb2c3b23798484a126f0a11",
-  "skills/rpa/mark.js": "7eb2a70a86e5fa41311df762201d688d9081260e",
+  "skills/rpa/mark.js": "582126fd46f714ff4263bf3869248afca687c406",
   "skills/rpa/mhtml2html.js": "b566a096ebbd471328af7b227765eb4dbd2fd1b8",
   "skills/rpa/routes.js": "3c22358f2e1c390776b177aaa9aa1696a9fc6972",
   "skills/rpa/rows.js": "aea3eb7ae09c66c862d5121ba7fa3188f590bbfc",
@@ -677,6 +677,7 @@
    "08a12bc5bbb4506f66e27761c693a559252bd867",
    "44bd2e4a45fee8d430975ae09a7193a4b1d2e874",
    "71f77d9ccd665b93a49db6666afa6e110cad885c",
+   "a17b43145741080cff30942b33deff7e4e432b8c",
    "bd75b5103f92313a111e7ed60d0dfbaca6c853b9",
    "e8417c11ae8ca81e7815a0c76f80b05f8ce9655d",
    "f506813d79eeffb23e0d22c4ad3956528b7304fa",
@@ -1051,6 +1052,9 @@
   ],
   "skills/rpa/login.js": [
    "5a2d1193ee35d5c2d977d5bc8fcf1133d15b8642"
+  ],
+  "skills/rpa/mark.js": [
+   "7eb2a70a86e5fa41311df762201d688d9081260e"
   ],
   "skills/rpa/rows.js": [
    "72d609bdd6163dad0e7388b6ddc2a39a225b3121"

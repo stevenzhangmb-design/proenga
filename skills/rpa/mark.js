@@ -73,6 +73,9 @@ const DRAW = list => `(function(){try{
   var items=${JSON.stringify(list)};
   var vis=function(e){var r=e.getBoundingClientRect();var s=getComputedStyle(e);
     return r.width>0&&r.height>0&&s.display!=='none'&&s.visibility!=='hidden';};
+  /* 右上角的系统通知（版本已更新之类）会压在顶栏上，是手册截图里的噪声，画之前清掉。
+     只清 notification，不动 .el-message —— 那是「保存成功」这类操作结果提示，常常正是要截的。 */
+  [].slice.call(document.querySelectorAll('.el-notification')).forEach(function(e){ e.remove(); });
   var layer=document.createElement('div'); layer.id=OLD;
   layer.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;z-index:2147483647;pointer-events:none';
   document.body.appendChild(layer);
@@ -108,18 +111,18 @@ const DRAW = list => `(function(){try{
     /* 箭头默认从左上方斜指过来；目标贴着左边缘时放不下，改从右上方指。
        序号圆圈必须躲开箭头落点，所以这里先把方向定了，下面序号和箭头都按它排。
        （实测踩过：箭头翻到右边、序号也在右上角，两个叠成一团。） */
-    var L=72, fromRight = (r.left-pad-L) < 4;
+    var L=88, fromRight = (r.left-pad-L) < 4;
     if(it.box){
       var box=document.createElement('div');
       box.style.cssText='position:fixed;left:'+(r.left-pad)+'px;top:'+(r.top-pad)+'px;width:'+(r.width+pad*2)
-        +'px;height:'+(r.height+pad*2)+'px;border:3px solid '+it.color+';border-radius:4px;box-sizing:border-box';
+        +'px;height:'+(r.height+pad*2)+'px;border:5px solid '+it.color+';border-radius:5px;box-sizing:border-box';
       layer.appendChild(box);
     }
     if(it.num){
       var CIR='①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
       var c=document.createElement('div');
       c.textContent=it.num<=20?CIR.charAt(it.num-1):String(it.num);
-      var size=26;
+      var size=38;        // 26 太小，整页截图缩到文档里就看不清了（用户 12-04 指出）
       /* 序号默认放左上角外侧。同一个目标又要画箭头时放到箭头的反侧，不然叠住。 */
       var cx = it.arrow ? (fromRight ? (r.left-pad-size/2) : (r.right+pad-size/2))
                         : (r.left-pad-size/2);
@@ -129,8 +132,8 @@ const DRAW = list => `(function(){try{
       if(cx>innerWidth-size-2){ cx=innerWidth-size-2; }
       c.style.cssText='position:fixed;left:'+cx+'px;top:'+cy+'px;width:'+size+'px;height:'+size
         +'px;line-height:'+size+'px;text-align:center;border-radius:50%;background:'+it.color
-        +';color:#fff;font-size:17px;font-weight:700;font-family:system-ui,sans-serif;'
-        +'box-shadow:0 1px 4px rgba(0,0,0,.35)';
+        +';color:#fff;font-size:25px;font-weight:700;font-family:system-ui,sans-serif;'
+        +'box-shadow:0 1px 5px rgba(0,0,0,.4)';
       layer.appendChild(c);
     }
     if(it.arrow){
@@ -140,23 +143,47 @@ const DRAW = list => `(function(){try{
       else         { sx=r.left -pad-L; ex=r.left -pad+2; }
       var sy=r.top-pad-L, ey=r.top-pad+2;
       if(sy<4){ sy=r.bottom+pad+L; ey=r.bottom+pad-2; }
-      var minx=Math.min(sx,ex)-14, miny=Math.min(sy,ey)-14;
-      var w=Math.abs(ex-sx)+28, h=Math.abs(ey-sy)+28;
+      var minx=Math.min(sx,ex)-20, miny=Math.min(sy,ey)-20;
+      var w=Math.abs(ex-sx)+40, h=Math.abs(ey-sy)+40;
       var svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
       svg.setAttribute('width',w); svg.setAttribute('height',h);
       svg.style.cssText='position:fixed;left:'+minx+'px;top:'+miny+'px';
       var id='rpaarrow'+Math.random().toString(36).slice(2,7);
-      svg.innerHTML='<defs><marker id="'+id+'" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">'
-        +'<path d="M0,0 L9,4.5 L0,9 z" fill="'+it.color+'"/></marker></defs>'
+      /* 箭头也要够大：缩到文档里看不清（用户 12-04 指出）。
+         marker 的尺寸是按 stroke-width 的倍数算的，所以线加粗时箭头头部会跟着变大。 */
+      svg.innerHTML='<defs><marker id="'+id+'" markerWidth="8" markerHeight="8" refX="6.2" refY="4" orient="auto">'
+        +'<path d="M0,0 L8,4 L0,8 z" fill="'+it.color+'"/></marker></defs>'
         +'<line x1="'+(sx-minx)+'" y1="'+(sy-miny)+'" x2="'+(ex-minx)+'" y2="'+(ey-miny)
-        +'" stroke="'+it.color+'" stroke-width="3" marker-end="url(#'+id+')"/>';
+        +'" stroke="'+it.color+'" stroke-width="5" marker-end="url(#'+id+')"/>';
       layer.appendChild(svg);
     }
   });
   return miss.length? ('这些没找到：'+miss.join('、')) : 'ok';
 }catch(e){return 'ERR:'+e.message;}})()`;
 
-const CLEAR = `(function(){var e=document.getElementById('__rpa_mark_layer__');if(e)e.remove();return 'cleared';})()`;
+/* 把浮层的展开动画强制跳到终态。根因是量出来的，不是猜的：下拉被触发后 display 已经是
+   block、CSS 高度也有 86px，但 transform 停在 matrix(1,0,0,0,0,0)，也就是 scaleY(0)——
+   展开动画的第一帧。合成器在这种受控会话里不往下推，于是 boundingRect 量到的高度永远是 0，
+   「浮层开了没」判成没开，标注也找不到菜单项。
+   最坑的是：截图那一刻浏览器会强制出一帧，图里菜单看着是展开的，让人以为成功了。
+   注意不能改用「禁用 transition/animation」：那样过渡根本不开始，元素会永久停在
+   enter-from 那一帧，更糟。要覆盖的是 transform 本身。
+   浮层定位走 position/inset，不依赖 transform，所以这样改不会让它跑位；
+   没展开的浮层是 display:none，也不受影响。截完图随标注层一起清掉。 */
+const SHOWPOP = `(function(){
+  var s=document.getElementById('__rpa_showpop__');
+  if(!s){ s=document.createElement('style'); s.id='__rpa_showpop__';
+    s.textContent='.el-popper{transform:none !important;opacity:1 !important}';
+    document.head.appendChild(s); }
+  return 'ok';
+})()`;
+
+const CLEAR = `(function(){
+  ['__rpa_mark_layer__','__rpa_showpop__'].forEach(function(id){
+    var e=document.getElementById(id); if(e) e.remove();
+  });
+  return 'cleared';
+})()`;
 
 (async () => {
   const c = await connect(port);
@@ -165,7 +192,11 @@ const CLEAR = `(function(){var e=document.getElementById('__rpa_mark_layer__');i
   if (!items.length) { console.error('用法：node mark.js <out.png> "文字:框1" "文字:框2箭头" [port]'); c.close(); process.exit(2); }
 
   if (hoverTarget) {
-    const box = await c.evalv(`(function(){
+    /* --hover 也接受 "x,y" 坐标。行末那些 SVG 图标没有文字、类名又跟别处重名，
+       按文字和选择器都不好指，直接给坐标最省事（坐标可以先用 rows.js 打出来）。 */
+    const box = /^\d+\s*,\s*\d+$/.test(hoverTarget)
+      ? JSON.stringify({ x: +hoverTarget.split(',')[0], y: +hoverTarget.split(',')[1] })
+      : await c.evalv(`(function(){
       var t=${JSON.stringify(hoverTarget)}, el=null;
       if(t.charAt(0)==='@'){ el=document.querySelector(t.slice(1)); }
       else{
@@ -200,9 +231,10 @@ const CLEAR = `(function(){var e=document.getElementById('__rpa_mark_layer__');i
       else{ el=[].slice.call(document.querySelectorAll('*')).filter(function(e){
         return e.offsetParent!==null && (e.textContent||'').trim()===t; })[0]||null; }
       if(!el) return 'no';
-      ['mouseover','mouseenter','pointerover','pointerenter'].forEach(function(n){
-        el.dispatchEvent(new MouseEvent(n,{bubbles:n.indexOf('enter')<0}));
-      });
+      /* 两个事件都要 bubbles:true。mouseenter 按标准是不冒泡的，但这类下拉的监听
+         挂在外层包裹元素上，不冒泡就收不到——照标准写反而打不开菜单（实测）。 */
+      el.dispatchEvent(new MouseEvent('mouseover',{bubbles:true}));
+      el.dispatchEvent(new MouseEvent('mouseenter',{bubbles:true}));
       return 'ok';
     })()`;
     const waitOpen = async ms => {
@@ -217,22 +249,41 @@ const CLEAR = `(function(){var e=document.getElementById('__rpa_mark_layer__');i
          随后再补 JS 事件也会被组件当成重复进入忽略掉，彻底打不开。
        纯 JS 合成 mouseenter 反而最稳：既能叫开菜单，又因为全程没有真实指针移动，
        浏览器不会发 mouseleave，菜单会一直开着等我们画完标注、截完图。 */
-    /* 先把真实指针挪到角落：上一次运行可能把它留在目标上了，组件认为「还在 hover 中」，
-       下面的 JS 事件会被当成重复进入直接吞掉。 */
+    await c.evalv(SHOWPOP);
+    /* 两条路都走，因为不同组件吃的招不一样：
+       · 真实指针：带箭头的工具栏下拉认它（对照实验量到它确实被触发了）；
+       · JS 合成 mouseenter：顶栏菜单这类认它。
+       先挪到角落把组件里的「已进入」状态清掉，否则上一次运行留在目标上的指针会让
+       后面的进入事件被当成重复、直接吞掉。 */
     await c.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 4, y: 4, buttons: 0 });
-    await sleep(250);
-    await c.evalv(jsEnter);
-    const waited = await waitOpen(3000);
-    const opened = waited >= 0;
+    await sleep(200);
+    await c.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, buttons: 0 });
+    await sleep(120);
+    await c.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x + 3, y: y + 2, buttons: 0 });
+    let waited = await waitOpen(1600);
+    let opened = waited >= 0;
+    if (!opened) {
+      await c.evalv(jsEnter);
+      const w2 = await waitOpen(1600);
+      opened = w2 >= 0;
+      waited = 1600 + (w2 < 0 ? 1600 : w2);
+    }
     await sleep(250);
     console.log('已悬停：' + hoverTarget + ' @' + x + ',' + y
       + (opened ? '（浮层已展开，等了 ' + waited + 'ms）' : '（等了 ' + waited + 'ms 没等到浮层）'));
   }
 
+  /* 不带 --hover 时也要注入：常见用法是先用别的命令把下拉点开，再跑这条画标注，
+     那时浮层同样卡在 scaleY(0) 上量不到。 */
+  await c.evalv(SHOWPOP);
   const list = items.map(parse);
   const r = await c.evalv(DRAW(list));
   console.log('画标注：' + r);
   await sleep(400);
+  /* 截图前再清一次右上角通知：它是定时弹的，画完标注到按下快门之间照样会冒出来，
+     上一张图就被「版本已更新」压住了顶栏。 */
+  await c.evalv(`(function(){[].slice.call(document.querySelectorAll('.el-notification'))
+    .forEach(function(e){e.remove();});return 'ok';})()`);
 
   /* 截图：沿用 shot.js 的做法，按 CSS 像素出图（clip.scale=1/dpr），
      否则高分屏下标注位置会和截图对不上 */
