@@ -27,7 +27,12 @@ const PROTO = process.argv[2] || REFERENCE_PROTOTYPE;
 const CHROME = process.env.CHROME_PATH || findChrome();
 const ROOT = PROTO ? path.dirname(PROTO) : "";
 const FILE = PROTO ? path.basename(PROTO) : "";
-const PORT = 8911, DPORT = 9444;
+/* §2026-12-04 端口不再写死。原来是 8911 / 9444，而这道闸挂在 PostToolUse 上、按工具调用触发，
+   一条消息里并行改两个文件就会同时起两份，第二份 listen 直接 EADDRINUSE 崩掉、非 0 退出，
+   于是把人拦住并甩一段堆栈——跟被检查的原型有没有问题完全无关。
+   改成系统分配：本地服务 listen(0)，Chrome 用 --remote-debugging-port=0 再从
+   用户目录里的 DevToolsActivePort 读实际端口。写法与 deliverable-verify-gate.js 一致。 */
+let PORT = 0, DPORT = 0;
 const NOISE = /localhost:3799|favicon\.ico|cdn\.tailwindcss\.com|fonts\.googleapis|fonts\.gstatic/;  // 已知无害噪声(本地同步服务/图标/tailwind/外部字体CDN加载失败)
 
 function startServer() {
@@ -57,14 +62,27 @@ function startServer() {
         rq.end(body);
       });
     });
-    s.listen(PORT, () => res(s));
+    const attempt = left => {
+      const onErr = e => { if (e.code === 'EADDRINUSE' && left > 0) setTimeout(() => attempt(left - 1), 200); else throw e; };
+      s.once('error', onErr);
+      s.listen(0, '127.0.0.1', () => { s.removeListener('error', onErr); PORT = s.address().port; res(s); });
+    };
+    attempt(1);
   });
 }
 
 async function cdp() {
   const ud = path.join(os.tmpdir(), "anno_regr_" + process.pid);
+  const portFile = path.join(ud, "DevToolsActivePort");
+  try { fs.rmSync(portFile, { force: true }); } catch (_) {}
   const ch = spawn(CHROME, ["--headless=new", "--disable-gpu", "--no-first-run",
-    "--remote-debugging-port=" + DPORT, "--user-data-dir=" + ud, "about:blank"]);
+    "--remote-debugging-port=0", "--user-data-dir=" + ud, "about:blank"]);
+  /* Chrome 把实际分配到的调试端口写在用户目录的 DevToolsActivePort 第一行 */
+  for (let i = 0; i < 60 && !DPORT; i++) {
+    try { DPORT = +String(fs.readFileSync(portFile, "utf8")).split("\n")[0].trim() || 0; } catch (_) {}
+    if (!DPORT) await new Promise(z => setTimeout(z, 200));
+  }
+  if (!DPORT) { ch.kill(); throw new Error("Chrome 没报出调试端口"); }
   let page = null;
   for (let i = 0; i < 50; i++) {
     try { const r = await fetch(`http://localhost:${DPORT}/json/list`); const l = await r.json();

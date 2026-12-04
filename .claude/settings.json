@@ -27,6 +27,12 @@
             "command": "node \"${CLAUDE_PROJECT_DIR}/skills/_shared/qa/_stop-speed-budget.js\"",
             "timeout": 15,
             "statusMessage": "交付预算闸(改了源没重建交付件=白改·不准收工)"
+          },
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/skills/_shared/qa/_tmp-reaper.js\"",
+            "timeout": 30,
+            "statusMessage": "临时文件清道夫(每轮收工清掉，硬盘不越用越小)"
           }
         ]
       }

@@ -83,11 +83,20 @@ $md = [IO.File]::ReadAllText($InputMd)
 
 # mermaid library: prefer a local copy (unpkg is often unreachable -> every flowchart fails); fall back to the CDN
 $mermaidSrc = 'https://unpkg.com/mermaid@10/dist/mermaid.min.js'
+# 2026-12-04 修：原来只写了 ..\..\..\anno-server，从 skills\pm-design 往上三级是【包根的上一级】，
+# 而库真身在包根下，少写一级就一个都找不到 -> 每次都回退 CDN -> 网络不通时每张流程图空等满 9 秒超时，
+# 截出来的还是源码文字（不是图），而且因为"渲染失败"不写缓存，下次重新生成再烧一遍。
+# 两种目录布局都留：同步服务在工具包目录里是 ..\..\anno-server，与工具包同级是 ..\..\..\anno-server。
 foreach ($p in @(
   (Join-Path $PSScriptRoot 'vendor\mermaid.min.js'),
   (Join-Path $PSScriptRoot '..\prd\vendor\mermaid.min.js'),
+  (Join-Path $PSScriptRoot '..\..\anno-server\vendor\mermaid.min.js'),
   (Join-Path $PSScriptRoot '..\..\..\anno-server\vendor\mermaid.min.js')
 )) { if (Test-Path $p) { $mermaidSrc = 'file:///' + ((Resolve-Path $p).Path -replace '\\','/'); break } }
+# 回退到网络时要吭声。静默降级正是上面那个 bug 藏了这么久的原因。
+if ($mermaidSrc -like 'http*') {
+  Write-Warning "没找到随包的流程图库，回退到网络下载。断网或网络不通时，流程图会变成源码文字且每张空等约 9 秒。"
+}
 
 # --- phase 1: render each ```mermaid block to a trimmed PNG (in document order) ---
 $rx = New-Object System.Text.RegularExpressions.Regex '(?s)```mermaid\s*(.*?)```'

@@ -38,7 +38,14 @@ const scripts = [].concat(...Object.values(WANT).map(a => [].concat(...a.map(g =
 const missing = scripts.filter(s => !fs.existsSync(s));
 const file = path.join(path.resolve(target), '.claude', 'settings.json');
 const cur = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '') || '{}') : {};
-const isOurs = g => (g.hooks || []).some(h => String(h.statusMessage || '').startsWith(TAG));
+/* §2026-12-04 根治「装一次变两套」：原来 isOurs 只看 statusMessage 有没有 TAG 前缀，
+   于是仓库自己早就注册好的同一批脚本（没有这个前缀）被当成别人的，装机时又追加了一整套，
+   同一个钩子每轮跑两遍、注入的提示文字也烧两份 token。实测本机四类钩子全是双份。
+   改成【按脚本文件名】认：不管路径写成 ${CLAUDE_PROJECT_DIR}/… 还是绝对路径，都是同一个。 */
+const wantNames = new Set(scripts.map(s => path.basename(s)));
+const jsNames = s => String(s || '').match(/[\w.-]+\.js/g) || [];
+const isOurs = g => (g.hooks || []).some(h =>
+  String(h.statusMessage || '').startsWith(TAG) || jsNames(h.command).some(n => wantNames.has(n)));
 if (mode === '--check') {
   const have = Object.keys(WANT).every(ev => (cur.hooks && cur.hooks[ev] || []).some(isOurs));
   console.log((have ? '✓ 已安装' : '✗ 未安装 / 不完整') + '：' + file);
@@ -48,8 +55,19 @@ if (mode === '--check') {
 if (missing.length && mode !== '--remove') { console.error('✗ 这些 hook 脚本不存在，先 git pull ai-rules：\n  ' + missing.join('\n  ')); process.exit(1); }
 cur.hooks = cur.hooks || {};
 for (const ev of Object.keys(WANT)) {
-  const kept = (cur.hooks[ev] || []).filter(g => !isOurs(g));
-  cur.hooks[ev] = mode === '--remove' ? kept : kept.concat(WANT[ev]);
+  const groups = cur.hooks[ev] || [];
+  const kept = groups.filter(g => !isOurs(g));
+  if (mode === '--remove') { cur.hooks[ev] = kept; }
+  else {
+    /* 原来是「把我们的组整个删掉再加一套」。问题是被删的那组里可能有本清单之外、
+       使用者或本仓库自己加的钩子（例如公开包同步提醒），一删就没了。
+       所以先把这些「多出来的」捞出来，接在新装的那组后面。 */
+    const extra = [].concat(...groups.filter(isOurs).map(g => g.hooks || []))
+      .filter(h => !jsNames(h.command).some(n => wantNames.has(n)));
+    const add = WANT[ev].map(g => Object.assign({}, g, { hooks: g.hooks.slice() }));
+    if (extra.length) add[add.length - 1].hooks.push(...extra);
+    cur.hooks[ev] = kept.concat(add);
+  }
   if (!cur.hooks[ev].length) delete cur.hooks[ev];
 }
 fs.mkdirSync(path.dirname(file), { recursive: true });
