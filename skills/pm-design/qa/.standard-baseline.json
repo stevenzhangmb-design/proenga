@@ -1,12 +1,12 @@
 {
  "_说明": "出厂基线：本工具包各标准件的内容哈希，由发布脚本自动生成，不要手工改。收工检查用它判断标准件有没有被改过（比对内容，不看文件时间）。",
- "at": "2026-12-04T15:36:50.062Z",
+ "at": "2026-12-04T16:20:19.171Z",
  "files": {
   "prototype-skeleton.html": "b60ad372bd61d0fbe27d7bd6d762f5710cd5fa81",
   "annotation-layer.html": "277a42d603598076afc927911f13be4a91c08364",
   "host-shell.html": "85409f85c4b5ec6ebf87be6e88860da5d8907b65",
   "page-renderer.html": "81b13c9751dc8fd97edba6a73349f1fe26751081",
-  "system-design-spec.md": "0f0fc2f791ff8e89acc94d2f31323cccc8a89964",
+  "system-design-spec.md": "4ac72839a97a3e71858c022c268a9f129a1d8fab",
   "system-design-spec-mobile.md": "b9bdfb08eb491a23e5c9a52b7c81233af7f043e7",
   "added-structure-audit.js": "2f9029d8a70e123c08263c4d2e995a46b7346e16",
   "anchor-coverage-gate.js": "f36894864791c6f5116f6d962d4f24d50613c431",
@@ -36,6 +36,7 @@
   "fidelity-audit.js": "8b34c09f81bf100735e36e63101e374ddaffa9c7",
   "fidelity-gate.js": "275faf5de48ca91b3e8e4fd51bb3df06aa9aa8d2",
   "form-field-spec-gate.js": "01b9ca52cf2fdb90701382bbd6a8e1a1950b193c",
+  "form-structure-gate.js": "30d0a5c4d83aad6f23995686bfaad7c1e77f71bd",
   "fresh-install-smoke.js": "0a1c4b8d698fd50b652085535560fcab5855abc4",
   "full-interaction-regression-gate.js": "f180098eb736cc9ef63e174edf7ad20ca5d68068",
   "full-pipeline-audit.js": "9c3d3f02a867eec2f1eed74bac92958b6beaf15d",
