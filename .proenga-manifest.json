@@ -1,6 +1,6 @@
 {
  "_说明": "本文件由发布脚本自动生成，不要手工改。update-proenga.ps1 / update-proenga.sh 用它核对新版是否完整、判断哪些旧文件可以删除。",
- "version": "2026.12.04.6",
+ "version": "2026.12.04.7",
  "files": {
   ".agents/skills/dev-codegen/SKILL.md": "4ecaea1fd3899373f76ecd2cf6f84b03b13386ba",
   ".agents/skills/dev-prompts/SKILL.md": "624f7c3c3da8cc69e5a19863bb1d51c66ad93279",
@@ -58,7 +58,7 @@
   "INSTALL.md": "ff7da8ec32ac5e79af4478ba485cd0f0e94f88d4",
   "LICENSE": "af7501a71a5774098519eee4324ab75cc73d9a4a",
   "README.md": "677446ee2ab8fcb97416b9c4e17342df59f25f89",
-  "VERSION": "b774fb4ec1f05592c38705c4aa7d5c4d38a7a4d3",
+  "VERSION": "1ccef932b1c984d154a837fc48419547c8061ebe",
   "anno-server/anno-config.example.json": "53f8a23cf9689de61d17667d2dac99bc0cc64b9f",
   "anno-server/assemble-once.js": "9df4eb3cde539a64cdb92deb723283ad82ffa5c4",
   "anno-server/build-shared-generator.js": "14d491f41d75ed20df4f0e88a34eefa83915b639",
@@ -268,7 +268,7 @@
   "skills/pm-design/vendor/vue.js": "9469d82c60cfbfdf5956a9202f85ff8b6a563eb4",
   "skills/pm-design/vendor/vue.js.url": "fcb48932d3e2970b30928af2371c0e20a08ce5bf",
   "skills/pm-design/工程命名规范.md": "fad4be1fcb9b7e214075e046e47f6376a4531e50",
-  "skills/prd/SKILL.md": "b2c798516816830f05d174e26948d1a205bafe40",
+  "skills/prd/SKILL.md": "703f229b27559617a88654d7669b54515fe349b3",
   "skills/prd/_anno-browser.js": "7a2a212dcfa5ffc7705706941dea9a2e0232c4f2",
   "skills/prd/_rules/prd-directory-numbering.mdc": "5ed5c46349e71b0efed3cb7db9295afc38454fdd",
   "skills/prd/_rules/prd-post-generation-deepcheck.mdc": "d8665d3a968ee4d07cead6dd92f780669536381d",
@@ -669,6 +669,7 @@
    "63e956bf6cc4bc393c1303d201f57a774849b465"
   ],
   "skills/pm-design/qa/.standard-baseline.json": [
+   "44bd2e4a45fee8d430975ae09a7193a4b1d2e874",
    "e8417c11ae8ca81e7815a0c76f80b05f8ce9655d",
    "fa95ad317d571f7c6dd72b24632819b6f2e7fdc4"
   ],
@@ -922,6 +923,7 @@
    "5562524b751a530aec27217907a597ae93e767f4",
    "70f7361a7aa06859e03a43732b0ba141687dfe6e",
    "aa1867b0345ff78936116149be77a5adb34654e0",
+   "b2c798516816830f05d174e26948d1a205bafe40",
    "bb45f0ce68013c7ed1a380d8bcac1713bf06610f",
    "c239fea8e477ea3d99bdd55e3de797310ba9bf4f",
    "cddd42d750c6d5b2579998598c5f44a0212200ad",
