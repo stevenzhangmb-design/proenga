@@ -160,9 +160,24 @@ if (process.argv[2] === '--self-check') {
 const greenAt = markAt(MARK);       // 完整总闸全绿时间；0 = 从没跑绿过
 const assembleAt = markAt(AMARK);   // 装配器快闸全绿时间；0 = 从没装配体检过
 
-/* ── ① 标准件：任一比 .deliver-gate-green 新 → 影响所有原型 → 逼跑完整 deliver-gate ── */
+/* ── ① 标准件：改过却没跑全闸 → 影响所有原型 → 逼跑完整 deliver-gate ──
+   §2026-12-04 根治「全新安装被无限拦」（用户发截图逮到）：
+   原来只按时间判断 —— mtime(标准件) > greenAt 就算改过。可全新装好的包里
+   .deliver-gate-green 根本不存在，greenAt 取到 0，于是【每一个】标准件都比 0 新，
+   全部被判成「改过没跑闸」。表现：使用者刚装完、一个字都没动，每次收工都被拦，
+   而且怎么都解不掉（他没改过任何东西，自然也不知道要跑什么）。
+   正确的判据是【内容有没有变】，不是【文件时间】—— 解压、拷贝、git clone 都会
+   刷新 mtime，但内容还是出厂的那一份。
+   所以先比出厂基线 .standard-baseline.json（发布时生成，记录每个标准件的 sha1）：
+   内容和出厂一致 = 没人改过 = 放行；对不上的那几个才是真改过，照旧拦。
+   基线缺失（例如本仓库自己开发时）才退回原来的时间判断，行为不变。 */
 const stdComps = standardComponents().filter(f => mtime(f) > 0);
-const staleStd = stdComps.filter(f => mtime(f) > greenAt);
+let baseline = null;
+try { baseline = JSON.parse(fs.readFileSync(path.join(QA, '.standard-baseline.json'), 'utf8').replace(/^﻿/, '')).files || null; } catch (_) {}
+const sha1 = f => { try { return require('crypto').createHash('sha1').update(fs.readFileSync(f)).digest('hex'); } catch (_) { return ''; } };
+const staleStd = baseline
+  ? stdComps.filter(f => { const k = path.basename(f); return !baseline[k] || baseline[k] !== sha1(f); })
+  : stdComps.filter(f => mtime(f) > greenAt);
 
 if (staleStd.length) {
   const list = staleStd.slice(0, 8).map(f => '     · ' + path.basename(f)).join('\n');
