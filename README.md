@@ -111,9 +111,9 @@ AI 产研协同工具：原型、PRD、代码同出一源。
 
 **第 4 步：对 Claude 说一句话**
 - 在输入框里输入“帮我完成 Proenga 的安装”，然后发送。
-- Claude 会自动按顺序做完这些事：检查 Node.js 和 pandoc，复制钩子配置，指定原型输出目录（可选），启动本地同步服务并检查，设开机自动启动，登记需求清单，跑检查验证。
+- Claude 会自动按顺序做完这些事：检查 Node.js 和 pandoc，指定原型输出目录（可选），启动本地同步服务并检查，设开机自动启动，登记需求清单，跑检查验证。
 - 中间它可能会问你原型放在哪个文件夹，照实回答就行。
-- 最后它提醒你重启 Claude 时，把 Claude 关掉再打开。
+- 钩子配置随包带了，打开 proenga 文件夹就已经生效，不用复制，也不用关掉重开。
 
 **第 5 步：确认装好了**
 - 重新打开 Claude 后，按第 3 步再打开 proenga 文件夹。
@@ -312,15 +312,7 @@ git clone https://github.com/stevenzhangmb-design/proenga.git
 cd proenga
 ```
 
-**Claude Code：** 用 Claude Code 打开 proenga 文件夹，技能和规则自动生效；再复制一份钩子配置，重启 Claude Code，收工检查和需求清单拦截才会生效。
-```bash
-# Mac / Linux：启用钩子
-cp .claude/settings.json.example .claude/settings.json
-```
-```powershell
-# Windows（PowerShell）：启用钩子
-Copy-Item .claude\settings.json.example .claude\settings.json
-```
+**Claude Code：** 用 Claude Code 打开 proenga 文件夹即可，技能、规则和钩子全部自动生效。钩子配置 `.claude/settings.json` 随包带了，收工检查和需求清单拦截开箱就在，不用复制，也不用关掉重开。
 
 **Cursor / Codex / GitHub Copilot：** 用它打开 proenga 文件夹即可，自动读取 AGENTS.md 和技能目录（Cursor、Codex 读 .agents/skills，Copilot 读 .github/skills）。Copilot 在 VS Code 的 Chat 里用 Agent 模式，VS Code 要 1.116 或更高版本，不用另装扩展。
 
@@ -382,8 +374,8 @@ Proenga 出新版本后，在你平时用的 AI 工具里说一句“帮我更�
 #### Claude
 1. 打开 Claude，点侧边栏顶部的【Code】，按安装时的第 3 步打开 proenga 文件夹。
 2. 在输入框里输入“帮我更新 Proenga”，然后发送。
-3. 等 AI 说更新完成，把 Claude 关掉再打开。
-4. 重新打开 proenga 文件夹，输入“检查 Proenga 装好了没有”，然后发送。
+3. 等 AI 说更新完成，不用关掉重开。
+4. 接着输入“检查 Proenga 装好了没有”，然后发送。
 
 #### Cursor
 1. 打开 Cursor，在顶部菜单点【File】，再点【Open Folder】，选 proenga 文件夹。

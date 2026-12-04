@@ -1,6 +1,6 @@
 {
  "_说明": "本文件由发布脚本自动生成，不要手工改。update-proenga.ps1 / update-proenga.sh 用它核对新版是否完整、判断哪些旧文件可以删除。",
- "version": "2026.12.04.1",
+ "version": "2026.12.04.2",
  "files": {
   ".agents/skills/dev-codegen/SKILL.md": "4ecaea1fd3899373f76ecd2cf6f84b03b13386ba",
   ".agents/skills/dev-prompts/SKILL.md": "624f7c3c3da8cc69e5a19863bb1d51c66ad93279",
@@ -14,7 +14,7 @@
   ".agents/skills/user-manual/SKILL.md": "1fbb16d7fd08d8866b2228aa4143cc5d906d3b77",
   ".agents/skills/verify-prototype/SKILL.md": "821d9330bb92ae1b9f00a8cef24fc03ed31adc61",
   ".claude/settings.global.json.example": "dd2a63b7d3823063c463eb0fb15af3fcd5060bc6",
-  ".claude/settings.json.example": "441c0006845fb19c5e84f17a3174feba1cad165e",
+  ".claude/settings.json.example": "eb942f85a6ffbe4231f9c3c0c8b4dc3f1e146cac",
   ".claude/skills/dev-codegen/SKILL.md": "4ecaea1fd3899373f76ecd2cf6f84b03b13386ba",
   ".claude/skills/dev-prompts/SKILL.md": "624f7c3c3da8cc69e5a19863bb1d51c66ad93279",
   ".claude/skills/pm-design/SKILL.md": "c8f1c42ba218fff9bcf12510f15cfb7b7af143a9",
@@ -52,12 +52,12 @@
   ".gitignore": "4c79d5bcfe93dbe43aa70c1ed11649d9d713fee9",
   ".mcp.json.example": "166f13e31ffc38be1a73b7ac9cb898f2ec19605d",
   "AGENTS.md": "9c2a615f73563232fcca450d1c05b9fc118b53fb",
-  "CHANGELOG.md": "105e737b64823150489c8b5cbf9128fca7910d75",
+  "CHANGELOG.md": "0f8f327d09d51f96e253f0634fad53d50160e55f",
   "CLAUDE.md": "f9c5ecb6a4ca50b4d6b80b5754d52405c4f4e07b",
   "INSTALL.md": "ff7da8ec32ac5e79af4478ba485cd0f0e94f88d4",
   "LICENSE": "af7501a71a5774098519eee4324ab75cc73d9a4a",
-  "README.md": "e477290f4ee127dc6f0eeddd4c4eb0ed853a4c97",
-  "VERSION": "c3c3b75fc8d28782d0c083d21712e8c6ff948844",
+  "README.md": "677446ee2ab8fcb97416b9c4e17342df59f25f89",
+  "VERSION": "d145445cdee26eb8be90b6dc3020b46899094392",
   "anno-server/anno-config.example.json": "53f8a23cf9689de61d17667d2dac99bc0cc64b9f",
   "anno-server/assemble-once.js": "9df4eb3cde539a64cdb92deb723283ad82ffa5c4",
   "anno-server/build-shared-generator.js": "14d491f41d75ed20df4f0e88a34eefa83915b639",
@@ -353,6 +353,7 @@
    "f16aa8d320d6c54d7222aadf75a370b4c6f57949"
   ],
   ".claude/settings.json.example": [
+   "441c0006845fb19c5e84f17a3174feba1cad165e",
    "a6a1fa77c28d9c2e75d64fe882f68640e8e019ae"
   ],
   ".claude/skills/prd/SKILL.md": [
@@ -383,6 +384,7 @@
   ],
   "CHANGELOG.md": [
    "06de227e8dcd6a040d114f881b3d9aa998616208",
+   "105e737b64823150489c8b5cbf9128fca7910d75",
    "1739631625cc85a5fc1f7c6c6b02c370e3d506ee",
    "191544ea4c0c21860ddbfc69a7be79e9c401834f",
    "1ecae679776e621f8ee643928e3f9c639e384203",
@@ -453,6 +455,7 @@
    "8271b75dac4dca62355530003747dbb6d08c0f12",
    "8d0d84506b5111d77f36437458e4d96996d6eb2a",
    "bb27933d35017f9477aadd963fd0318d60c19ae7",
+   "e477290f4ee127dc6f0eeddd4c4eb0ed853a4c97",
    "ed02d4286d218b3d03ceddc41e8cb84ffc1efabe",
    "f67cca0e89a30e90fd63c0a200d25e1be8fe3b77",
    "fef990514900c9362ca56df53b0f49d3ddb28195"

@@ -1,5 +1,5 @@
 {
-  "_README": "在 proenga 文件夹里复制为 .claude/settings.json，重启 Claude Code 后钩子生效。",
+  "_README": "项目钩子配置，已经放好了。用 Claude Code 打开 proenga 文件夹就会生效，不用复制，也不用关掉重开。",
   "hooks": {
     "Stop": [
       {
