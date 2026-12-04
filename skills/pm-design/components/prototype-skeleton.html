@@ -1,5 +1,6 @@
 <!-- ╔══════════════════════════════════════════════════════════════════════╗
      原型骨架（装配器结构唯一源）· prototype-skeleton · v8.11 （2026-11-10）
+     v8.78（2026-12-04）：整页表单「加一行」真加——表格按钮 sec.table.btn={label,addRow:true,newRow?,done?}、输入框右侧按钮 fd.append={label,addRowSec:板块下标,newRow?,emptyMsg?,done?} → 往表末尾加一行（无 newRow 复制最后一行并清空输入框；输入框没写内容时提示）。新增 pfAddRow。不写不生效。
      v8.77（2026-12-03）：整页表单左右布局——板块写 aside:true 放左栏（400px 灰底，如扫码装箱扫描区），其余放右栏；sec.hint 左栏说明；sec.btnsBottom 板块底部按钮。不写 aside 时外层 display:contents，原排版不变。
             同版：整页表单表格单元格认真控件 {ctrl:'input'|'select'|'checkbox'|'del'|'link'}（原来只能 v-html 假框，点了没反应）；表头 {label,required,bulk,bulkText,starLeft} → 必填红 *（starLeft 放左）+「批量」链真套用到本列；弹窗表头「批量」也改为真套用（原来只弹提示）。
      v8.76（2026-12-03）：整页表单板块也认 sec.showWhenField={label,has|notHas|eq}（可数组），按本页字段当前值显示 / 隐藏（某 OMS 创建入库单：到仓方式切换 商品明细 ↔ 箱子明细）。不写不生效。
@@ -3948,12 +3949,13 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
               </el-tab-pane>
             </el-tabs>
             <template v-else>
-            <div v-if="sec.table && sec.table.btn" style="margin:4px 0 12px"><el-button v-if="sec.table.btn && typeof sec.table.btn==='object' && sec.table.btn.label!=null" :type="sec.table.btn.primary?'primary':undefined" @click="fireBtn(sec.table.btn)">{{ btnLabel(sec.table.btn) }}</el-button><el-button v-else @click="msg(L(sec.table.btn)+'：打开选择弹窗（原型演示）')">{{ L(sec.table.btn) }}</el-button></div>
+            <div v-if="sec.table && sec.table.btn" style="margin:4px 0 12px"><el-button v-if="sec.table.btn && typeof sec.table.btn==='object' && sec.table.btn.label!=null" :type="sec.table.btn.primary?'primary':undefined" @click="sec.table.btn.addRow ? pfAddRow(sec.table.btn, null, sec.table) : fireBtn(sec.table.btn)">{{ btnLabel(sec.table.btn) }}</el-button><el-button v-else @click="msg(L(sec.table.btn)+'：打开选择弹窗（原型演示）')">{{ L(sec.table.btn) }}</el-button></div>
+            <!-- §v8.78 表头必填星 / 批量只在这一列有可填控件（或表还是空的）时显示，查看页同一张表不出现 -->
             <!-- §v8.77 整页表单表格也是真控件：单元格 {ctrl:'input'|'select'|'checkbox'|'del'|'link'} → 真输入框 / 下拉 / 勾选 / 删除这一行 / 链接（原来只能 v-html 假框，点了没反应）；
                  表头 {label, required:true} → 列名右侧红 *；{label, bulk:true} → 列名旁「批量」链，套用到本列所有行（与详情页 bulkEdit 同一个函数） -->
-            <el-table v-if="sec.table" :data="sec.table.rows" border class="gl-table" style="margin-bottom:16px" @click="onCellAct">
+            <el-table v-if="sec.table" :key="currentPage+'#'+si" :data="sec.table.rows" border class="gl-table" style="margin-bottom:16px" @click="onCellAct"><!-- §v8.78 换页重建表格：编辑页 → 详情页同位置的表，表头自定义模板（必填 / 批量）不会残留 -->
               <el-table-column v-for="(col,ci) in sec.table.columns" :key="ci" :label="L(colLabel(col))" :min-width="(col&&typeof col==='object'&&col.width)||undefined">
-                <template #header><span v-if="col&&typeof col==='object'&&col.required&&col.starLeft" style="color:#f56c6c;margin-right:3px">*</span><span>{{ L(colLabel(col)) }}</span><span v-if="col&&typeof col==='object'&&col.required&&!col.starLeft" style="color:#f56c6c;margin-left:3px">*</span><a v-if="col&&typeof col==='object'&&col.bulk" style="margin-left:8px;color:#3363FF;font-size:12px;font-weight:400;cursor:pointer" @click.stop="bulkEdit(sec.table,ci)">{{ L(col.bulkText)||({zh:'批量',en:'Bulk',pt:'Em lote'})[lang]||'批量' }}</a></template>
+                <template #header><span v-if="col&&typeof col==='object'&&col.required&&col.starLeft&&(!(sec.table.rows||[]).length||(sec.table.rows||[]).some(r=>isCtrl(r[ci])))" style="color:#f56c6c;margin-right:3px">*</span><span>{{ L(colLabel(col)) }}</span><span v-if="col&&typeof col==='object'&&col.required&&!col.starLeft&&(!(sec.table.rows||[]).length||(sec.table.rows||[]).some(r=>isCtrl(r[ci])))" style="color:#f56c6c;margin-left:3px">*</span><a v-if="col&&typeof col==='object'&&col.bulk&&(!(sec.table.rows||[]).length||(sec.table.rows||[]).some(r=>isCtrl(r[ci])))" style="margin-left:8px;color:#3363FF;font-size:12px;font-weight:400;cursor:pointer" @click.stop="bulkEdit(sec.table,ci)">{{ L(col.bulkText)||({zh:'批量',en:'Bulk',pt:'Em lote'})[lang]||'批量' }}</a></template>
                 <template #default="{row,$index}">
                   <template v-if="isCtrl(row[ci])">
                     <el-select v-if="row[ci].ctrl==='select'" v-model="row[ci].value" size="small" style="width:100%"><el-option v-for="o in (row[ci].options||[row[ci].value])" :key="K(o)" :label="L(o)" :value="K(o)" :title="L(o)"></el-option></el-select>
@@ -3977,7 +3979,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
                 <!-- §查看/详情只读回显(2026-09-17)：type:'readonly' 值#333·空显 --；type:'tag' 浅蓝药丸(如条形码) -->
                 <div v-else-if="fd.type==='readonly'" class="pf-ro" v-html="L(fd.value) ? cell(fd.value) : '--'"></div>
                 <div v-else-if="fd.type==='tag'" class="pf-ro"><span v-if="L(fd.value)" class="pf-tag">{{ L(fd.value) }}</span><span v-else>--</span></div>
-                <el-input v-else v-model="fd.value" :disabled="!!fd.disabled" :placeholder="phOf(fd.ph, fd.label)"><template v-if="fd.append" #append><el-button @click="fireBtn(fd.append)">{{ btnLabel(fd.append) }}</el-button></template></el-input>
+                <el-input v-else v-model="fd.value" :disabled="!!fd.disabled" :placeholder="phOf(fd.ph, fd.label)"><template v-if="fd.append" #append><el-button @click="fd.append.addRowSec!=null ? pfAddRow(fd.append, fd) : fireBtn(fd.append)">{{ btnLabel(fd.append) }}</el-button></template></el-input>
               </el-form-item>
             </el-form>
             <!-- §v8.77 板块底部一排按钮 sec.btnsBottom=[{label,opens|goto|done,primary,block}]（扫码装箱左栏：封箱并开新箱 / 重置） -->
@@ -10478,6 +10480,12 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
       function secGoTab(si,pi){ secTab.value = Object.assign({}, secTab.value, {[String(si)]: String(pi)}); }
       function dvVisRows(tb){ if(!tb) return []; const q=(dvSearch.value||'').trim().toLowerCase(); if(!q||!tb.search) return tb.rows||[]; return (tb.rows||[]).filter(r=>{ const c0=r&&r[0]; const txt=(c0&&typeof c0==='object'&&c0.text!=null)?L(c0.text):cardRaw(c0); return String(txt).toLowerCase().indexOf(q)>-1; }); }
       function bulkEdit(tb,ci){ if(!tb||!Array.isArray(tb.rows))return; const zh=/^zh/.test(document.documentElement.lang||'zh');
+        /* §v8.78 这一列是下拉（ctrl:'select'）→ 只能从该列选项里挑一个，套用到所有行（原来让人随便打字，打了选项外的值下拉就空了） */
+        const selP = (tb.rows||[]).map(r=>r[ci]).find(c=>c&&typeof c==='object'&&c.ctrl==='select'&&Array.isArray(c.options));
+        if(selP){ const opts=selP.options.map(o=>L(o));
+          ElementPlus.ElMessageBox.prompt((zh?'套用到本列所有行，输入：':'Apply to all rows, type one of: ')+opts.join(' / '), T('bulkEdit'),
+            {confirmButtonText:zh?'确定':'OK', cancelButtonText:zh?'取消':'Cancel', inputValidator:v=>opts.indexOf(String(v||'').trim())>-1 || (zh?'只能填：':'One of: ')+opts.join(' / ')})
+          .then(({value})=>{ const v=String(value||'').trim(); (tb.rows||[]).forEach(r=>{ const c=r[ci]; if(c&&typeof c==='object'&&c.ctrl==='select'){ const o=(c.options||[]).find(x=>L(x)===v); if(o!=null) c.value=K(o); } }); msg(zh?'已批量设置':'Applied'); }).catch(()=>{}); return; }
         /* §v4.0 这一列是「一组单选 / 一组勾选」时，批量编辑不该让人手打字 —— 给出该列的选项让人挑一个，套用到所有行。
            （原来只会 prompt 一个自由文本，对 radios/checkboxes 列等于点了没反应） */
         const probe = (tb.rows||[]).map(r=>r[ci]).find(c=>c&&typeof c==='object'&&(c.ctrl==='radios'||c.ctrl==='checkboxes'));
@@ -10672,6 +10680,17 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
         return dlgFold[k]!==undefined ? dlgFold[k] : !!(sec.collapse&&sec.collapse.open); }
       function secToggle(si,sec){ const k=dialogName.value+"#"+si; dlgFold[k]=!secOpen(si,sec); }
       /* §v8.76 整页表单板块：sec.showWhenField = {label, has|notHas|eq} 或数组（都满足才显示），读本页其它板块里同名字段的当前值。不写 = 一直显示 */
+      /* §v8.78 整页表单「加一行」真加：表格按钮 sec.table.btn={label, addRow:true, newRow?:[…], done?} 或输入框右侧按钮 fd.append={label, addRowSec:板块下标, newRow?:[…], done?}
+         → 往那张表末尾加一行（有 newRow 用它；没有就复制最后一行、输入框清空），原来只弹提示。输入框触发时，框里写了内容才加，加完清空。 */
+      function pfAddRow(b, fd, tb){
+        const pf=curPageForm.value||{}; const t=tb || (((pf.sections||[])[b.addRowSec])||{}).table; if(!t || !Array.isArray(t.rows)) return;
+        if(fd && !String(fd.value==null?'':fd.value).trim()){ ElementPlus.ElMessage({message:L(b.emptyMsg)||(T('fillField')||'请输入')+L(fd.label), type:'warning'}); return; }
+        const src = b.newRow || t.rows[t.rows.length-1]; if(!src) return;
+        let row = JSON.parse(JSON.stringify(src)); if(!b.newRow) row.forEach(c=>{ if(c && typeof c==='object' && c.ctrl==='input') c.value=''; });
+        /* newRow 里的文字可写 {code} → 换成输入框里填的编码（快速添加：表还是空的时按模板行加） */
+        if(fd){ const code=String(fd.value).trim(); const sub=v=>typeof v==='string' ? v.split('{code}').join(code) : (v && typeof v==='object' && !Array.isArray(v) && v.zh!=null) ? Object.assign({}, v, {zh:String(v.zh).split('{code}').join(code), en:String(v.en||'').split('{code}').join(code), pt:String(v.pt||'').split('{code}').join(code)}) : v; row = row.map(sub); }
+        t.rows.push(row); if(fd) fd.value=''; msg(L(b.done)||T('added')||'已添加');
+      }
       function pfSecVisible(sec){ const w=sec&&sec.showWhenField; if(!w) return true; const pf=curPageForm.value||{};
         const valOf=lbl=>{ let v=null, got=false; (pf.sections||[]).forEach(s=>((s&&s.fields)||[]).forEach(f=>{ if(!got && f && lblIs(f.label,lbl)){ v=f.value; got=true; } })); return String(L(v)||''); };
         return [].concat(w).every(c=>{ const t=valOf(c.label); if(c.eq!=null) return t===L(c.eq) || t===K(c.eq); if(c.notHas!=null) return t.indexOf(c.notHas)<0; if(c.has!=null) return t.indexOf(c.has)>-1; return !!t; }); }
@@ -11825,7 +11844,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
       curPosHw,hwDetected,hwAddOpen,                                                   /* §v6.1 硬件设备页 */
       poFilterOpen,poFilterSel,poMenu,poMenuPick,poRet,poRetWay,poRetSel,poRetReason,poRetDesc,poRetQty,poRetAmt,   /* §v6.2 订单管理 */
       poRetCount,poRetAll,poRetNames,poRetMax,poRetMaxQty,poRetErr,poRetCheck,poRetCol,poRetColErr,poRetColNeed,poRetColFields,poRetTitle,poRetToggleAll,poRetBack,poRetPick,poRetDone,poRetAtCounter,
-      curPosOrder,poNfBadge,poNfHasRid,relSegs,dvRelGo,poRel,dvNfView,dvNfCan,dvNfOpen,dvNfNoText,dvNfCfgT,dlgShownRows,pfSecVisible,fbItemShow,dlgRadioVal,dlgRadioChange,dlgRadioOff,dlgRadioOffMsg,posTx,poNfHist,poNfView,poNfItems,poNfSecs,poNfCfg,poNfKey,posVoidRows,posVoidFill,actLock,secOpen,secToggle,secVisible,pageBtns,dlgFieldChange,poSel,poGoNo,poOrder,poOrders,poActions,poActLock,poActNote,poAct,poReceipt,poRcpKind,poRcpBtn,posTip,statusTabByKey,poFilterReset,poFilterApply,poQ,poSearchApply,flowTip,metaOf,ak,go,closeTab,setSys,resetFilter,msg,onAnnoToggle,genPRD,annoShare,annoDevkit,annoGenCode,annoClear,annoRestore,
+      curPosOrder,poNfBadge,poNfHasRid,relSegs,dvRelGo,poRel,dvNfView,dvNfCan,dvNfOpen,dvNfNoText,dvNfCfgT,dlgShownRows,pfSecVisible,pfAddRow,fbItemShow,dlgRadioVal,dlgRadioChange,dlgRadioOff,dlgRadioOffMsg,posTx,poNfHist,poNfView,poNfItems,poNfSecs,poNfCfg,poNfKey,posVoidRows,posVoidFill,actLock,secOpen,secToggle,secVisible,pageBtns,dlgFieldChange,poSel,poGoNo,poOrder,poOrders,poActions,poActLock,poActNote,poAct,poReceipt,poRcpKind,poRcpBtn,posTip,statusTabByKey,poFilterReset,poFilterApply,poQ,poSearchApply,flowTip,metaOf,ak,go,closeTab,setSys,resetFilter,msg,onAnnoToggle,genPRD,annoShare,annoDevkit,annoGenCode,annoClear,annoRestore,
         activeStatus,formVisible,activeFormTab,detailData,detailFP,detailAct,openFullPage,dialogName,activeAnchor,curAnchor,selCount,dlgOpen,btnLabel,fireBtn,needSel,closeDetail,detailSave,gotoAnchor,addTableRow,delTableRow,removePairedRow,dlgTblRows,dlgAllChecked,dlgSomeChecked,dlgCheckAll,
         dvBlur,dlgBlur,dlgCellBlur,dlgColShow,dlgPickSumText,dlgLineCalc,dlgFillAll,cellErr,cellTouch,anchorErr,minRowsErr,dvTick,sugFetch,cellAi,   /* §v3.94 离开输入框即校验 · §v5.9 建议输入 / AI 推 NCM */
         secIsPill,secActive,secGoTab,                /* §v3.96 胶囊式板块页签 */
