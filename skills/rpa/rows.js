@@ -93,6 +93,20 @@ const AFTER = `(function(){try{
     return r.width>0&&r.height>0&&s.display!=='none'&&s.visibility!=='hidden';};
   var txt=function(e){return (e&&e.textContent||'').replace(/\\s+/g,' ').trim();};
   var msgs=[].slice.call(document.querySelectorAll('.el-message,.el-notification')).filter(vis).map(txt);
+  /* 「更多」这类操作展开的是下拉浮层，不是弹窗。浮层是 position:fixed，offsetParent 本来就是
+     null，所以不能拿 offsetParent 判可见，只看尺寸和 display／visibility。 */
+  var pops=[];
+  document.querySelectorAll('.el-popper').forEach(function(p){
+    var s=getComputedStyle(p); if(s.display==='none'||s.visibility==='hidden')return;
+    var items=[];
+    p.querySelectorAll('li,.el-dropdown-menu__item,[role=menuitem]').forEach(function(e){
+      var t=txt(e); if(!t)return;
+      var r=e.getBoundingClientRect();
+      items.push({t:t,x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2),
+        disabled:/is-disabled/.test(String(e.className||''))});
+    });
+    if(items.length) pops.push(items);
+  });
   var ds=[].slice.call(document.querySelectorAll('.el-dialog,.el-message-box,.el-drawer')).filter(vis);
   var dlg=null;
   if(ds.length){
@@ -111,7 +125,7 @@ const AFTER = `(function(){try{
       cols:[].slice.call(z.querySelectorAll('thead th')).filter(vis).map(txt),
       btns:bs,body:txt(z).slice(0,300)};
   }
-  return JSON.stringify({url:location.href,msgs:msgs,dlg:dlg});
+  return JSON.stringify({url:location.href,msgs:msgs,dlg:dlg,pops:pops});
 }catch(e){return JSON.stringify({err:String(e&&e.message||e)});}})()`;
 
 const cn = icon => {
@@ -201,6 +215,7 @@ async function realClick(c, x, y) {
     console.log('   按钮: ' + a.dlg.btns.join(' | '));
     console.log('   正文: ' + a.dlg.body);
   } else if ((a.msgs || []).length) console.log('✅ 提示: ' + a.msgs.join(' / '));
+  else if ((a.pops||[]).length) { console.log('✅ 展开菜单：'); (a.pops||[]).forEach(function(g){ console.log('   ' + g.map(function(i){return i.t+(i.disabled?'(禁)':'')+'@'+i.x+','+i.y;}).join('  ')); }); }
   else if (a.url !== before) console.log('✅ 跳转到: ' + a.url);
   else console.log('✗ 点了没反应：没弹窗、没提示、URL 没变。可能这个操作需要先勾选行，或依赖本机打印组件。');
   c.close();

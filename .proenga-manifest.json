@@ -1,6 +1,6 @@
 {
  "_说明": "本文件由发布脚本自动生成，不要手工改。update-proenga.ps1 / update-proenga.sh 用它核对新版是否完整、判断哪些旧文件可以删除。",
- "version": "2026.12.04.5",
+ "version": "2026.12.04.6",
  "files": {
   ".agents/skills/dev-codegen/SKILL.md": "4ecaea1fd3899373f76ecd2cf6f84b03b13386ba",
   ".agents/skills/dev-prompts/SKILL.md": "624f7c3c3da8cc69e5a19863bb1d51c66ad93279",
@@ -53,12 +53,12 @@
   ".gitignore": "4c79d5bcfe93dbe43aa70c1ed11649d9d713fee9",
   ".mcp.json.example": "166f13e31ffc38be1a73b7ac9cb898f2ec19605d",
   "AGENTS.md": "9c2a615f73563232fcca450d1c05b9fc118b53fb",
-  "CHANGELOG.md": "261d204603124a4a535e40173304fabdd0b04544",
+  "CHANGELOG.md": "4b3d36bdb87e3d3f69401d4fdc8cdec5b239c2a4",
   "CLAUDE.md": "f9c5ecb6a4ca50b4d6b80b5754d52405c4f4e07b",
   "INSTALL.md": "ff7da8ec32ac5e79af4478ba485cd0f0e94f88d4",
   "LICENSE": "af7501a71a5774098519eee4324ab75cc73d9a4a",
   "README.md": "677446ee2ab8fcb97416b9c4e17342df59f25f89",
-  "VERSION": "183e274a895f2878b49139c752f129bded848568",
+  "VERSION": "b774fb4ec1f05592c38705c4aa7d5c4d38a7a4d3",
   "anno-server/anno-config.example.json": "53f8a23cf9689de61d17667d2dac99bc0cc64b9f",
   "anno-server/assemble-once.js": "9df4eb3cde539a64cdb92deb723283ad82ffa5c4",
   "anno-server/build-shared-generator.js": "14d491f41d75ed20df4f0e88a34eefa83915b639",
@@ -327,7 +327,7 @@
   "skills/rpa/login.js": "1f6885e4f08a475d7cb2c3b23798484a126f0a11",
   "skills/rpa/mhtml2html.js": "b566a096ebbd471328af7b227765eb4dbd2fd1b8",
   "skills/rpa/routes.js": "3c22358f2e1c390776b177aaa9aa1696a9fc6972",
-  "skills/rpa/rows.js": "72d609bdd6163dad0e7388b6ddc2a39a225b3121",
+  "skills/rpa/rows.js": "aea3eb7ae09c66c862d5121ba7fa3188f590bbfc",
   "skills/rpa/setlang.js": "6f5497ed2b3583752b9e61104091a0afaa40319d",
   "skills/rpa/shot.js": "a984446b1f9ddae65038997fec9d739727fcb62f",
   "skills/rpa/slider.js": "354466eba4d77541bca353017626db2a9dfed7e6",
@@ -392,6 +392,7 @@
    "191544ea4c0c21860ddbfc69a7be79e9c401834f",
    "1ecae679776e621f8ee643928e3f9c639e384203",
    "210d233e015611e3aeaf36687760b90540205cd7",
+   "261d204603124a4a535e40173304fabdd0b04544",
    "2660f6a1d85c1c9a2874a9a303f35902c484d5b9",
    "28ab69dd8f28dc24ad1f06cd63f5afcc9436e3a9",
    "3519fb186855fac5a38154b9d9c9d36ded87e5da",
@@ -668,7 +669,8 @@
    "63e956bf6cc4bc393c1303d201f57a774849b465"
   ],
   "skills/pm-design/qa/.standard-baseline.json": [
-   "e8417c11ae8ca81e7815a0c76f80b05f8ce9655d"
+   "e8417c11ae8ca81e7815a0c76f80b05f8ce9655d",
+   "fa95ad317d571f7c6dd72b24632819b6f2e7fdc4"
   ],
   "skills/pm-design/qa/_anno-isolate.js": [
    "1660060676f397585439c997de24cc8ff687b8c1"
@@ -1038,6 +1040,9 @@
   ],
   "skills/rpa/login.js": [
    "5a2d1193ee35d5c2d977d5bc8fcf1133d15b8642"
+  ],
+  "skills/rpa/rows.js": [
+   "72d609bdd6163dad0e7388b6ddc2a39a225b3121"
   ],
   "skills/rpa/slider.js": [
    "2b584503ba6d8eaacefeaf4cdcacd1f9fda42ac4",
