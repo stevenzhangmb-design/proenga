@@ -1,5 +1,6 @@
 <!-- ╔══════════════════════════════════════════════════════════════════════╗
      原型骨架（装配器结构唯一源）· prototype-skeleton · v8.11 （2026-11-10）
+     v8.79（2026-12-04）：五个可选写法，都只对写了的弹窗 / 页面生效，其它原型不变：① 弹窗字段联动 setFields.set 的值写 '{v}' = 取本字段当前填的值；② dialogs.x.batchTransition:true → 批量打开的弹窗按所选值（transitionBy）把勾选的每一行流转（selExclude 命中的跳过，doTransition 认 b.onlyRows）；③ 单选项行内控件 o.inline.required（+reqMsg）选中该项未填时红字拦住（okButtons 需 validate:true）；④ download.filenameBy:{field,cases} 按字段所选项换文件名，文件名模板新增 {fv:字段|digitsEach}（区间每段只留数字、用 - 连）；⑤ 页面 listTotalsCalc:{tpl} 统计条按当前查询结果现算 {sum:列下标或隐藏格 key}。
      v8.78（2026-12-04）：整页表单「加一行」真加——表格按钮 sec.table.btn={label,addRow:true,newRow?,done?}、输入框右侧按钮 fd.append={label,addRowSec:板块下标,newRow?,emptyMsg?,done?} → 往表末尾加一行（无 newRow 复制最后一行并清空输入框；输入框没写内容时提示）。新增 pfAddRow。不写不生效。
      v8.77（2026-12-03）：整页表单左右布局——板块写 aside:true 放左栏（400px 灰底，如扫码装箱扫描区），其余放右栏；sec.hint 左栏说明；sec.btnsBottom 板块底部按钮。不写 aside 时外层 display:contents，原排版不变。
             同版：整页表单表格单元格认真控件 {ctrl:'input'|'select'|'checkbox'|'del'|'link'}（原来只能 v-html 假框，点了没反应）；表头 {label,required,bulk,bulkText,starLeft} → 必填红 *（starLeft 放左）+「批量」链真套用到本列；弹窗表头「批量」也改为真套用（原来只弹提示）。
@@ -5320,7 +5321,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
                       :type="o.inline.range?'daterange':(o.inline.month?'month':'date')" :unlink-panels="!!o.inline.range"
                       :shortcuts="dtShortcuts(o.inline)" :disabled="fd.value!==K(o.label||o)"
                       :placeholder="L(o.inline.ph||'')" :start-placeholder="L(o.inline.ph||T('startTime'))" :end-placeholder="T('endTime')"
-                      :popper-class="o.inline.popperClass||''" class="pf-inline-ctrl"></el-date-picker>
+                      :popper-class="o.inline.popperClass||''" class="pf-inline-ctrl" @change="()=>{ if(o.inline.required && fd._err) fd._err=''; }"></el-date-picker><!-- §v8.79 行内必填控件填了就清掉红字 -->
                     <el-select v-else-if="o.inline && o.inline.type==='select'" v-model="o.inline.value"
                       :disabled="fd.value!==K(o.label||o)" :placeholder="L(o.inline.ph||'')" class="pf-inline-ctrl">
                       <el-option v-for="(io,ii) in (o.inline.options||[])" :key="ii" :label="L(io)" :value="K(io)"></el-option>
@@ -6278,7 +6279,14 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
       });
       const curColumns      = computed(()=> pick2('columns') || []);
       /* §统计条随页签(v2.1)：失败页签要显示「失败原因分布」，与列/行/操作一样按页签取 */
-      const curListTotals   = computed(()=> pick2('listTotals'));
+      /* §v8.79 listTotalsCalc:{tpl:'…{sum:列下标或隐藏格 key}…'} → 统计条按【当前查询结果】现算合计（金额按 1.234,56 写法），随查询条件变；出处：需求清单第 2514 条④。不写 = 原来写死的 listTotals */
+      const curListTotals   = computed(()=>{ const lc=pick2('listTotalsCalc'); if(!(lc && lc.tpl)) return pick2('listTotals');
+        const rows=(curRows.value||[]).filter(r=>r && !r.__band);
+        const sumOf=k=>rows.reduce((a,r)=>{ let c=/^\d+$/.test(k) ? r[+k] : r.find(x=>x && typeof x==='object' && x.key===k); if(c && typeof c==='object' && !isI18n(c)) c=(c.value!=null ? c.value : c.t);
+          const s=String(L(c)==null?'':L(c)).replace(/<[^>]*>/g,'').replace(/[^\d,.-]/g,''); const n=parseFloat(s.replace(/\./g,'').replace(',','.')); return a+(isNaN(n)?0:n); },0);
+        const fmtN=n=>n.toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d),)/g,'.');
+        const fill=s=>String(s==null?'':s).replace(/\{sum:([^}]+)\}/g,(m,k)=>fmtN(sumOf(k)));
+        const t=lc.tpl; return (t && typeof t==='object') ? Object.fromEntries(Object.entries(t).map(([k,v])=>[k,fill(v)])) : fill(t); });
       const curListTools    = computed(()=> pick2('listTools'));
       const curToolbarRight = computed(()=> pick2('toolbarRight'));   /* §v3.77 工具条右端按钮组（公制英制+导入/导出）*/
       /* ╔══ §v7.0 列表标配三件套（导出∨ / 自定义列⚙ / 刷新⟳）—— 默认开，不配也有 ══════════
@@ -9906,7 +9914,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
           if(b&&b.confirm){ ElementPlus.ElMessageBox.confirm(L(b.confirm), L(b.confirmTitle||b.label||''), {type:'warning'}).then(go).catch(()=>{}); return; }
           go(); return; }
         /* 「全部」页签里看到的是汇总行，真正要改的是它背后的那一行 */
-        let targets = (row ? [row] : (selRows.value||[]).slice()).map(r=> (r && r.__src) || r);
+        let targets = (row ? [row] : (Array.isArray(b && b.onlyRows) ? b.onlyRows.slice() : (selRows.value||[]).slice())).map(r=> (r && r.__src) || r);   /* §v8.79 b.onlyRows = 批量弹窗已筛掉不能处理的行（见 batchTransition） */
         if(!targets.length){ msg(T('pickFirst')||'请先勾选'); return; }
         /* §v6.11 批量按钮写 selOnlyIfCol（同 showIfCol 写法）→ 勾选里不符合条件的行跳过（批量【转提交】跳过「提交中」的单） */
         let skipped = 0;
@@ -10550,16 +10558,19 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
              原来只认 {filename,...} 对象，写字符串会静默落成 download.txt。 */
           const isStr = (typeof dl==='string');
           /* §v6.11 文件名 / 内容里也认 {r.列下标}、{key.列下标}（与打印预览同一套）：下载的单据打印件是这一行的票，不是示例票 */
-          let name = isStr ? dl : ((dl&&dl.filename)?fillRow(L(dl.filename), row):'download.txt');
+          /* §v8.79 dl.filenameBy:{field:'弹窗字段名', cases:{'选项':文件名模板}} → 按弹窗里这个字段选了哪项用哪个文件名（按月导出 / 自定义导出）；没命中用 filename；出处：需求清单第 2514 条③。不写不生效 */
+          const _fnBy = (!isStr && dl && dl.filenameBy) ? (()=>{ const fb=dl.filenameBy; const dg=(cfg.value.dialogs||{})[dialogName.value]; const fs=dg ? [].concat(...(dg.sections||[]).map(s=>(s&&s.fields)||[]), Array.isArray(dg.fields)?dg.fields:[]) : [];
+            const f=fs.find(x=>x && lblIs(x.label, fb.field)); const v=f ? String(L(f.value)==null?'':L(f.value)) : ''; const hit=Object.keys(fb.cases||{}).find(k=>v===k); return hit ? fb.cases[hit] : null; })() : null;
+          let name = isStr ? dl : (_fnBy ? fillRow(L(_fnBy), row) : ((dl&&dl.filename)?fillRow(L(dl.filename), row):'download.txt'));
           /* §v8.64（2423）文件名里 {fv:字段名} = 当前弹窗这个字段的值（月份控件写成 YYYY-MM、日期 YYYY-MM-DD，区间用 ~ 连起来）；不写不生效 */
           if(String(name).indexOf('{fv:')>-1){ const dg=(cfg.value.dialogs||{})[dialogName.value]; const fs=dg ? [].concat(...(dg.sections||[]).map(s=>(s&&s.fields)||[]), Array.isArray(dg.fields)?dg.fields:[]) : [];
             const p2=n=>String(n).padStart(2,'0'); const fmt0=(v,f)=>{ if(v instanceof Date) return v.getFullYear()+'-'+p2(v.getMonth()+1)+(f&&f.month?'':'-'+p2(v.getDate())); return String(L(v)==null?'':L(v)); };
             /* §v8.67 声明了 dateFmt：日期写成 dateFmt 的日期部分（DD/MM/YYYY → 22-11-2026，文件名里 / 换成 -），月份去掉日（11-2026）；{fv:字段|digits} 仍按原来的 年月日 顺序取数字 */
             const fmt=(v,f,raw)=>{ const s0=fmt0(v,f), _df=dateFmt(); const mm=!raw && _df && String(s0).match(/^(\d{4})-(\d{2})(?:-(\d{2}))?$/); if(!mm) return s0;
               let dp=_df.split(' ')[0]; if(!mm[3]) dp=dp.replace(/[^A-Za-z]DD$|^DD[^A-Za-z]|DD/,''); return fmtDT(new Date(+mm[1], +mm[2]-1, +(mm[3]||1)), dp).replace(/[\\/:*?"<>|]/g,'-'); };
-            name=String(name).replace(/\{fv:([^}|]+)(\|digits)?\}/g,(m,k,dg0)=>{ const _o=(()=>{ let f=fs.find(x=>x && (lblIs(x.label,k) || x.key===k));
+            name=String(name).replace(/\{fv:([^}|]+)(\|digits(?:Each)?)?\}/g,(m,k,dg0)=>{ const _each=dg0==='|digitsEach'; const _o=(()=>{ let f=fs.find(x=>x && (lblIs(x.label,k) || x.key===k));
               if(!f) fs.some(x=>(Array.isArray(x&&x.options)?x.options:[]).some(o=>{ if(o && typeof o==='object' && o.inline && lblIs(o.label,k)){ f=o.inline; return true; } return false; }));   /* {fv:单选项名} = 该选项行内控件的值（如【按月导出】的月份） */
-              if(!f) return ''; const v=f.value; return Array.isArray(v) ? v.map(x=>fmt(x,f,dg0)).join('~') : fmt(v,f,dg0); })(); return dg0 ? _o.replace(/\D/g,'') : _o; }); }   /* {fv:字段|digits} 只留数字（2026-11 → 202611） */
+              if(!f) return ''; const v=f.value; return Array.isArray(v) ? v.map(x=>_each ? fmt(x,f,dg0).replace(/\D/g,'') : fmt(x,f,dg0)).join(_each?'-':'~') : fmt(v,f,dg0); })(); return (dg0 && !_each) ? _o.replace(/\D/g,'') : (_each ? _o.replace(/[^\d-]/g,'') : _o); }); }   /* §v8.79 {fv:字段|digitsEach}：区间每段只留数字、用 - 连（20261101-20261130）；出处：需求清单第 2514 条③ */   /* {fv:字段|digits} 只留数字（2026-11 → 202611） */
           const ext = String(name).split('.').pop().toLowerCase();
           const MIME = { xml:'application/xml;charset=utf-8', csv:'text/csv;charset=utf-8',
                          json:'application/json;charset=utf-8', pdf:'application/pdf',
@@ -10716,7 +10727,8 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
             const ok = sp.when ? new RegExp(sp.when).test(v) : !!v;
             if(ok){ const all=[].concat(...(dd.sections||[]).map(s=>(s&&s.fields)||[]), Array.isArray(dd.fields)?dd.fields:[]);
               Object.keys(sp.set||{}).forEach(lbl=>{ const f=all.find(x=>x && lblIs(x.label,lbl)); if(!f) return; const s=sp.set[lbl];
-                f.value = (s && typeof s==='object' && s.map) ? (s.map[v]!=null ? s.map[v] : (s.def!=null ? s.def : f.value)) : JSON.parse(JSON.stringify(s)); f._err='';
+                /* §v8.79 值写 '{v}' = 取本字段当前填的值（开票弹窗：【CPF / CNPJ】填 CNPJ → 带进企业资料【CNPJ】）；出处：需求清单第 2560 条。没写 '{v}' 的照旧 */
+                f.value = (s && typeof s==='object' && s.map) ? (s.map[v]!=null ? s.map[v] : (s.def!=null ? s.def : f.value)) : (s==='{v}' ? v : JSON.parse(JSON.stringify(s))); f._err='';
                 if(f.setFields) dlgFieldChange(f, (_depth||0)+1); }); } } }
         const oc = fd && fd.onChange; if(!oc) return;
         const dd = (cfg.value.dialogs||{})[dialogName.value]; if(!dd) return;
@@ -10747,6 +10759,9 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
             if(!fdShow(sec.fields, fd)) continue;             /* §v5.1 条件隐藏的格子不参与校验（藏起来还逼人填＝死锁） */
             /* §v6.19 点确定与离开字段用同一个函数（dvCheckField），提示句式一致；原来这里另写一份，两边说法不一样 */
             const e = dvCheckField(fd); if(e){ fd._err=e; _bad=_bad||fd; }
+            /* §v8.79 单选项行内控件必填：o.inline.required:true（+ reqMsg）→ 选中这一项而行内控件没填，红字挂在这个单选字段下方；出处：需求清单第 2514 条③。不写不生效 */
+            else if(fd.type==='radio'){ const _o=(Array.isArray(fd.options)?fd.options:[]).find(o=>o && typeof o==='object' && o.inline && o.inline.required && K(o.label||o)===fd.value);
+              if(_o){ const _iv=_o.inline.value; if(_iv==null || _iv==='' || (Array.isArray(_iv) && !_iv.filter(x=>x!=null && x!=='').length)){ fd._err=L(_o.inline.reqMsg)||(T('fillField')||'请选择')+L(_o.label); _bad=_bad||fd; } } }
           }
         }
         return !!_bad;   /* §v5.0 错误已标在各字段下方，不再弹 toast */
@@ -10821,7 +10836,10 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
             const row=dlgRow.value || detailRow.value || null;
             /* §v6.27 tr.forNew：整页是新建打开的（没有来源行）走这一份 */
             if(tr && !row && tr.forNew) tr=tr.forNew;
-            if(tr && (row || tr.noRow)){ _mirrorFV = Object.assign(dlgFieldVals(d), dvFieldVals()); _mirrorSel = JSON.parse(JSON.stringify(dlgPickSecRows(d))); dlgClose(); if(detailData.value) closeDetail(); doTransition({transition:tr, done:tr.done||d.done}, row); return; } }
+            if(tr && (row || tr.noRow)){ _mirrorFV = Object.assign(dlgFieldVals(d), dvFieldVals()); _mirrorSel = JSON.parse(JSON.stringify(dlgPickSecRows(d))); dlgClose(); if(detailData.value) closeDetail(); doTransition({transition:tr, done:tr.done||d.done}, row); return; }
+            /* §v8.79 dialogs.x.batchTransition:true → 从列表上方批量打开（没有单行）时，按所选值把勾选的每一行都流转（selExclude 命中的跳过）；出处：需求清单第 2514 条①。不写不生效 */
+            if(tr && !row && d.batchTransition){ const _rules=d.selExclude||[]; const _kept=(selRows.value||[]).filter(r=>!_rules.some(rule=>exRuleHit(d, r, rule)));
+              if(_kept.length){ _mirrorFV = Object.assign(dlgFieldVals(d), dvFieldVals()); _mirrorSel = JSON.parse(JSON.stringify(dlgPickSecRows(d))); dlgClose(); doTransition({transition:tr, done:tr.done||d.done, onlyRows:_kept}, null); return; } } }
           /* §v6.18 done:false = 说明 / 预览类弹窗：点【确定 / 知道了】只关闭，不弹「已确认」（用户 10-26：提示要是这个操作自己的结果，不要通用话） */
           if(d.done===false){ dlgClose(); if(d.okThenCloseDetail) closeDetail(); return; }
           const done=d.done?L(d.done):T('confirm'); dlgClose(); if(d.okThenCloseDetail) closeDetail(); msg(done);   /* §v6.10 子弹窗点【确定/关闭】也回到上一层 */
