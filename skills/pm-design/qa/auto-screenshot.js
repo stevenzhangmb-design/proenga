@@ -24,8 +24,89 @@
      3. 子目录与图片路径用【无空格 ASCII/中文无空格】slug：markdown 图片路径含空格会截断、嵌不进 docx。
      4. 截图后【必须】人眼 Read 抽验几张，确认渲染正确、弹窗已打开（不可侥幸）。
    ════════════════════════════════════════════════════════════════════════ */
-const { execFileSync } = require("child_process");
+const { execFileSync, spawn } = require("child_process");
 const fs = require("fs"), path = require("path");
+
+const napms = ms => new Promise(r => setTimeout(r, ms));
+
+/* 起一个无头 Chrome 并挂上调试通道，之后所有截图都复用它。
+   端口用 0 让系统分配，再从用户目录的 DevToolsActivePort 读实际值——
+   写死端口会在两份任务并发时撞车（回归检查就栽过这个坑）。 */
+async function openBrowser(chrome, ud) {
+  fs.mkdirSync(ud, { recursive: true });
+  const portFile = path.join(ud, "DevToolsActivePort");
+  try { fs.rmSync(portFile, { force: true }); } catch (e) {}
+  const child = spawn(chrome, ["--headless=new", "--disable-gpu", "--no-sandbox", "--no-first-run",
+    "--no-default-browser-check", "--hide-scrollbars", "--window-size=1680,1180",
+    "--force-device-scale-factor=2", "--remote-debugging-port=0",
+    "--user-data-dir=" + ud, "about:blank"], { stdio: "ignore" });
+  let wsUrl = "";
+  for (let i = 0; i < 150 && !wsUrl; i++) {
+    try {
+      const [port, p] = fs.readFileSync(portFile, "utf8").split(/\r?\n/);
+      if (port && p) wsUrl = "ws://127.0.0.1:" + port + p;
+    } catch (e) {}
+    if (!wsUrl) await napms(100);
+  }
+  if (!wsUrl) { try { child.kill(); } catch (e) {} throw new Error("无头浏览器没起来"); }
+  const cdp = await new Promise((res, rej) => {
+    const ws = new WebSocket(wsUrl);
+    let id = 0; const pend = new Map();
+    ws.onmessage = ev => {
+      const m = JSON.parse(typeof ev.data === "string" ? ev.data : ev.data.toString());
+      if (m.id && pend.has(m.id)) { const q = pend.get(m.id); pend.delete(m.id); m.error ? q.rej(new Error(m.error.message)) : q.res(m.result); }
+    };
+    ws.onerror = () => rej(new Error("调试通道连不上"));
+    ws.onopen = () => res({
+      send(method, params = {}, sessionId) {
+        return new Promise((r2, j2) => { const i = ++id; pend.set(i, { res: r2, rej: j2 }); ws.send(JSON.stringify(sessionId ? { id: i, method, params, sessionId } : { id: i, method, params })); });
+      },
+      close() { try { ws.close(); } catch (e) {} }
+    });
+  });
+  return { child, cdp };
+}
+
+/* 在复用的浏览器里开一个新标签拍一张，拍完关掉——
+   每张都用新标签，避免上一页的状态（弹窗、滚动位置、定时器）串到下一张图里。 */
+async function shotWith(cdp, url, outPng) {
+  const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank" });
+  const { sessionId } = await cdp.send("Target.attachToTarget", { targetId, flatten: true });
+  const send = (m, p) => cdp.send(m, p, sessionId);
+  try {
+    await send("Page.enable");
+    /* 必须隔离本地同步服务：原型里的标注层会往 3799 发请求，不拦住就会在截图过程中
+       改写用户的真实原型数据。改成 CDP 驱动之后这一步才用得上，老的命令行截图方式没有会话、
+       够不着这个拦截——㊿ 隔离闸当场把这个疏漏逮出来了。 */
+    try { await require('./_anno-isolate').isolateAnnoServer((m, p) => cdp.send(m, p, sessionId)); } catch (e) {}
+    await send("Page.navigate", { url });
+    /* 等页面自己安定下来：加载完 + 文字长度连续几次不再变。
+       不按固定时间等，是因为各页内容量差很多，等少了拍到半成品、等多了白耗。 */
+    let last = -1, stable = 0;
+    for (let i = 0; i < 100; i++) {
+      await napms(120);
+      let st = {};
+      try {
+        const r = await send("Runtime.evaluate", {
+          expression: "(()=>({len:(document.body.innerText||'').replace(/\\s/g,'').length,ready:document.readyState==='complete'}))()",
+          returnByValue: true
+        });
+        st = (r && r.result && r.result.value) || {};
+      } catch (e) {}
+      if (st.len === last) { stable++; if (stable >= 3 && st.ready) break; }
+      else { last = st.len; stable = 0; }
+    }
+    const m = await send("Page.getLayoutMetrics");
+    const cs = (m && (m.cssContentSize || m.contentSize)) || { width: 1680, height: 1180 };
+    const shot = await send("Page.captureScreenshot", {
+      format: "png", captureBeyondViewport: true,
+      clip: { x: 0, y: 0, width: Math.ceil(cs.width), height: Math.ceil(cs.height), scale: 1 }
+    });
+    fs.writeFileSync(outPng, Buffer.from(shot.data, "base64"));
+  } finally {
+    try { await cdp.send("Target.closeTarget", { targetId }); } catch (e) {}
+  }
+}
 
 function arg(name, def) { const i = process.argv.indexOf(name); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : def; }
 const HTML = arg("-Html");
@@ -65,17 +146,44 @@ fs.copyFileSync(HTML, tmp);
 const uri = "file:///" + tmp.split("\\").join("/");
 const ud = path.join(ARCHIVE, "_chrome_shot_prof");
 let ok = 0;
-for (const st of states) {
-  const out = path.join(shotDir, st.id + ".png");
-  try { fs.rmSync(out, { force: true }); } catch (e) {}
+
+/* §2026-12-04 改成【一个浏览器截完所有图】。
+   原来是在循环里每张图起一次 Chrome（--screenshot= 命令行方式），实测每张 4.0 秒，
+   其中绝大部分是浏览器冷启动，跟页面本身没关系；一份 PRD 几十张图就是几分钟纯等待。
+   改成起一次 Chrome、挂上调试通道，之后每张只是换个地址再拍一张，实测 0.53 秒一张（省约 87%）。
+   同目录的 render-mermaid.js 早就是这么做的，这里只是跟上。
+   ⚠️ 仍然不能加 --virtual-time-budget：原型里有长连接会把它挂住（老坑，别回填）。 */
+(async function shootAll() {
+  let child = null, cdp = null;
   try {
-    execFileSync(CHROME, ["--headless=new", "--disable-gpu", "--no-sandbox", "--no-first-run", `--user-data-dir=${ud}`,
-      "--hide-scrollbars", "--window-size=1680,1180", "--force-device-scale-factor=2",   // ⚠️ 不加 --virtual-time-budget（会挂起）
-      `--screenshot=${out}`, `${uri}?${st.query}`], { timeout: 40000 });
-  } catch (e) {}
-  if (fs.existsSync(out)) { ok++; console.log("  OK  ", st.id, "(" + st.query + ")", Math.round(fs.statSync(out).size / 1024) + "KB"); }
-  else console.log("  FAIL", st.id, "(" + st.query + ")");
-}
+    ({ child, cdp } = await openBrowser(CHROME, ud));
+  } catch (e) {
+    console.log("  ⚠ 起不来复用浏览器（" + String(e.message).slice(0, 60) + "），回退成每张单独起一个");
+  }
+  for (const st of states) {
+    const out = path.join(shotDir, st.id + ".png");
+    try { fs.rmSync(out, { force: true }); } catch (e) {}
+    const url = `${uri}?${st.query}`;
+    let done = false;
+    if (cdp) {
+      try { await shotWith(cdp, url, out); done = fs.existsSync(out); } catch (e) { done = false; }
+    }
+    if (!done) {                       // 复用这条路没成，退回老办法，保证图还是出得来
+      try {
+        execFileSync(CHROME, ["--headless=new", "--disable-gpu", "--no-sandbox", "--no-first-run", `--user-data-dir=${ud}`,
+          "--hide-scrollbars", "--window-size=1680,1180", "--force-device-scale-factor=2",
+          `--screenshot=${out}`, url], { timeout: 40000 });
+      } catch (e) {}
+    }
+    if (fs.existsSync(out)) { ok++; console.log("  OK  ", st.id, "(" + st.query + ")", Math.round(fs.statSync(out).size / 1024) + "KB"); }
+    else console.log("  FAIL", st.id, "(" + st.query + ")");
+  }
+  if (cdp) { try { cdp.close(); } catch (e) {} }
+  if (child) { try { child.kill(); } catch (e) {} }
+  finishUp();
+})();
+
+function finishUp() {
 try { fs.rmSync(tmp, { force: true }); } catch (e) {}
 try { fs.rmSync(ud, { recursive: true, force: true }); } catch (e) {}
 
@@ -93,3 +201,4 @@ try {
 } catch (e) { console.log(`\n截图 ${ok}/${states.length}，写入 ${nset} 个 fp.img；但重生 PRD 失败（anno-server 路径？）：` + e.message); }
 console.log("⚠️ 必须人眼 Read 抽验几张截图，确认渲染正确、弹窗已打开后才算完成（prd 铁律：不侥幸）。");
 process.exit(ok ? 0 : 1);
+}

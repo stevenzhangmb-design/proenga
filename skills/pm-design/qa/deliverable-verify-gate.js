@@ -334,8 +334,24 @@ if (!PARENT) (async () => {
       const info = await withRelaunch(async () => {
       errors = [];
       await send('Page.navigate', { url: `http://127.0.0.1:${port}/deliv.html?page=${encodeURIComponent(pg)}` });
-      for (let i = 0; i < 100; i++) { await sleep(120); if (await evalv(`(document.querySelector('#app')||{}).childElementCount>0`) === true) break; }
-      await sleep(500);
+      /* §2026-12-04 换判据。原来是「#app 一有子元素就放行」，再 sleep 500ms 开量。
+         可那时候挂上的只是页面外壳，本页正文还没渲染出来——实测时间线：
+         340ms #app 还空 → 510ms 外壳挂上（旧判据在这里就放行了）→ 1946ms 正文才出来。
+         后果不是慢，是【白跑】：67 页量到的正文字数全是同一个值、一字不差，
+         等于每页都只验了外壳，页面内容坏了也照样绿。闸绿不等于没问题，这就是典型。
+         新判据不依赖「正文应该有多少字」这种各项目不同的基准，改成等它自己稳定下来：
+         #app 已挂 + 页面加载完 + 文字长度连续三次采样不再变化（约 360ms 不动）。
+         外壳挂上后正文还在往里填，长度就还在涨，自然不会被误判成稳定。 */
+      let lastLen = -1, stable = 0;
+      for (let i = 0; i < 100; i++) {
+        await sleep(120);
+        const st = await evalv(`(()=>{const a=document.querySelector('#app');
+          return {n:a?a.childElementCount:0,len:(document.body.innerText||'').replace(/\\s/g,'').length,
+                  ready:document.readyState==='complete'};})()`) || {};
+        if (!st.n) { lastLen = -1; stable = 0; continue; }
+        if (st.len === lastLen) { stable++; if (stable >= 3 && st.ready) break; }
+        else { lastLen = st.len; stable = 0; }
+      }
       /* §2026-09-24 加：页面上渲染出 [object Object] / undefined / NaN = 红。
          成因是某处把对象当字符串塞进了文本（如给三语文案对象多加了一个键，就不再被认成文案对象）——
          肉眼很容易漏，机器一抓一个准。 */

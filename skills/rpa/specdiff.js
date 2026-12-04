@@ -29,6 +29,10 @@ const PROPS = Object.keys(PN);
 /* 这些是【容器】：它们的高 = 里面有多少行内容，跟设计规范无关。
    不排掉就会报出「表格外框 12690px vs 15554px」这种假差异（2026-10-29 实测踩到）。 */
 const H_MEANINGLESS = /^(表格外框|表格区|弹窗容器|弹窗体|分页条|表单字段行)$/;
+/* §2026-12-04 宽度用【白名单】而不是黑名单：绝大多数组件的宽度本来就是随容器流动的，
+   全记下来只会是噪音；真正需要知道「该多宽」的就这几类——复刻时漂得最厉害的也正是它们。
+   弹窗容器的高度无意义但宽度恰恰是关键（弹窗该开多宽），所以它在高度黑名单里、在宽度白名单里。 */
+const W_MEANINGFUL = /(输入框|下拉|选择器|日期|按钮|弹窗容器|文本域)/;
 
 const dir = process.argv[2];
 if (!dir) { console.error('用法: node specdiff.js <真值目录> [--md 输出.md] [--json 输出.json]'); process.exit(2); }
@@ -200,6 +204,7 @@ if (bl) {
     const x = r.WMS || r.OMS;
     if (!x) return;
     const cmpH = !H_MEANINGLESS.test(r.组件);
+    const cmpW = W_MEANINGFUL.test(r.组件);
     /* 把两个系统该桶的所有签名摊开，逐属性收齐出现过的取值（按出现次数排序） */
     const cnt = {};
     ['WMS', 'OMS'].forEach(s => Object.keys(bag[r.桶][s] || {}).forEach(sig => {
@@ -211,6 +216,15 @@ if (bl) {
       if (cmpH) {
         cnt.h = cnt.h || {};
         Object.keys(it.高 || {}).forEach(h => { cnt.h[h + 'px'] = (cnt.h[h + 'px'] || 0) + it.高[h]; });
+      }
+      /* §2026-12-04 把宽度也折叠出来。
+         tokens.js:94 一直在采 `宽{}` 分布，但这里只折叠了 `高`，宽度采完就被静默丢掉——
+         结果真值文件里 121 个桶一个宽度都没有，复刻时「这个输入框该多宽」无从查起，
+         只能靠流体布局自己算，一换视口就漂。数据本来就在，这里补一句话的事。
+         跟高度一样，对「宽度本来就随内容变」的组件（表格区、弹窗体这些）不记，免得全是噪音。 */
+      if (cmpW) {
+        cnt.w = cnt.w || {};
+        Object.keys(it.宽 || {}).forEach(w => { cnt.w[w + 'px'] = (cnt.w[w + 'px'] || 0) + it.宽[w]; });
       }
     }));
     const 容许 = {}, 主值 = {};

@@ -243,12 +243,23 @@ const ASSERT = `(async () => {
     await c.send("Page.enable"); await require('./_anno-isolate').isolateAnnoServer((m, p) => c.send(m, p)); /* 隔离真 anno-server(3799)：防标注层 /anno-persist 改写用户真实原型 */ await c.send("Runtime.enable"); await c.send("Log.enable");
     await c.send("Network.enable"); await c.send("Network.setBlockedURLs", { urls: ["*tailwindcss*"] });
     await c.send("Page.navigate", { url: `http://localhost:${PORT}/${encodeURIComponent(FILE)}?page=recharge-list&reset=1` });
-    let mounted = false;
+    /* §2026-12-04 加早失败。原来是「等不到就把 120×150ms = 18 秒耗满」，
+       而等不到往往意味着这页根本没有标注层（例如被当成我方原型的外来文件），
+       或者启动脚本已经抛错了——这两种情况再等多久都不会出现，纯属白等。
+       改成：页面自己已经加载完（readyState=complete）之后再宽限 3 秒，还没出现就收。
+       宽限这 3 秒是给大文件晚挂载留的余量，不能省——2MB+ 的原型层脚本在 body 末尾，
+       收早了会把正常原型误判成挂不上。 */
+    let mounted = false, idleTicks = 0;
     for (let i = 0; i < 120 && !mounted; i++) {
       await new Promise(z => setTimeout(z, 150));
       // 业务 #app 已挂 且 标注层桥接就绪——大文件(2MB+)层脚本在 body 末尾，等它执行完再断言，杜绝时序 race
-      const q = await c.send("Runtime.evaluate", { expression: "((((document.getElementById('app')||{}).childElementCount||0)>3) && typeof window._annoInjectPins==='function')?1:0", returnByValue: true });
-      if ((q.result?.result?.value || 0) === 1) mounted = true;
+      const q = await c.send("Runtime.evaluate", {
+        expression: "(function(){var ok=(((document.getElementById('app')||{}).childElementCount||0)>3)&&typeof window._annoInjectPins==='function';"
+          + "return (ok?1:0)+(document.readyState==='complete'?2:0);})()", returnByValue: true
+      });
+      const v = q.result?.result?.value || 0;
+      if (v & 1) { mounted = true; break; }
+      if (v & 2) { idleTicks++; if (idleTicks > 20) break; }   // 加载完后再给 3 秒
     }
     await new Promise(z => setTimeout(z, 1000));
     // ★ 屏蔽对 anno-server 的 /anno-inject·/anno-update POST：本闸只验 UI 行为，绝不写线上 prd-data

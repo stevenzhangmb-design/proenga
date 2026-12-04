@@ -1,6 +1,6 @@
 {
  "_说明": "本文件由发布脚本自动生成，不要手工改。update-proenga.ps1 / update-proenga.sh 用它核对新版是否完整、判断哪些旧文件可以删除。",
- "version": "2026.12.04.11",
+ "version": "2026.12.04.12",
  "files": {
   ".agents/skills/dev-codegen/SKILL.md": "4ecaea1fd3899373f76ecd2cf6f84b03b13386ba",
   ".agents/skills/dev-prompts/SKILL.md": "624f7c3c3da8cc69e5a19863bb1d51c66ad93279",
@@ -58,7 +58,7 @@
   "INSTALL.md": "ff7da8ec32ac5e79af4478ba485cd0f0e94f88d4",
   "LICENSE": "af7501a71a5774098519eee4324ab75cc73d9a4a",
   "README.md": "677446ee2ab8fcb97416b9c4e17342df59f25f89",
-  "VERSION": "d4abdca3ea64656cfc152ac53dcd6c8a41d57d48",
+  "VERSION": "eeaa8bbaff80f114f1af902ddf73e88813af64d3",
   "anno-server/anno-config.example.json": "53f8a23cf9689de61d17667d2dac99bc0cc64b9f",
   "anno-server/assemble-once.js": "9df4eb3cde539a64cdb92deb723283ad82ffa5c4",
   "anno-server/build-shared-generator.js": "14d491f41d75ed20df4f0e88a34eefa83915b639",
@@ -157,7 +157,7 @@
   "skills/pm-design/qa/_archive-dir.js": "89e9aab961f97f23d52f2435e7552a6ccad3dd40",
   "skills/pm-design/qa/_gate-env.js": "e0be15b2917d02647f72574e5536534997a99401",
   "skills/pm-design/qa/_gate-vendor.js": "ad007ccacee5487bb99f869a1c10ffd26d84696b",
-  "skills/pm-design/qa/_posttooluse-ui-check.js": "94d5e367f7cfd7e92010a286f52b4eb23ad4ca5b",
+  "skills/pm-design/qa/_posttooluse-ui-check.js": "1fe4bd4a89349f37bfc018f2a626de5070a19985",
   "skills/pm-design/qa/_sample-deliverable.js": "94beed04b046fc350ed44c549f7f8773690b16c8",
   "skills/pm-design/qa/_shot-pages.js": "e1013ab62d2264446b4e305904f7d832b47c8370",
   "skills/pm-design/qa/_stop-hook-prototype-check.js": "754a8714abeee7c7be44c0e233a2a9aa519fec7b",
@@ -174,7 +174,7 @@
   "skills/pm-design/qa/anno-server-kill-stress-gate.js": "aa90094f0eba9580ffb1246574a6855cf5bfef27",
   "skills/pm-design/qa/annotation-runtime.spec.js": "534095fd3842fce0f58cb814a197654ad5c132a9",
   "skills/pm-design/qa/assemble-prototype.js": "8ddab1c47eb3886115cd8c94df1aa81800e4487a",
-  "skills/pm-design/qa/auto-screenshot.js": "1ee86697b2e2609490321d922269d564b13938c7",
+  "skills/pm-design/qa/auto-screenshot.js": "49175875e4b8bef5956432126ea9d41e50a0d22d",
   "skills/pm-design/qa/choice-conformance-gate.js": "012f6b2e087884f751cd1c81cc50cbf61d13cad4",
   "skills/pm-design/qa/compare-report.js": "c283de816f7377cb3b61d3479e67e2a9ec84a378",
   "skills/pm-design/qa/computed-style-gate.js": "1a134a2d2583d8ee2380f55cd7dd7c2cd43ed293",
@@ -184,10 +184,10 @@
   "skills/pm-design/qa/css-provenance-gate.js": "d9e54e89aaf578760f47b266a26624ebc4092644",
   "skills/pm-design/qa/delete-sync-isolated-gate.js": "ebe62d4baa302ac07a2b7bf824d37843592c084c",
   "skills/pm-design/qa/deliver-gate.js": "508efda445c8afb055da56c7b20d54b88358da99",
-  "skills/pm-design/qa/deliverable-verify-gate.js": "123c7584fc6ed89ac56c7595c3a569129d1b7dd9",
+  "skills/pm-design/qa/deliverable-verify-gate.js": "60ba6eebc7d7ef04e7a9fc66b736704a8ce4f338",
   "skills/pm-design/qa/design-baseline.json": "35056b8f6cab55666e7ab674a9136fb277e25e37",
   "skills/pm-design/qa/design-token-gate.js": "f8c30871774aa38033a221aa0cbd137618500740",
-  "skills/pm-design/qa/dialog-eyeball-gate.js": "506bb9b5469f81d5458213036daf12244e6e2ab9",
+  "skills/pm-design/qa/dialog-eyeball-gate.js": "d012832b5d3ed54e540e048ca636f881cd991e63",
   "skills/pm-design/qa/dialog-sync-prototype-gate.js": "7ca0fa7c7a5dd6131ee6e8fcdfab4e33ab4ea0f8",
   "skills/pm-design/qa/export-target-gate.js": "fbe0d602d1eae333132fb3de2f758b5dad3d5b2c",
   "skills/pm-design/qa/fidelity-audit.js": "82f0a5d9f0ec10004fda8c2d419a93728cd069ed",
@@ -211,7 +211,7 @@
   "skills/pm-design/qa/indom-footgun-lint.js": "6e95c8d6f3880b2982d9f727d4fecffe21570318",
   "skills/pm-design/qa/inject-latest-anno-layer.js": "8fe97aa2c691211370e25c41e675172dc7897006",
   "skills/pm-design/qa/inject-roundtrip-test.js": "c25eb4320a77efae168ec1e14c88ddff9598ed87",
-  "skills/pm-design/qa/layout-sanity-gate.js": "a8c6189d8bcb56588e5683ec17c15913e072bbcc",
+  "skills/pm-design/qa/layout-sanity-gate.js": "e039698e4c259aceb5a74ca73534f251029a77fa",
   "skills/pm-design/qa/list-standard-gate.js": "66c8a3ff84d2d72c49e72c01444b51f08a46d013",
   "skills/pm-design/qa/modal-display-e2e-test.js": "ddbb54cd303b3bc2d5bc2cc8e6cf8620100d8d57",
   "skills/pm-design/qa/no-inline-style-data-gate.js": "50e398e3cf066801d93ed7b8d1bcb98c16ecffa8",
@@ -226,7 +226,7 @@
   "skills/pm-design/qa/prototype-quality-gate.js": "acc3d589614715df431bbee3f7c1643cfa510152",
   "skills/pm-design/qa/prototype-standard-sync-gate.js": "588c16be5c354987cd8bf1f51d8d1e11f06676fe",
   "skills/pm-design/qa/real-deliverable-smoke-gate.js": "0f3f2840e2d0cc79d0a491491cd277b6a3187321",
-  "skills/pm-design/qa/regression-check.js": "8f27b97bc62a5fb1e6b8754f2f2f090a3dcce720",
+  "skills/pm-design/qa/regression-check.js": "e5e3f8bea4140fad20481a3a0bc9f81bd467c640",
   "skills/pm-design/qa/render-fidelity-gate.js": "f783591748728a0720de0dc10e035923246d17f5",
   "skills/pm-design/qa/rpa-tool-syntax-gate.js": "b56e05d3ce6256ddf7a19ae7406bcdf9e5d8b496",
   "skills/pm-design/qa/scaffold-smoke-gate.js": "f819ae44f30a67dbdf0133d4e444deed5a46f621",
@@ -332,7 +332,7 @@
   "skills/rpa/setlang.js": "6f5497ed2b3583752b9e61104091a0afaa40319d",
   "skills/rpa/shot.js": "a984446b1f9ddae65038997fec9d739727fcb62f",
   "skills/rpa/slider.js": "354466eba4d77541bca353017626db2a9dfed7e6",
-  "skills/rpa/specdiff.js": "e8d3a5943861ddfb48ea1210c3fb43f562baa465",
+  "skills/rpa/specdiff.js": "d2d05bb88af1ab4286be01937234d7cb91dda3cb",
   "skills/rpa/templates.js": "8db579ec69c38b699cbfa4444e6efe9d07a8a0a1",
   "skills/rpa/tokens.js": "be347441c6403c30778f7270f7ec07b77e75ec09",
   "skills/rpa/type.js": "5f321a903672f9fcba9d34cd19a58794f6567c60",
@@ -685,6 +685,7 @@
    "44bd2e4a45fee8d430975ae09a7193a4b1d2e874",
    "6dc2ad04c34f1e54bb8fe8725bfbc88bf245acbf",
    "71f77d9ccd665b93a49db6666afa6e110cad885c",
+   "8670962d4ec9f59f23fe45f61764a42b22b49d53",
    "a17b43145741080cff30942b33deff7e4e432b8c",
    "bd75b5103f92313a111e7ed60d0dfbaca6c853b9",
    "e8417c11ae8ca81e7815a0c76f80b05f8ce9655d",
@@ -700,6 +701,9 @@
   ],
   "skills/pm-design/qa/_gate-vendor.js": [
    "d6db2e4e5096ced6310664e03af8b61d481446ac"
+  ],
+  "skills/pm-design/qa/_posttooluse-ui-check.js": [
+   "94d5e367f7cfd7e92010a286f52b4eb23ad4ca5b"
   ],
   "skills/pm-design/qa/_stop-hook-prototype-check.js": [
    "021c1bd7c3f75ece0dbe83cd453e14e38f182fd4",
@@ -732,7 +736,8 @@
    "ca155e66bf77d49e51337d793b99e61e903abeb6"
   ],
   "skills/pm-design/qa/auto-screenshot.js": [
-   "04d4dfb2a654c5301d8df743675e144bc8df261a"
+   "04d4dfb2a654c5301d8df743675e144bc8df261a",
+   "1ee86697b2e2609490321d922269d564b13938c7"
   ],
   "skills/pm-design/qa/choice-conformance-gate.js": [
    "6309febb7d0e227a06ef9b8452258afd13ce3f59"
@@ -761,6 +766,7 @@
   ],
   "skills/pm-design/qa/deliverable-verify-gate.js": [
    "018cbc491e5e8eeee39a7dc7de8a1c9f37d76670",
+   "123c7584fc6ed89ac56c7595c3a569129d1b7dd9",
    "1a69596f12a9247ecfe5ccbe09f307942de18838",
    "2a13f1a3c79bfe93011161d6faad780df9aa2cbc",
    "a2abf651e32f6678ebf119298b4d4d2c6e223437"
@@ -769,6 +775,7 @@
    "44a428441f8b2840d13d436506a77a136a9b63c5"
   ],
   "skills/pm-design/qa/dialog-eyeball-gate.js": [
+   "506bb9b5469f81d5458213036daf12244e6e2ab9",
    "d8c7d752b7af1a25c22bd09b4f00f7e5b99912d0"
   ],
   "skills/pm-design/qa/dialog-sync-prototype-gate.js": [
@@ -816,6 +823,9 @@
    "170998f64d403f7315af1dae351cf078eb9b391c",
    "53ebfcc38ef095a089781105dd0601f568bad02f"
   ],
+  "skills/pm-design/qa/layout-sanity-gate.js": [
+   "a8c6189d8bcb56588e5683ec17c15913e072bbcc"
+  ],
   "skills/pm-design/qa/list-standard-gate.js": [
    "125315a160038970349af06233e137d22f7894fb",
    "6b71f853ea1c5294a04452dd53ccaa5f9bc9833a",
@@ -851,6 +861,7 @@
   ],
   "skills/pm-design/qa/regression-check.js": [
    "46a9f5fe9af1471e0b9db14c903469fcf3cc0995",
+   "8f27b97bc62a5fb1e6b8754f2f2f090a3dcce720",
    "b717b8b35374792adb79e5fa1c3ecf506d434973"
   ],
   "skills/pm-design/qa/render-fidelity-gate.js": [
@@ -1072,6 +1083,9 @@
    "2b584503ba6d8eaacefeaf4cdcacd1f9fda42ac4",
    "7f9701bcf1f70b264591f58e7caa8e498e8211be",
    "915a03c269ef23a37c0421c3b0896ce24c264dc9"
+  ],
+  "skills/rpa/specdiff.js": [
+   "e8d3a5943861ddfb48ea1210c3fb43f562baa465"
   ],
   "skills/tech-design/SKILL.md": [
    "1806f34115badf7f2782f86ea27619ed0757b610",

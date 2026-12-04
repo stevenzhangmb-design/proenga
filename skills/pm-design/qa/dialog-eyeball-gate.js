@@ -121,6 +121,7 @@ if (!jobs.length) { console.log('㊻ 弹窗眼验闸：没有弹窗可验，跳�
     '--window-size=1680,1300', '--force-device-scale-factor=1', '--no-first-run', '--disable-gpu',
     '--allow-file-access-from-files', 'about:blank'], { stdio: 'ignore' });
   const bad = [];
+  const undriven = [];          // 没能打开的弹窗：不能当成"没问题"，最后要判红
   let c = null;
   try {
     c = await connectCDP(PORT);
@@ -129,12 +130,20 @@ if (!jobs.length) { console.log('㊻ 弹窗眼验闸：没有弹窗可验，跳�
     let lastPage = null;
     for (const j of jobs) {
       if (lastPage !== j.page) { await c.navigate(fileUrl + '?page=' + encodeURIComponent(j.page)); await new Promise(r => setTimeout(r, 1500)); lastPage = j.page; }
-      /* 直接驱动 Vue：把 dialogName 设成目标弹窗（比四处找按钮稳） */
+      /* 直接驱动 Vue：把 dialogName 设成目标弹窗（比四处找按钮稳）
+         §2026-12-04 修两处，这道闸此前实际上是【永远绿】的：
+         ① 只走 __vue_app__._instance.proxy 一条路，当前骨架上实测返回 NOVM、弹窗根本没打开；
+            现在两条路都试，哪条通用哪条。
+         ② 原来驱动不动就 continue 静默跳过，于是「一个弹窗都没打开」和「所有弹窗都没毛病」
+            在输出上长得一模一样。现在记下来，最后按「该看的没看到」判红——
+            闸绿必须意味着真看过，否则就是又一道假绿。 */
       const opened = await c.evalv(
-        "(function(){try{var app=document.querySelector('#app');var vm=app&&app.__vue_app__;" +
-        "var root=vm&&vm._instance&&vm._instance.proxy;if(!root)return 'NOVM';" +
+        "(function(){try{var app=document.querySelector('#app');if(!app)return 'NOAPP';" +
+        "var root=(app.__vue_app__&&app.__vue_app__._instance&&app.__vue_app__._instance.proxy)" +
+        "||(app._vnode&&app._vnode.component&&app._vnode.component.proxy);" +
+        "if(!root)return 'NOVM';" +
         "root.dlgRow=null;root.dialogName=" + JSON.stringify(j.dlg) + ";root.dlgOpen=true;return 'OK';}catch(e){return 'ERR '+e.message;}})()");
-      if (opened !== 'OK') { continue; }                      /* 驱动不动就跳过，不误判 */
+      if (opened !== 'OK') { undriven.push(j.page + '›' + j.dlg + '（' + opened + '）'); continue; }
       await new Promise(r => setTimeout(r, 900));
       const m = await c.evalv("(function(){var d=document.querySelector('.el-dialog');if(!d)return null;" +
         "var body=d.querySelector('.el-dialog__body');if(!body)return null;" +
@@ -173,7 +182,17 @@ if (!jobs.length) { console.log('㊻ 弹窗眼验闸：没有弹窗可验，跳�
     "Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\" | Where-Object { $_.CommandLine -match 'dlgeye-' } | ForEach-Object { taskkill /PID $_.ProcessId /T /F 2>$null | Out-Null }"],
     { stdio: 'ignore', timeout: 20000 }); } catch (_) {}
 
-  console.log('\n════ ㊻ 弹窗眼验闸 ════  共验 ' + jobs.length + ' 个弹窗');
+  console.log('\n════ ㊻ 弹窗眼验闸 ════  共 ' + jobs.length + ' 个弹窗，真打开 ' + (jobs.length - undriven.length) + ' 个');
+  /* 打不开的必须判红。以前这里是静默跳过的，结果「一个都没打开」和「全都没毛病」
+     在输出上完全一样——这道闸因此长期假绿。覆盖率不足本身就是一种红。 */
+  if (undriven.length) {
+    console.log('  ❌ 有 ' + undriven.length + ' 个弹窗没能打开，等于没验：\n');
+    undriven.slice(0, 12).forEach(x => console.log('   · ' + x));
+    if (undriven.length > 12) console.log('   · …另有 ' + (undriven.length - 12) + ' 个');
+    console.log('\n  常见原因：骨架的 Vue 实例取法变了（本闸两种取法都试过仍拿不到），或 opens 指向了不存在的弹窗。');
+    console.log('  这不是"没问题"，是"没看到"——先修到能打开，再谈通过。\n');
+    process.exit(1);
+  }
   if (!bad.length) { console.log('  ✅ 全部通过：没有空弹窗 / 没有内容溢出 / 没有右侧大面积留白\n'); process.exit(0); }
   console.log('  ❌ ' + bad.length + ' 个弹窗没眼验过就交付了：\n');
   bad.forEach(b => {

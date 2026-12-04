@@ -20,7 +20,28 @@ const ti = payload.tool_input || payload.toolInput || {};
 const fp = ti.file_path || ti.filePath || ti.path || "";
 if (!fp) process.exit(0);
 
-const isProto = /原型.*\.html$/i.test(fp) && !/分享版|share|\.bak|backup|备份/i.test(fp);
+/* 只看文件名是不够的。「原型」两个字可以出现在路径的任何位置，包括目录名——
+   把别处的 HTML 拷进一个叫「…原型」的文件夹，它就被当成我方原型送去跑浏览器自检，
+   而外来文件没有我们的标注层，自检一路死等到超时、判红、把人拦住，这个红还永远修不好。
+   实测：自家原型 2.0MB 跑 8.4 秒通过，外来文件 1KB 跑 21.9 秒判红——代价与文件大小无关。
+   所以这里再加一道内容判定，口径与 _gate-env.js:31 的 findPrototypes 一致：
+   必须同时有 window.__PRD_DATA__ 和 anno-app。不满足就当作与我们无关，静默放行。
+   ⚠️ 别改成「只读头尾各 64KB」省时间：这两个标记在装配产物里靠近尾部但不贴边，
+   实测样本 2.04MB、标记分别落在 1.62MB 和 1.81MB 处，头尾采样正好从中间漏过去，
+   结果真原型也被放行、自检形同虚设。整份读实测只要几十到几百毫秒，
+   而误判一次的代价是 30 秒加一次无解的拦截，省这点时间不划算。 */
+function looksLikeOurPrototype(file) {
+  try {
+    const s = fs.readFileSync(file, 'utf8');
+    return s.includes('window.__PRD_DATA__') && s.includes('anno-app');
+  } catch (e) {
+    return false;
+  }
+}
+const isProto = /原型.*\.html$/i.test(fp)
+  && !/分享版|share|\.bak|backup|备份/i.test(fp)
+  && fs.existsSync(fp)
+  && looksLikeOurPrototype(fp);
 const isStd = /annotation-layer\.html$/i.test(fp);
 const HEREQA = __dirname;  // pm-design/qa
 

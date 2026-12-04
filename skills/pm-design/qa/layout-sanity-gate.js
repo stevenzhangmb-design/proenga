@@ -102,13 +102,35 @@ async function checkOne(htmlPath, dir, port, pages) {
     await send('Emulation.setDeviceMetricsOverride', { width: 1680, height: 1050, deviceScaleFactor: 1, mobile: false });
     await send('Page.addScriptToEvaluateOnNewDocument', { source: `(function(){var of=window.fetch;window.fetch=function(u,o){try{var s=typeof u==='string'?u:(u&&u.url)||'';if(s.indexOf('localhost:3799')>=0)return Promise.reject(new Error('blocked'));}catch(e){}return of.call(this,u,o);};})();` });
     await send('Page.navigate', { url: `http://localhost:${port}/p.html` });
-    for (let i = 0; i < 120; i++) { await sleep(150); if (await evalv(`!!document.querySelector('#app')`) === true) break; }
-    await sleep(900);
+    /* §2026-12-04 把写死的等待换成等页面自己安定。
+       原来是「等 #app 出现」再无条件 sleep 900ms。900 是拍出来的保险数：
+       页面快的时候白等，慢的时候又不够。这里要量各板块的矩形位置，量早了会量到还在排的中间态。
+       改成等文字长度连续三次不再变（约 360ms 不动）+ 页面已加载完，快页面几百毫秒就过，慢页面也等得住。 */
+    {
+      let last = -1, stable = 0;
+      for (let i = 0; i < 120; i++) {
+        await sleep(120);
+        const st = await evalv(`(function(){var a=document.querySelector('#app');
+          return {has:!!a,len:(document.body.innerText||'').replace(/\\s/g,'').length,ready:document.readyState==='complete'};})()`) || {};
+        if (!st.has) { last = -1; stable = 0; continue; }
+        if (st.len === last) { stable++; if (stable >= 3 && st.ready) break; }
+        else { last = st.len; stable = 0; }
+      }
+    }
     // 遍历每个页面(sys/page 深链)：这里只测首页 + 逐页切换需 nav；MVP 先测当前默认落地页 + 遍历 PAGECFG 里前若干页
     const pageIds = await evalv(`(typeof PAGECFG!=='undefined')?Object.keys(PAGECFG):(window.PAGECFG?Object.keys(window.PAGECFG):[])`) || [];
     const toVisit = ['<default>'].concat(pageIds.slice(0, 12));
     for (const pid of toVisit) {
-      if (pid !== '<default>') { await evalv(`(function(){try{ if(window.__gotoPage) return window.__gotoPage(${JSON.stringify(pid)}); var el=[...document.querySelectorAll('.el-menu-item')].find(m=>m.getAttribute('data-page')===${JSON.stringify(pid)}); if(el) el.click(); }catch(e){} })()`); await sleep(500); }
+      if (pid !== '<default>') {
+        await evalv(`(function(){try{ if(window.__gotoPage) return window.__gotoPage(${JSON.stringify(pid)}); var el=[...document.querySelectorAll('.el-menu-item')].find(m=>m.getAttribute('data-page')===${JSON.stringify(pid)}); if(el) el.click(); }catch(e){} })()`);
+        /* 同上：切页后也等内容稳定，别无条件 sleep 500。12 页就是 6 秒，全是干等。 */
+        let last = -1, stable = 0;
+        for (let i = 0; i < 25; i++) {
+          await sleep(100);
+          const len = await evalv(`(document.body.innerText||'').replace(/\\s/g,'').length`);
+          if (len === last) { stable++; if (stable >= 2) break; } else { last = len; stable = 0; }
+        }
+      }
       const r = await evalv(CHECK_FN);
       if (r) results[pid] = r;
     }
