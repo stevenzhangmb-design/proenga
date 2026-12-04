@@ -2965,7 +2965,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
                    原来这里写死 label-position="top"，与真系统那种左标签的整页表单对不上。 -->
               <el-form v-else :label-position="(pn.labelPos||sec.labelPos)==='left'?'left':'top'"
                        :label-width="(pn.labelPos||sec.labelPos)==='left' ? (pn.labelWidth||sec.labelWidth||'180px') : ''"
-                       size="small" class="form-grid" :class="['cols-'+(pn.cols||2), (pn.labelPos||sec.labelPos)==='left'?'lbl-left':'']" :require-asterisk-position="detailData.reqStarAfter?'right':'left'">
+                       class="form-grid" :class="['cols-'+(pn.cols||2), (pn.labelPos||sec.labelPos)==='left'?'lbl-left':'']" :require-asterisk-position="detailData.reqStarAfter?'right':'left'">
                 <!-- §v3.99 fd.ctrlWidth → 这个字段的控件定宽（真系统有些整页表单的输入框是定宽的，不是撑满一行） -->
                 <!-- §v5.0 fd.showWhen → 条件显示（同板块 {f,eq} 或跨板块 {key,has/eq}），不写则一直显示 -->
             <el-form-item v-for="(fd,fi) in (pn.fields||[]).filter(x=>fdShow(pn.fields,x))" :key="fi" :required="fdRequired(fd) && !detailData.readonly" :id="'fd-'+K(sec.anchor||si)+'-'+K(fd.label)" :class="{'span-2':fd.span===2,'is-err':!!fieldErr(sec,fd)}" :style="fd.ctrlWidth?{'--fd-ctrl-w':fd.ctrlWidth}:{}">
@@ -3234,7 +3234,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
             <div v-if="cd.alert" class="tf-alert"><i class="tf-alert-ic">ⓘ</i><div class="tf-alert-body"><div v-for="(ln,li) in (Array.isArray(cd.alert)?cd.alert:[cd.alert])" :key="li">{{ L(ln) }}</div></div></div>
             <!-- §v4.2 设置卡片的表单也能「标签在左」（真系统「按自定义导出」就是左标签）：cd.labelPos/cd.labelWidth -->
             <el-form :label-position="cd.labelPos==='left'?'left':'top'" :label-width="cd.labelPos==='left'?(cd.labelWidth||'180px'):''"
-                     size="small" class="form-grid" :class="['cols-'+(cd.cols||1), cd.labelPos==='left'?'lbl-left':'']"
+                     class="form-grid" :class="['cols-'+(cd.cols||1), cd.labelPos==='left'?'lbl-left':'']"
                      :require-asterisk-position="cd.reqStarAfter===false?'left':'right'">
               <el-form-item v-for="(fd,fi) in (cd.fields||[])" :key="fi" :label="L(fd.label)" :required="!!fd.required" :class="{'span-2':fd.span===2}">
                 <template v-if="fd.type==='switch'">
