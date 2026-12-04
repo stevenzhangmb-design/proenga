@@ -1,6 +1,6 @@
 {
  "_说明": "本文件由发布脚本自动生成，不要手工改。update-proenga.ps1 / update-proenga.sh 用它核对新版是否完整、判断哪些旧文件可以删除。",
- "version": "2026.12.04.4",
+ "version": "2026.12.04.5",
  "files": {
   ".agents/skills/dev-codegen/SKILL.md": "4ecaea1fd3899373f76ecd2cf6f84b03b13386ba",
   ".agents/skills/dev-prompts/SKILL.md": "624f7c3c3da8cc69e5a19863bb1d51c66ad93279",
@@ -58,7 +58,7 @@
   "INSTALL.md": "ff7da8ec32ac5e79af4478ba485cd0f0e94f88d4",
   "LICENSE": "af7501a71a5774098519eee4324ab75cc73d9a4a",
   "README.md": "677446ee2ab8fcb97416b9c4e17342df59f25f89",
-  "VERSION": "0414c776a06f7f472b602d10f50787538e6362c8",
+  "VERSION": "183e274a895f2878b49139c752f129bded848568",
   "anno-server/anno-config.example.json": "53f8a23cf9689de61d17667d2dac99bc0cc64b9f",
   "anno-server/assemble-once.js": "9df4eb3cde539a64cdb92deb723283ad82ffa5c4",
   "anno-server/build-shared-generator.js": "14d491f41d75ed20df4f0e88a34eefa83915b639",
@@ -160,7 +160,7 @@
   "skills/pm-design/qa/_posttooluse-ui-check.js": "94d5e367f7cfd7e92010a286f52b4eb23ad4ca5b",
   "skills/pm-design/qa/_sample-deliverable.js": "94beed04b046fc350ed44c549f7f8773690b16c8",
   "skills/pm-design/qa/_shot-pages.js": "e1013ab62d2264446b4e305904f7d832b47c8370",
-  "skills/pm-design/qa/_stop-hook-prototype-check.js": "021c1bd7c3f75ece0dbe83cd453e14e38f182fd4",
+  "skills/pm-design/qa/_stop-hook-prototype-check.js": "754a8714abeee7c7be44c0e233a2a9aa519fec7b",
   "skills/pm-design/qa/_stop-shared-diff-check.js": "79c441de07acd13579aa2155a94f4b915beff74d",
   "skills/pm-design/qa/_userprompt-ask-ui-hook.js": "1845db63e96974bbd718296fc7ab317290643a5c",
   "skills/pm-design/qa/added-structure-audit.js": "b701bef71fdabc17f80f4ab6aff9e4f390c00a24",
@@ -667,6 +667,9 @@
   "skills/pm-design/qa/.deliver-gate-green": [
    "63e956bf6cc4bc393c1303d201f57a774849b465"
   ],
+  "skills/pm-design/qa/.standard-baseline.json": [
+   "e8417c11ae8ca81e7815a0c76f80b05f8ce9655d"
+  ],
   "skills/pm-design/qa/_anno-isolate.js": [
    "1660060676f397585439c997de24cc8ff687b8c1"
   ],
@@ -678,6 +681,7 @@
    "d6db2e4e5096ced6310664e03af8b61d481446ac"
   ],
   "skills/pm-design/qa/_stop-hook-prototype-check.js": [
+   "021c1bd7c3f75ece0dbe83cd453e14e38f182fd4",
    "481e92a5551674830210035e06f3b5f0a952a9e6",
    "7134a85cd05f0e38602b1377c3d2ae21422e65c9"
   ],

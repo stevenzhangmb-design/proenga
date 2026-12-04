@@ -174,7 +174,11 @@ const assembleAt = markAt(AMARK);   // 装配器快闸全绿时间；0 = 从没�
 const stdComps = standardComponents().filter(f => mtime(f) > 0);
 let baseline = null;
 try { baseline = JSON.parse(fs.readFileSync(path.join(QA, '.standard-baseline.json'), 'utf8').replace(/^﻿/, '')).files || null; } catch (_) {}
-const sha1 = f => { try { return require('crypto').createHash('sha1').update(fs.readFileSync(f)).digest('hex'); } catch (_) { return ''; } };
+/* 算哈希前先把换行符归一化成 \n：这些标准件都是文本，git clone 会按 .gitattributes 转成 CRLF，
+   按原始字节算的话同一份内容在两边是两个哈希，全新安装照样会被全部判成「改过」。
+   必须和发布脚本 writeStandardBaseline() 里的算法逐字一致，否则基线永远对不上。 */
+const sha1 = f => { try { return require('crypto').createHash('sha1')
+  .update(fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n'), 'utf8').digest('hex'); } catch (_) { return ''; } };
 const staleStd = baseline
   ? stdComps.filter(f => { const k = path.basename(f); return !baseline[k] || baseline[k] !== sha1(f); })
   : stdComps.filter(f => mtime(f) > greenAt);
