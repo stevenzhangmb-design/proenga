@@ -124,6 +124,36 @@ async function clearField(c) {
 
     if (cmd === 'shot') {
       const out = a[2] || 'captcha.png';
+      /* §2026-12-04 根治 uuid 取不到（登 OMS 时逮到，表现是提交后服务端回「验证码错误」、
+         而我读图读得完全正确）：上面的 XHR 钩子只能抓【钩子装好之后】发出的验证码请求。
+         可页面刚加载时图就已经在那儿了 —— 请求早发完了，钩子一个字都没听见，
+         于是 window.__capUuid 恒为空，提交体里 uuid 缺失，服务端拿不到答案去比对。
+         所以这里装完钩子先【主动点一下验证码图让它换一张】，换图必然重新请求，
+         钩子这才抓得到 uuid；等 uuid 真的到手再截图，图与 uuid 一定是同一张。
+         拿不到就如实提示，不假装能提交。 */
+      const before = await c.evalv(`window.__capUuid||''`);
+      if (!before) {
+        const codeBox0 = pos.code ? JSON.stringify(pos.code) : 'null';
+        await c.evalv(`(function(){
+          var box=${codeBox0};
+          var cands=[].slice.call(document.querySelectorAll('img')).filter(function(e){
+            if(String(e.src).indexOf('data:image')!==0) return false;
+            var w=e.naturalWidth,h=e.naturalHeight;
+            return w>=40&&w<=260&&h>=20&&h<=120;});
+          if(!cands.length) return 'no-img';
+          if(box) cands.sort(function(p,q){
+            var x=p.getBoundingClientRect(),y=q.getBoundingClientRect();
+            return (Math.abs(x.top+x.height/2-box.y)+Math.abs(x.left-box.x)*0.2)
+                 - (Math.abs(y.top+y.height/2-box.y)+Math.abs(y.left-box.x)*0.2);});
+          cands[0].click(); return 'clicked';})()`);
+        for (let i = 0; i < 25; i++) {
+          await sleep(800);
+          const u = await c.evalv(`window.__capUuid||''`);
+          if (u) { console.log('   已刷新验证码并锁定 uuid=' + String(u).slice(0, 8) + '…'); break; }
+          if (i === 24) console.log('   ⚠️ 点了刷新但 20 秒内没抓到 uuid；若提交报「验证码错误」就是这个原因');
+        }
+        await sleep(600);
+      }
       /* ⚠️ 2026-10-28 踩过的坑：只按「尺寸小」挑 data 图，会把页面左上角的 LOGO 当成验证码
          （某 OMS 的 LOGO 也是内嵌图，127x35，排在验证码前面）→ 读的一直是 LOGO，
          服务端自然永远回「验证码错误」，而我还以为是时序问题，白查了半天。
@@ -192,7 +222,18 @@ async function clearField(c) {
       const menus = await c.evalv(`document.querySelectorAll('.el-menu-item').length`);
       console.log('接口返回: ' + (res || '（没抓到返回）'));
       console.log('当前 URL: ' + url + ' · 菜单 ' + menus + ' 个');
-      console.log(menus > 0 ? '✅ 登录成功' : '✗ 还没进去（看上面接口返回里的 msg）');
+      /* §2026-12-04 判定以【服务端怎么说】为准，不只看页面。
+         踩的坑：登 OMS 时接口已明确回 {"success":true,"msg":"登录成功"}，
+         但这站跳转要十几秒，此刻 URL 还停在 /login、菜单还没渲染，
+         于是脚本报「✗ 还没进去」——把成功报成失败，比报错更误导人，
+         我差点据此判定账号或验证码有问题，回头重试一遍白费。
+         现在：接口说成功就先认成功，并提示页面可能还在跳；
+         接口说失败就按它的 msg 报；两头都没有才退回看菜单。 */
+      const okApi = /"success"\s*:\s*true|"code"\s*:\s*2000|登录成功/.test(res);
+      const badApi = /"success"\s*:\s*false/.test(res);
+      if (okApi) console.log(menus > 0 ? '✅ 登录成功' : '✅ 登录成功（接口已确认；页面还在跳转，稍等再抓）');
+      else if (badApi) console.log('✗ 服务端拒绝了：' + (res.match(/"msg"\s*:\s*"([^"]*)"/) || [, '见上面返回'])[1]);
+      else console.log(menus > 0 ? '✅ 登录成功' : '✗ 还没进去（看上面接口返回里的 msg）');
       return;
     }
 

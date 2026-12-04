@@ -38,19 +38,36 @@ function findChrome() {
     : ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/microsoft-edge'];
   return c.find(x => x && fs.existsSync(x)) || null;
 }
-async function findTab(port, tries) {
+/* §2026-12-04 加 match 参数（事故根治）：原来恒取【第一个】page target，
+   同时登录两个系统（OMS + WMS）跟踪同一张单据时，工具连到哪个标签页全凭
+   Chrome 的返回顺序 —— 表现是"在 OMS 页跑的脚本把 WMS 页的数据抽回来了"，
+   而且不报错，是最危险的那种静默串台。现在可按 URL/标题关键词点名：
+     node 任意工具.js …                 ← 不设就跟以前一样取第一个
+     RPA_TAB=oms  node 任意工具.js …    ← 只连 URL 或标题含 oms 的标签页
+   走环境变量而不是给每个工具加参数，是为了十几个现成工具一行都不用改。
+   点名了却找不到就报错退出，绝不"退而求其次连一个"——那又变回串台。 */
+async function findTab(port, tries, match) {
+  const m = (match || process.env.RPA_TAB || '').toLowerCase();
   for (let i = 0; i < tries; i++) {
     try {
       const r = await fetch(`http://127.0.0.1:${port}/json/list`);   // 用 127.0.0.1：localhost 可能解析到 IPv6 而 Chrome 只听 IPv4
-      if (r.ok) { const t = (await r.json()).find(x => x.type === 'page'); if (t) return t; }
-    } catch (_) {}
+      if (r.ok) {
+        const pages = (await r.json()).filter(x => x.type === 'page');
+        if (m) {
+          const t = pages.find(x => ((x.url || '') + ' ' + (x.title || '')).toLowerCase().includes(m));
+          if (t) return t;
+          if (pages.length) throw new Error('指定了 RPA_TAB="' + m + '" 但没有匹配的标签页；当前有：\n  ' +
+            pages.map(x => (x.url || '').slice(0, 90)).join('\n  '));
+        } else if (pages.length) return pages[0];
+      }
+    } catch (e) { if (/RPA_TAB/.test(e.message)) throw e; }
     await new Promise(z => setTimeout(z, 200));
   }
   return null;
 }
 
-async function connect(port = 9222) {
-  let tab = await findTab(port, 10);                 // 先看现成的（2 秒）
+async function connect(port = 9222, match) {
+  let tab = await findTab(port, 10, match);          // 先看现成的（2 秒）
   if (!tab && !_child) {                             // 没有就自己拉一个
     const chrome = findChrome();
     if (!chrome) throw new Error('找不到 Chrome/Edge，请设 CHROME_PATH 环境变量');
@@ -59,7 +76,7 @@ async function connect(port = 9222) {
     _child = spawn(chrome, ['--remote-debugging-port=' + port, '--user-data-dir=' + profile,
       '--no-first-run', '--no-default-browser-check', 'about:blank'], { stdio: 'ignore' });
     _child.on('error', () => {});
-    tab = await findTab(port, 150);                  // 冷启动 + 全新 profile 实测可超过 6 秒，给到 30 秒
+    tab = await findTab(port, 150, match);                  // 冷启动 + 全新 profile 实测可超过 6 秒，给到 30 秒
   }
   if (!tab) throw new Error('连不上调试 Chrome（端口 ' + port + ' 没有页面目标；自动拉起也失败，检查 CHROME_PATH）');
   const ws = new WebSocket(tab.webSocketDebuggerUrl);

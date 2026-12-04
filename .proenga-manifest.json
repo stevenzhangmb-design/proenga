@@ -1,6 +1,6 @@
 {
  "_说明": "本文件由发布脚本自动生成，不要手工改。update-proenga.ps1 / update-proenga.sh 用它核对新版是否完整、判断哪些旧文件可以删除。",
- "version": "2026.12.03.5",
+ "version": "2026.12.04.1",
  "files": {
   ".agents/skills/dev-codegen/SKILL.md": "4ecaea1fd3899373f76ecd2cf6f84b03b13386ba",
   ".agents/skills/dev-prompts/SKILL.md": "624f7c3c3da8cc69e5a19863bb1d51c66ad93279",
@@ -52,12 +52,12 @@
   ".gitignore": "4c79d5bcfe93dbe43aa70c1ed11649d9d713fee9",
   ".mcp.json.example": "166f13e31ffc38be1a73b7ac9cb898f2ec19605d",
   "AGENTS.md": "9c2a615f73563232fcca450d1c05b9fc118b53fb",
-  "CHANGELOG.md": "97b0547a2c43152acdd78f7e1f07e13bf609db4d",
+  "CHANGELOG.md": "105e737b64823150489c8b5cbf9128fca7910d75",
   "CLAUDE.md": "f9c5ecb6a4ca50b4d6b80b5754d52405c4f4e07b",
   "INSTALL.md": "ff7da8ec32ac5e79af4478ba485cd0f0e94f88d4",
   "LICENSE": "af7501a71a5774098519eee4324ab75cc73d9a4a",
-  "README.md": "5fc7459c6610326fc246b380599ecfcf24109e93",
-  "VERSION": "0c3c53e9d77f735a53e30733580257e59343efb9",
+  "README.md": "e477290f4ee127dc6f0eeddd4c4eb0ed853a4c97",
+  "VERSION": "c3c3b75fc8d28782d0c083d21712e8c6ff948844",
   "anno-server/anno-config.example.json": "53f8a23cf9689de61d17667d2dac99bc0cc64b9f",
   "anno-server/assemble-once.js": "9df4eb3cde539a64cdb92deb723283ad82ffa5c4",
   "anno-server/build-shared-generator.js": "14d491f41d75ed20df4f0e88a34eefa83915b639",
@@ -79,6 +79,7 @@
   "skills/_shared/qa/_no-throwaway-script-hook.js": "1c47a3ab40b998c6cf79e699bb7a947fe7ca540a",
   "skills/_shared/qa/_stop-ledger-check.js": "f03123c70ea4cd2ce262910ac2604927ba22bcb1",
   "skills/_shared/qa/_stop-speed-budget.js": "69977aedd79d2bec4a96d917edfd7e966c652f4b",
+  "skills/_shared/qa/_tmp-reaper.js": "2d9291bafd6c48bbfa68f2fc511a1d0dcb53d9fa",
   "skills/_shared/qa/_tmp-root.js": "4f3ebfa69336e2ca08d96dabb38d53e7f47b09af",
   "skills/_shared/qa/_tmp-sandbox.js": "d79bddca8adc677d72df87574166d481e391bb8e",
   "skills/_shared/qa/_userprompt-ledger-hook.js": "ae4b86bb93fccedd5549f01bb8dd436074b9515f",
@@ -124,11 +125,11 @@
   "skills/pm-design/components/annotation-layer.html": "ab0ff7b134260ce2a0c094ed2862a42e4c49e758",
   "skills/pm-design/components/host-shell.html": "acd5ff6f9442c671ac28300abacfb1d2da1f6f18",
   "skills/pm-design/components/page-renderer.html": "26f6b8ecde893828746e3aa4580eb4d8e5705329",
-  "skills/pm-design/components/prototype-skeleton.html": "f4ed502cd6f9e275f994708e197aa29bdc4f5a6b",
+  "skills/pm-design/components/prototype-skeleton.html": "8ddf5c333e8f5aa4385d0defe89ca7073fafcf8a",
   "skills/pm-design/examples/capture-mode-retail-product-management.md": "dcd7502db7fbcf9b0e526c91ef57ec5a8ce408e3",
   "skills/pm-design/examples/project-data.sample.json": "f4e74b564b66664abb132f0cce30f4c748dbd434",
   "skills/pm-design/i18n-compact.js": "7c19f2194a4253fabae88cd25751493fcedf0ca2",
-  "skills/pm-design/install-hooks.js": "569949ba2037f8d0fc70780bfde71ef46dfae628",
+  "skills/pm-design/install-hooks.js": "c56529baedfed9c04e30d595cf931435d5977d2f",
   "skills/pm-design/learned-specs/README.md": "26e3270e1e8feae393cf4eaa4cc76e32ae0b048e",
   "skills/pm-design/learned-specs/antd-mobile-ecommerce.md": "4e46839b66d3fa6266a9676e322b1640b4c7de49",
   "skills/pm-design/learned-specs/saas-product-pitch-style.md": "d4dd127c29315eefc92b5cddfd057b920f61cc2e",
@@ -239,7 +240,7 @@
   "skills/pm-design/qa/sync-integration-test.js": "74484f1665670973f0a4229d30a52e724a0830ca",
   "skills/pm-design/qa/sync-isolated-gate.js": "a619fee18ca76b4fc7d21d199baf48e5b36ac28f",
   "skills/pm-design/qa/three-principles-conformance.js": "b8a6be1e547df7d7a12e7c2471ef95223e90ee9b",
-  "skills/pm-design/qa/tmp-cleanup-gate.js": "ed31135cbbf0a3d0e7193a0903acef8351f769cc",
+  "skills/pm-design/qa/tmp-cleanup-gate.js": "9076c8e64b9e9312ee7d24609affdab232042b11",
   "skills/pm-design/qa/vendor-shipped-gate.js": "6a385649f3707f32f8379df89d0febe2bf3cde4c",
   "skills/pm-design/qa/verify-gate-health-gate.js": "797c028ff8d2338a809e2f13b6772f3e2b210506",
   "skills/pm-design/qa/visual-truth-gate.js": "b3db2549dfb3f6727f6b522ef142be6e132813f4",
@@ -300,9 +301,9 @@
   "skills/prd/verify-anno-anchors.js": "0fe2fb87a8a50253926dc885c420d217031a88c7",
   "skills/product-pitch/SKILL.md": "40abf9dfaf337aa2976182167b7c4404d2856b50",
   "skills/product-pitch/template.md": "2fc50b09ffc78e6ed621cb02a89eed89274adf5a",
-  "skills/proenga-update/SKILL.md": "3dc1b0f1cc583182a9a608d7fd2c3fc7b4da1a22",
-  "skills/rpa/SKILL.md": "1bcb4d73b9a1dacf829c17ff0a58d4bcfca8dc11",
-  "skills/rpa/_cdp.js": "a3fa47577aa580886d28aba3346a133b81d929d2",
+  "skills/proenga-update/SKILL.md": "d1b09fb99b146f96714d759bcf77633127d4badb",
+  "skills/rpa/SKILL.md": "e5a8c56a45de8a6c314470d4d398c7717adb88fd",
+  "skills/rpa/_cdp.js": "50284253117e525096e26a4ceb60c2f39805e197",
   "skills/rpa/act.js": "381d8a779d104ca6193aec4b1df534245b07078c",
   "skills/rpa/apilogin.js": "ea7695e1371b1caa23c5351e27c28263547ec13c",
   "skills/rpa/autologin.js": "ae14257392fd0bd1fd4e7372398156aa3dce7f4d",
@@ -322,11 +323,12 @@
   "skills/rpa/keepalive.js": "d9d79b9cf42679540c213d959db2491144c54c0a",
   "skills/rpa/launch.js": "0dbbc541cb77d8c229d3e317e2bf43a5dfc74c4c",
   "skills/rpa/layout.js": "2fc86dba1567818248605a7c7b80672f9f8cb0cb",
-  "skills/rpa/login.js": "5a2d1193ee35d5c2d977d5bc8fcf1133d15b8642",
+  "skills/rpa/login.js": "1f6885e4f08a475d7cb2c3b23798484a126f0a11",
   "skills/rpa/mhtml2html.js": "b566a096ebbd471328af7b227765eb4dbd2fd1b8",
   "skills/rpa/routes.js": "3c22358f2e1c390776b177aaa9aa1696a9fc6972",
+  "skills/rpa/setlang.js": "6f5497ed2b3583752b9e61104091a0afaa40319d",
   "skills/rpa/shot.js": "a984446b1f9ddae65038997fec9d739727fcb62f",
-  "skills/rpa/slider.js": "2b584503ba6d8eaacefeaf4cdcacd1f9fda42ac4",
+  "skills/rpa/slider.js": "354466eba4d77541bca353017626db2a9dfed7e6",
   "skills/rpa/specdiff.js": "e8d3a5943861ddfb48ea1210c3fb43f562baa465",
   "skills/rpa/templates.js": "8db579ec69c38b699cbfa4444e6efe9d07a8a0a1",
   "skills/rpa/tokens.js": "be347441c6403c30778f7270f7ec07b77e75ec09",
@@ -338,7 +340,7 @@
   "skills/user-manual/SKILL.md": "c71eaee1eee0bb1662b3eabc1d450b92e7e6565d",
   "skills/user-manual/template.md": "8e571ef8f0694a21278adbb1f1b66a1c4bb1a12a",
   "skills/verify-prototype/SKILL.md": "32aa997f3f97e793757cebe91f150f0442391c5a",
-  "update-proenga.ps1": "0fdde9d53e2e3a75246bfc1ca628c76dfd4d4ae8",
+  "update-proenga.ps1": "e6c6803c2c4d4fbadde6b4d15d4e5ac6c4b5b07c",
   "update-proenga.sh": "b09e5790841e09a265c71f93a9431b5dd2b35a8d",
   "使用指南.docx": "f9aa777d808b859991599b398b1cbe93a918e692",
   "使用指南.md": "f11361b6a41c4b039810de6a28fb225061a97391"
@@ -400,6 +402,7 @@
    "8a96e55396d4d3ff6d9b30deb70e894908277114",
    "936b531ffb879f15a62483556adcccbc878e7815",
    "9705eafee6a8b94638263b89031abb3bcee57374",
+   "97b0547a2c43152acdd78f7e1f07e13bf609db4d",
    "9d9af0e4bae817092f242227d63b70a825999d9e",
    "9f55304bf7748ecf20b1616367a903a3690eb6e4",
    "a312943e7db9169bc9502315db18ea8475743ca3",
@@ -444,6 +447,7 @@
    "0ae3141aee3ba4f1dc38efae8eb0df75aeab72bf",
    "14ca16869ad1b4741024ebc9ca731364daa605f6",
    "39d39257ea851510ec561095cba5f9c43f076e85",
+   "5fc7459c6610326fc246b380599ecfcf24109e93",
    "685fc0100cb127096350926a49a1d2aaf8f5bc25",
    "6a3cf7438ed0926ae82828650ee446c29a175957",
    "8271b75dac4dca62355530003747dbb6d08c0f12",
@@ -574,9 +578,12 @@
    "0afbabed55e246d2e8055b7b284e7d47a03692f4",
    "0bea462c12d9778b20da591bf564bf776d44ad2e",
    "0e9078129e81e090756529439a1a5b37bcd82f4d",
+   "19713d7fd1ecd789ed6f809724b7a71e14f494b4",
    "20f794f7b5a527321171c7a1fabd16e3ae57f336",
    "2258bb235188e5499361ee2f6ac5b40bae24952e",
+   "242724648d7b1471b038a6e3725d65694679d79a",
    "28456c3a3556c959ccdd9409c36fe5651b5c2e4f",
+   "2afddf1edf44ba41e3968fc1c2f945075f7a913a",
    "387fca29005cac66c676655fc3c12884a55b79d2",
    "3e55f1a0ce41ba958ee5b869726c766da86e3330",
    "40878edda7530a89b0c8fc01c7b1833190ed2298",
@@ -600,6 +607,7 @@
    "dbc9edb4b5383c215e53d6cc5babe56d0369e41c",
    "e07a526987d420e4e0afed1318bffd7efc836569",
    "f4afb0a4f1581421ad12767e9fd89798598aa6ef",
+   "f4ed502cd6f9e275f994708e197aa29bdc4f5a6b",
    "fed9e680602509d59afe9673281c42c104570726",
    "ff8c0ba662d35a1d8e827b38e3d0cccbc7b46aae"
   ],
@@ -610,6 +618,7 @@
    "ad6d9050106759a2f08ce08e8134365d2abdf6f0"
   ],
   "skills/pm-design/install-hooks.js": [
+   "569949ba2037f8d0fc70780bfde71ef46dfae628",
    "f2ee2cfd84802ae115ae8847ca0ee2d21709bab3"
   ],
   "skills/pm-design/learned-specs/saas-product-pitch-style.md": [
@@ -847,6 +856,9 @@
   "skills/pm-design/qa/three-principles-conformance.js": [
    "859fc3cd15f5d69abdaf57c9748546005f91f443"
   ],
+  "skills/pm-design/qa/tmp-cleanup-gate.js": [
+   "ed31135cbbf0a3d0e7193a0903acef8351f769cc"
+  ],
   "skills/pm-design/rebuild-deliverable.ps1": [
    "90e19192e46cc04c670a3756ab667e687609aec7"
   ],
@@ -982,9 +994,11 @@
    "73140ff8e39505f3cd38123ce5ff5f70cd99074a"
   ],
   "skills/proenga-update/SKILL.md": [
+   "3dc1b0f1cc583182a9a608d7fd2c3fc7b4da1a22",
    "85dff5a11ac0fe715310405b00f1003cc582d726"
   ],
   "skills/rpa/SKILL.md": [
+   "1bcb4d73b9a1dacf829c17ff0a58d4bcfca8dc11",
    "44fd6efbb774af22d3153577a65f8fb3fecadeb2",
    "8084208ec9c9bfe270563b2911ee8287add4b6ca",
    "a522d6ebfd1eb249480dc911800a396884d58ed4",
@@ -993,6 +1007,9 @@
    "b87f978e678e2e0b16f41c9df99377ba370db10e",
    "de96cce03cd2e7416e12289d8c4bd3c3a61366e3",
    "eb13167b32ddb39d0372004da35a789c8056401c"
+  ],
+  "skills/rpa/_cdp.js": [
+   "a3fa47577aa580886d28aba3346a133b81d929d2"
   ],
   "skills/rpa/autologin.js": [
    "a81f343d8322b9116dbdd9b9cab822d6af3f09cc",
@@ -1008,7 +1025,11 @@
    "b191774f157ad739d68299f7360f11536e278410",
    "ba9278cfdc8b6b79b71a4d640a24fbe779f1d2c3"
   ],
+  "skills/rpa/login.js": [
+   "5a2d1193ee35d5c2d977d5bc8fcf1133d15b8642"
+  ],
   "skills/rpa/slider.js": [
+   "2b584503ba6d8eaacefeaf4cdcacd1f9fda42ac4",
    "7f9701bcf1f70b264591f58e7caa8e498e8211be",
    "915a03c269ef23a37c0421c3b0896ce24c264dc9"
   ],
@@ -1039,6 +1060,9 @@
   "skills/verify-prototype/SKILL.md": [
    "32d28d85414f4f0105445b72f909752ceae2af49",
    "417e44834bf38ed89440f1f9cc741aa81697ca96"
+  ],
+  "update-proenga.ps1": [
+   "0fdde9d53e2e3a75246bfc1ca628c76dfd4d4ae8"
   ],
   "使用指南.docx": [
    "105f631383e1abe4a7d36ea4c59289cf40658582",

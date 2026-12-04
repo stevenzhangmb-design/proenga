@@ -27,4 +27,53 @@ let n = 0;
 })(SKILLS);
 console.log('㊼ 临时文件铁律：扫到 ' + n + ' 个用临时目录的工具');
 if (bad.length) { bad.forEach(b => console.log('  ✗ ' + b)); console.log('❌ ' + bad.length + ' 个工具会把临时文件留在硬盘上'); process.exit(1); }
-console.log('✅ 全部接了沙盒：临时文件进配置的临时根（本机 D 盘），退出自动删');
+console.log('✅ 代码检查：全部接了沙盒，临时文件进配置的临时根，退出自动删');
+
+/* ──────────────────────────────────────────────────────────────────────
+   第二道：查【磁盘上实际堆了多少】（2026-12-04 加·用户逮到的盲区）
+   为什么补这段：上面那段只是静态扫代码，查「工具有没有接沙盒」。
+   可 AI 干活时会直接往临时根写截图、中间 HTML、版本快照，这些不经过沙盒，
+   于是磁盘堆到 2.3GB、RPA 浏览器档案堆到 4.4GB／66 个目录，这道闸照样全绿。
+   用户原话：「我不希望安装了 proenga 智能体后，电脑的空间越来越小。」
+   所以这里不再只看代码，直接量磁盘：超阈值 = 红，并告诉怎么一键清。
+   ────────────────────────────────────────────────────────────────────── */
+const { tmpRoot } = require(path.join(SKILLS, '_shared', 'qa', '_tmp-root.js'));
+const LIMIT_TMP_MB = 500;        // 临时根上限：清道夫正常跑的话根本到不了
+const LIMIT_PROF_MB = 1500;      // RPA 浏览器档案上限（留最近 3 个约几百 MB）
+const LIMIT_PROF_N = 6;          // RPA 档案目录个数上限
+
+function duMB(p) {               // 算占用，带预算上限，别让闸自己拖慢机器
+  const budget = { n: 0 };
+  const walk = q => {
+    let st; try { st = fs.lstatSync(q); } catch (_) { return 0; }
+    if (!st.isDirectory()) { budget.n++; return st.size; }
+    let names = []; try { names = fs.readdirSync(q); } catch (_) { return 0; }
+    let t = 0; for (const x of names) { if (budget.n > 60000) break; t += walk(path.join(q, x)); }
+    return t;
+  };
+  return walk(p) / 1024 / 1024;
+}
+
+const over = [];
+let tmpDir = '', profDir = '';
+try { tmpDir = tmpRoot(); } catch (_) {}
+if (tmpDir) {
+  const mb = duMB(tmpDir);
+  console.log('   临时根 ' + tmpDir + '：' + mb.toFixed(0) + ' MB（上限 ' + LIMIT_TMP_MB + '）');
+  if (mb > LIMIT_TMP_MB) over.push('临时根堆了 ' + mb.toFixed(0) + ' MB，超过 ' + LIMIT_TMP_MB + ' MB');
+}
+profDir = path.join(path.resolve(SKILLS, '..', '..'), 'rpa-profiles');
+if (fs.existsSync(profDir)) {
+  const cnt = fs.readdirSync(profDir).filter(x => /^rpa-chrome-/.test(x)).length;
+  const mb = duMB(profDir);
+  console.log('   RPA 浏览器档案 ' + profDir + '：' + mb.toFixed(0) + ' MB / ' + cnt + ' 个（上限 ' + LIMIT_PROF_MB + ' MB、' + LIMIT_PROF_N + ' 个）');
+  if (mb > LIMIT_PROF_MB) over.push('RPA 浏览器档案堆了 ' + mb.toFixed(0) + ' MB，超过 ' + LIMIT_PROF_MB + ' MB');
+  if (cnt > LIMIT_PROF_N) over.push('RPA 浏览器档案有 ' + cnt + ' 个目录，超过 ' + LIMIT_PROF_N + ' 个（每个两三百 MB）');
+}
+if (over.length) {
+  over.forEach(o => console.log('  ✗ ' + o));
+  console.log('❌ 磁盘检查没过：临时文件在堆积，用户的硬盘会越用越小');
+  console.log('   一键清：node "' + path.join(SKILLS, '_shared', 'qa', '_tmp-reaper.js') + '" --all');
+  process.exit(1);
+}
+console.log('✅ 磁盘检查：临时文件没有堆积');

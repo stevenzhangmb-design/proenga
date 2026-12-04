@@ -117,35 +117,87 @@ const ANALYZE = (uriWith, uriWithout, pz0) => `new Promise(function(done){
     for(var yy=ya;yy<yb;yy++)for(var xx=x0;xx<x1;xx++){var q=(yy*W+xx)*4;
       if(Math.abs(a[q]-d[q])+Math.abs(a[q+1]-d[q+1])+Math.abs(a[q+2]-d[q+2])>45){if(xx<l)l=xx;if(xx>r)r=xx;if(yy<t)t=yy;if(yy>bt)bt=yy;}}
     if(r>l+8&&bt>t+8) pz={x:l,y:t,w:r-l+1,h:bt-t+1};
-    var y0=Math.max(0,Math.round(pz.y+pz.h*0.15)),y1=Math.min(H,Math.round(pz.y+pz.h*0.85));
     var pw=Math.max(10,Math.round(pz.w));
-    var lum=function(i){return (d[i]*299+d[i+1]*587+d[i+2]*114)/1000;};
-    var con=[];
-    for(var col=0;col<W;col++){var a=0,na=0,o=0,no=0;
-      for(var row=0;row<H;row++){var v=lum((row*W+col)*4);
-        if(row>=y0&&row<y1){a+=v;na++;} else if(row<y0-4||row>=y1+4){o+=v;no++;}}
-      con.push((na?a/na:0)-(no?o/no:a/(na||1)));}
-    var sorted=con.slice().sort(function(a,b){return a-b;});var med=sorted[Math.floor(sorted.length/2)];
-    var best=-1,bestDev=-1,from=Math.round(pz.x+pw*0.8);
-    for(var s=from;s+pw<=W;s++){var m=0;for(var k=s;k<s+pw;k++)m+=con[k];m/=pw;
-      var dev=Math.abs(m-med);if(dev>bestDev){bestDev=dev;best=s;}}
-    done(JSON.stringify({gap:best,pzX:pz.x,dev:Math.round(bestDev*10)/10,W:W,H:H}));
+    var from=Math.round(pz.x+pw*0.8);
+    /* ════ 主算法（2026-12-03 重写）：拿拼图块的真实形状当模板，比对 RGB 三通道 ════
+       为什么换掉原来的亮度列投影：它把每一列压成一个亮度均值，再找偏离中位数最多的窗口。
+       这在灰底、低饱和的图上够用，但 某 WMS 的验证图是**高饱和彩色几何块**拼出来的底，
+       相邻色块（饱和绿 / 饱和粉）亮度本来就相近，而缺口的"暗"反而没有色块之间的落差大，
+       于是算出来的缺口位置完全不对 —— 实测算出拖 109px，对着截图量真实约 243px，差一倍多。
+       更要命的是**它算错时不报错**，只安静地拖一个错距离，看起来像"拖过了"。
+
+       新做法抓住一个事实：缺口就是拼图块被挖掉留下的洞，**两者形状完全一样**。
+       上面的差分（有拼图块 / 无拼图块两张图）已经把拼图块的像素轮廓精确抠出来了，
+       直接拿它当掩码在背景图上滑窗：掩码落在缺口上时，掩码内的颜色（洞）与紧贴它的
+       环带颜色（洞周围的背景）差别最大。用 RGB 欧氏距离代替亮度，彩色底上才分得开；
+       再给"内部比四周暗"加一点权重，因为挖掉的洞通常是暗的。 */
+    var mask=[];
+    for(var my=pz.y;my<pz.y+pz.h;my++){
+      for(var mx=pz.x;mx<pz.x+pz.w;mx++){
+        var mq=((my|0)*W+(mx|0))*4;
+        if(Math.abs(a[mq]-d[mq])+Math.abs(a[mq+1]-d[mq+1])+Math.abs(a[mq+2]-d[mq+2])>45)
+          mask.push(((my-pz.y)|0)*1000+((mx-pz.x)|0));
+      }
+    }
+    var best=-1,bestDev=-1,pad=4;
+    if(mask.length>=20){
+      for(var s=from;s+pz.w<=W;s++){
+        var iR=0,iG=0,iB=0,iN=0;
+        for(var k=0;k<mask.length;k++){
+          var ddy=(mask[k]/1000)|0,ddx=mask[k]%1000;
+          var py2=(pz.y|0)+ddy,px2=s+ddx;
+          if(py2<0||py2>=H||px2<0||px2>=W) continue;
+          var q2=(py2*W+px2)*4; iR+=d[q2];iG+=d[q2+1];iB+=d[q2+2];iN++;
+        }
+        if(iN<20) continue;
+        iR/=iN;iG/=iN;iB/=iN;
+        var oR=0,oG=0,oB=0,oN=0;
+        for(var ry=(pz.y|0)-pad;ry<(pz.y|0)+pz.h+pad;ry++){
+          for(var rx=s-pad;rx<s+pz.w+pad;rx++){
+            if(ry<0||ry>=H||rx<0||rx>=W) continue;
+            if(ry>=(pz.y|0)&&ry<(pz.y|0)+pz.h&&rx>=s&&rx<s+pz.w) continue;
+            var q3=(ry*W+rx)*4; oR+=d[q3];oG+=d[q3+1];oB+=d[q3+2];oN++;
+          }
+        }
+        if(oN<20) continue;
+        oR/=oN;oG/=oN;oB/=oN;
+        var rgbDist=Math.sqrt((iR-oR)*(iR-oR)+(iG-oG)*(iG-oG)+(iB-oB)*(iB-oB));
+        var darker=((oR+oG+oB)-(iR+iG+iB))/3;
+        var score=rgbDist+(darker>0?darker*0.8:0);
+        if(score>bestDev){bestDev=score;best=s;}
+      }
+    }
+    done(JSON.stringify({gap:best,pzX:pz.x,dev:Math.round(bestDev*10)/10,W:W,H:H,maskPx:mask.length}));
   }).catch(function(){done(JSON.stringify({gap:-1,why:'截图载入失败'}));});
 })`;
 
 /* 人手轨迹：先快后慢 + 过冲回拉 + 纵向抖动 */
+/* ════ 人手轨迹（2026-12-03 放慢加密）════
+   原来：26~40 步 × 每步 8~20ms，整条轨迹算上回拉只有 300ms~1 秒。
+   拖 218px 只用 600ms，等于平均 360px/秒，而且每步跨 5~8px —— 真实鼠标的
+   移动事件密度远比这高，速度也慢得多（真人要看准缺口、对齐、微调，通常 1~2.5 秒）。
+   验证码后端普遍会看轨迹的采样密度、总时长、速度曲线，太快太稀就是机器。
+   某 WMS 实测：距离算对了（算 218px，目测 213px）仍然不过，排除距离因素后
+   轨迹是最大嫌疑，所以这里加密采样、放慢节奏、补上人手特有的停顿。 */
 function humanPath(dist) {
   const over = Math.max(3, Math.min(8, dist * 0.04));
-  const steps = Math.round(rnd(26, 40));
+  const steps = Math.round(rnd(50, 75));
   const pts = [];
+  /* 起手：人按下滑块后会先顿一下，再开始推 */
+  pts.push({ dx: 0, dy: rnd(-0.5, 0.5), wait: rnd(90, 190) });
+  const pause1 = Math.round(steps * rnd(0.3, 0.45));
+  const pause2 = Math.round(steps * rnd(0.6, 0.78));
   for (let i = 1; i <= steps; i++) {
     const t = i / steps;
     const ease = t < 0.72 ? (t / 0.72) ** 0.62 * 0.88 : 0.88 + ((t - 0.72) / 0.28) * 0.12;
-    pts.push({ dx: (dist + over) * ease, dy: rnd(-1.6, 1.6), wait: rnd(8, 20) });
+    /* 中途两次微停顿：人推到一半会瞄一眼缺口再调整 */
+    const extra = (i === pause1 || i === pause2) ? rnd(70, 160) : 0;
+    pts.push({ dx: (dist + over) * ease, dy: rnd(-1.6, 1.6), wait: rnd(12, 30) + extra });
   }
-  const back = Math.round(rnd(3, 5));
-  for (let i = 1; i <= back; i++) pts.push({ dx: dist + over * (1 - i / back), dy: rnd(-1, 1), wait: rnd(18, 36) });
-  pts.push({ dx: dist, dy: 0, wait: rnd(40, 90) });
+  const back = Math.round(rnd(4, 7));
+  for (let i = 1; i <= back; i++) pts.push({ dx: dist + over * (1 - i / back), dy: rnd(-1, 1), wait: rnd(25, 55) });
+  /* 松手前再停一下：人确认对齐了才放开 */
+  pts.push({ dx: dist, dy: 0, wait: rnd(110, 230) });
   return pts;
 }
 
@@ -193,10 +245,19 @@ async function attempt(c, dry, forceDist) {
   }
   await sleep(rnd(150, 300));
   await c.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: hx + dist, y: hy, button: 'left', buttons: 0, clickCount: 1 });
-  await sleep(2200);
-  /* 过没过：同一位置的验证背景图还在不在 */
-  const still = JSON.parse(await c.evalv(PROBE) || '{}');
-  const gone = !still.ok || Math.abs(still.bg.x - info.bg.x) > 3 || Math.abs(still.bg.y - info.bg.y) > 3;
+  /* ════ 松手后【轮询等结果】，不要固定等 2.2 秒（2026-12-03 实测根治）════
+     原来松手后硬等 2200ms 就判定过没过。在网速正常的站上够用，但 某 WMS 这种
+     单页要 75 秒才加载完的站，校验请求十几秒才回得来 —— 2.2 秒时验证框当然还在，
+     于是被判"没过"，紧接着去点刷新换一张图，**把正在飞的那次校验直接打断了**。
+     表现就是：每拖一次都"失败"并换新图，永远过不去，而距离和轨迹其实都是对的。
+     改成轮询：每 1.2 秒看一次验证框还在不在，最多等 30 秒，一消失立刻返回。
+     快的站照样秒过（第一次轮询就发现没了），慢的站也不会被自己掐断。 */
+  let gone = false;
+  for (let w = 0; w < 25; w++) {
+    await sleep(1200);
+    const st = JSON.parse(await c.evalv(PROBE) || '{}');
+    if (!st.ok || !st.bg || Math.abs(st.bg.x - info.bg.x) > 3 || Math.abs(st.bg.y - info.bg.y) > 3) { gone = true; break; }
+  }
   return { done: gone, refresh: info.refresh };
 }
 

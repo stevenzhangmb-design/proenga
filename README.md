@@ -255,15 +255,15 @@ AI 产研协同工具：原型、PRD、代码同出一源。
 - OpenClaw 不用打开文件夹。在 PowerShell 里输入 `openclaw dashboard`，按回车，浏览器会打开 OpenClaw 的对话页面。
 - 在输入框里输入“帮我把 D:\proenga 文件夹里 skills 下的全部技能复制到 ~/.agents/skills”，然后发送。
 - 话里的 D:\proenga 换成你解压的实际位置，~/.agents/skills 是 OpenClaw 的个人技能目录，照原样说就行。
-- 复制完新开一个会话，技能才会生效。
+- 复制完就能用，接着往下做第 5 步。
 
 **第 5 步：对 OpenClaw 说一句话**
-- 在新会话里输入“帮我完成 Proenga 的安装，Proenga 在 D:\proenga 文件夹”，然后发送。
+- 在同一个对话框里输入“帮我完成 Proenga 的安装，Proenga 在 D:\proenga 文件夹”，然后发送。
 - OpenClaw 会照 proenga 文件夹里的安装说明一步步做，比如检查 Node.js 和 pandoc，启动本地同步服务并检查。
 - 中间它可能会问你原型放在哪个文件夹，照实回答就行。
 
 **第 6 步：确认装好了**
-- 新开一个会话，输入“检查 Proenga 装好了没有，Proenga 在 D:\proenga 文件夹”，然后发送。
+- 接着输入“检查 Proenga 装好了没有，Proenga 在 D:\proenga 文件夹”，然后发送。
 
 #### WorkBuddy
 
@@ -324,7 +324,7 @@ Copy-Item .claude\settings.json.example .claude\settings.json
 
 **Cursor / Codex / GitHub Copilot：** 用它打开 proenga 文件夹即可，自动读取 AGENTS.md 和技能目录（Cursor、Codex 读 .agents/skills，Copilot 读 .github/skills）。Copilot 在 VS Code 的 Chat 里用 Agent 模式，VS Code 要 1.116 或更高版本，不用另装扩展。
 
-**OpenClaw：** 把技能复制到全局技能目录，然后新开一个会话。
+**OpenClaw：** 把技能复制到全局技能目录，复制完就能用。
 ```bash
 # Mac / Linux
 mkdir -p ~/.agents/skills && cp -r skills/* ~/.agents/skills/
@@ -406,8 +406,8 @@ Proenga 出新版本后，在你平时用的 AI 工具里说一句“帮我更�
 #### OpenClaw
 1. 在开始菜单搜索“PowerShell”，打开【Windows PowerShell】，输入 `openclaw dashboard`，按回车。
 2. 在对话页面输入“帮我更新 Proenga，Proenga 在 D:\proenga 文件夹”，然后发送。D:\proenga 换成你放 Proenga 的位置。
-3. 等 AI 说更新完成，新开一个会话。
-4. 输入“检查 Proenga 装好了没有，Proenga 在 D:\proenga 文件夹”，然后发送。
+3. 等 AI 说更新完成。
+4. 还在同一个对话框里，输入“检查 Proenga 装好了没有，Proenga 在 D:\proenga 文件夹”，然后发送。
 
 #### WorkBuddy
 1. 打开 WorkBuddy，新建任务，点输入框左下角的【选择工作空间】，选 proenga 文件夹。
