@@ -88,6 +88,9 @@ const gates = [
   ["53原型质量闸自测(来源/禁套模板/样板确认/菜单确认/对照报告/单据明细/演示链·判定逻辑 9 例·无参即自测)", "prototype-quality-gate.js"],
   /* 54～57 2026-12-03 加·用户批准的三条约束办法（样式写出处 / 改共用件全页截图对比 / 动手前写只改不动），每条都由机器卡 */
   ["54骨架样式出处(新增或改过的CSS规则必须在紧邻注释写 出处：规范§节 或 learned-specs/文件·存量走基线只许减不许增)", "css-provenance-gate.js"],
+  /* 58 2026-12-06 加·用户铁律「选了默认 UI 规范，就只能是默认规范」：无参 = 自测（随包样例不误报 + 每条规则都抓得到 + 复刻/自定义不查）；
+     当前项目交付件的全页实测见下方 ㊿ 那段按 project-data 的 _deliverable 追加的任务 */
+  ["58默认规范全页实测自测(随包样例无清单外红·人为改坏表头/筛选按钮/空值/手写表格必抓到·复刻和自定义UI不查)", "default-spec-allpages-gate.js"],
 ];
 
 /* ㊵-b 活体杀进程压力闸：会真反复杀 anno-server 5 次（中断服务·测自愈+数据不坏）。
@@ -581,6 +584,11 @@ try {
     addJob("㊿列表标配(勾选列/导出/列配置/刷新·默认UI禁快捷筛选·" + path.basename(src) + tag + ")", "list-standard-gate.js", [src, ...wo]);
     /* ⓵ 渲染保真闸（2026-11-04 加）：㊿ 查「project-data 里写没写」，这一道查「渲染出来对不对」。 */
     addJob("⓵渲染保真(逐页在浏览器里抽真实渲染·对某 OMS/WMS实测基线·治『配置写对了却没渲染出来』" + tag + ")", "render-fidelity-gate.js", [src, ...wo]);
+    /* 58b 2026-12-06：当前项目交付件全部页面 + 弹窗对照默认规范实测（选默认 UI 才查；复刻、自定义自动跳过） */
+    let deliv = "";
+    try { deliv = JSON.parse(fs.readFileSync(src, "utf8").replace(/^﻿/, ""))._deliverable || ""; } catch (_) {}
+    if (deliv && fs.existsSync(deliv)) addJob("58b默认规范全页实测(交付件每页每弹窗对照system-design-spec·" + path.basename(deliv) + tag + ")", "default-spec-allpages-gate.js", [deliv, src, ...wo]);
+    else console.log("  58b默认规范全页实测 … （project-data 没写 _deliverable 或交付件不存在，跳过）");
   }
   else console.log("  ㊿列表标配 / ⓵渲染保真 … （没找到当前项目的 project-data，跳过——只查显式传入的源）");
 } catch (e) { console.log("  ㊿列表标配 … ❌ " + e.message); preFail.push("㊿列表标配"); }

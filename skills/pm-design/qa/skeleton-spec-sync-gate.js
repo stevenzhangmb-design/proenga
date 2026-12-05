@@ -128,7 +128,8 @@ const checks = [
   ['规范有「菜单模式切换按钮任何情况都不可消失」铁律',
     () => /菜单模式切换按钮任何情况都不可消失/.test(spec)],
   ['骨架 .modnav 显隐只按 systems（不被 menuMode 门控·否则切换器随第二行消失）',
-    () => sk.includes('<div class="modnav" v-show="systems.length>1">') && !/<div class="modnav"[^\n]*menuMode/.test(sk)],
+    /* §v8.82 允许 v-show 后再带其它属性（如按系统挂样式的 :class），检查的意思不变：显隐只按 systems、不含 menuMode */
+    () => /<div class="modnav" v-show="systems\.length>1"(\s[^\n]*)?>/.test(sk) && !/<div class="modnav"[^\n]*menuMode/.test(sk)],
   ['骨架 .modnav 内含右侧工具组 .mn-right（菜单模式切换器所在·始终渲染）',
     () => ordered(sk, ['<div class="modnav"', 'class="mn-right"'])],
   ['骨架 modnav 模块导航单独 template v-if=menuMode top（只有模块随模式显隐）',

@@ -194,6 +194,23 @@ const showRed = out => out.split(/\r?\n/).filter(l => /❌|⚠|FAIL|- /.test(l))
   }
 }
 {
+  /* §2026-12-06 选了默认 UI 规范就只能是默认规范（SKILL.md 同名铁律）：交付件【全部页面 + 每页配置的弹窗】逐个实测，
+     对照 system-design-spec.md 判红（筛选按钮末行右对齐、日期“至”和宽、表头、分页、行操作图标、状态药丸、空值“--”、
+     弹窗宽/圆角/控件高、整页表单 label 在上和列宽）。复刻模式、自定义 UI 自动跳过。--pages 时只验这几页。 */
+  let r;
+  try { r = { c: 0, out: execFileSync(process.execPath, [path.join(__dirname, 'default-spec-allpages-gate.js'), DELIV, ...(PDATA ? [PDATA] : []), ...(ONLY && ONLY.length ? ['--pages', ONLY.join(',')] : [])], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 }) }; }
+  catch (e) { r = { c: e.status == null ? 2 : e.status, out: String(e.stdout || '') + String(e.stderr || '') }; }
+  if (r.c === 0) console.log('    ✓ 默认 UI 规范全页实测通过' + (/⊘/.test(r.out) ? '（' + (r.out.split(/\r?\n/).find(l => /⊘/.test(l)) || '').trim().replace(/^⊘\s*/, '') + '）' : ''));
+  else {
+    red++;
+    console.log('    ✗ 选了默认 UI 规范，有页面或弹窗偏离 system-design-spec.md（default-spec-allpages-gate.js）：');
+    const ls = r.out.split(/\r?\n/);
+    ls.filter(l => /验了|按规则汇总|异常/.test(l)).forEach(l => console.log('      ' + l.trim()));
+    ls.filter(l => /^\s*✗ /.test(l)).slice(0, 15).forEach(l => console.log('      ' + l.trim()));
+    console.log('      完整清单：node skills/pm-design/qa/default-spec-allpages-gate.js "' + DELIV + '"');
+  }
+}
+{
   // 配对 PRD：project-data 的 _prd → 同目录 → 按项目名在上级目录模糊匹配（skills/prd/qa/_find-paired-prd.js）
   const fp = require(path.join(__dirname, '..', '..', 'prd', 'qa', '_find-paired-prd.js')).findPairedPrd({ proto: DELIV, projectData: PDATA });
   const prdFile = fp && fp.file;

@@ -1,6 +1,6 @@
 {
  "_说明": "本文件由发布脚本自动生成，不要手工改。update-proenga.ps1 / update-proenga.sh 用它核对新版是否完整、判断哪些旧文件可以删除。",
- "version": "2026.12.05.6",
+ "version": "2026.12.06.1",
  "files": {
   ".agents/skills/dev-codegen/SKILL.md": "4ecaea1fd3899373f76ecd2cf6f84b03b13386ba",
   ".agents/skills/dev-prompts/SKILL.md": "624f7c3c3da8cc69e5a19863bb1d51c66ad93279",
@@ -53,12 +53,12 @@
   ".gitignore": "4c79d5bcfe93dbe43aa70c1ed11649d9d713fee9",
   ".mcp.json.example": "166f13e31ffc38be1a73b7ac9cb898f2ec19605d",
   "AGENTS.md": "9c2a615f73563232fcca450d1c05b9fc118b53fb",
-  "CHANGELOG.md": "3495825f3e06d7f3e72c6c01076cb72826711cf9",
+  "CHANGELOG.md": "41aa68b63f72bd9ec9885e8e2b80702171b765e6",
   "CLAUDE.md": "f9c5ecb6a4ca50b4d6b80b5754d52405c4f4e07b",
   "INSTALL.md": "ff7da8ec32ac5e79af4478ba485cd0f0e94f88d4",
   "LICENSE": "af7501a71a5774098519eee4324ab75cc73d9a4a",
   "README.md": "677446ee2ab8fcb97416b9c4e17342df59f25f89",
-  "VERSION": "7ed8e877704dc09515741092bf9fb4830e19a335",
+  "VERSION": "d3cf18711c3e6ca9870cc5e23afe1acf29c71a36",
   "anno-server/anno-config.example.json": "53f8a23cf9689de61d17667d2dac99bc0cc64b9f",
   "anno-server/assemble-once.js": "9df4eb3cde539a64cdb92deb723283ad82ffa5c4",
   "anno-server/build-shared-generator.js": "14d491f41d75ed20df4f0e88a34eefa83915b639",
@@ -119,14 +119,14 @@
   "skills/dev-prompts/SKILL.md": "cb15dc45f877284387674468f3d437f29fa247b2",
   "skills/dev-prompts/team-config.md": "c0c09cfb43935bfb271b8633f8d8291b1a87a965",
   "skills/dev-prompts/template.md": "e52d9447aee658dee14570d3b1534a3bbac3e4c6",
-  "skills/pm-design/SKILL.md": "428d6d384075a420feed377cba8a29fefc72a04b",
+  "skills/pm-design/SKILL.md": "8b589fc86a3e23ef16cf8b7b2e96d49da1bd7e20",
   "skills/pm-design/annotation-templates.md": "1a7fc43b391305eee862fef78f82139d851cf0d0",
   "skills/pm-design/business-analysis-template.md": "1ac3e47fb84cfb7afaaac55ddeaa9f6e52dea287",
   "skills/pm-design/check-annotation-coverage.ps1": "106e061c86945652d089c4224fab33734d8e8d02",
   "skills/pm-design/components/annotation-layer.html": "ab0ff7b134260ce2a0c094ed2862a42e4c49e758",
   "skills/pm-design/components/host-shell.html": "acd5ff6f9442c671ac28300abacfb1d2da1f6f18",
   "skills/pm-design/components/page-renderer.html": "26f6b8ecde893828746e3aa4580eb4d8e5705329",
-  "skills/pm-design/components/prototype-skeleton.html": "e9c893df354ce43c98c33024f57ea79512911e00",
+  "skills/pm-design/components/prototype-skeleton.html": "4024ec2c077e2889c8517532cb7d5e3c6d140eae",
   "skills/pm-design/examples/capture-mode-retail-product-management.md": "dcd7502db7fbcf9b0e526c91ef57ec5a8ce408e3",
   "skills/pm-design/examples/project-data.sample.json": "f4e74b564b66664abb132f0cce30f4c748dbd434",
   "skills/pm-design/i18n-compact.js": "7c19f2194a4253fabae88cd25751493fcedf0ca2",
@@ -182,9 +182,10 @@
   "skills/pm-design/qa/contract-anno-prototype-test.js": "b2dd45d569fecd0e1b06edf0d460ac73e036c1b6",
   "skills/pm-design/qa/css-provenance-baseline.json": "3396f331174fffe7635a655194751a1fdde2c576",
   "skills/pm-design/qa/css-provenance-gate.js": "d9e54e89aaf578760f47b266a26624ebc4092644",
+  "skills/pm-design/qa/default-spec-allpages-gate.js": "b47deda867fae9537847d2ecdd4d551a4a8d8ed1",
   "skills/pm-design/qa/delete-sync-isolated-gate.js": "ebe62d4baa302ac07a2b7bf824d37843592c084c",
-  "skills/pm-design/qa/deliver-gate.js": "508efda445c8afb055da56c7b20d54b88358da99",
-  "skills/pm-design/qa/deliverable-verify-gate.js": "60ba6eebc7d7ef04e7a9fc66b736704a8ce4f338",
+  "skills/pm-design/qa/deliver-gate.js": "107717f945d80ecba23f533e4579de9662f462ee",
+  "skills/pm-design/qa/deliverable-verify-gate.js": "a242b7e42dc0880b6fcacba7720ed46886d04e57",
   "skills/pm-design/qa/design-baseline.json": "35056b8f6cab55666e7ab674a9136fb277e25e37",
   "skills/pm-design/qa/design-token-gate.js": "f8c30871774aa38033a221aa0cbd137618500740",
   "skills/pm-design/qa/dialog-eyeball-gate.js": "5e65080cf5943e8c701daa8f494aaa1edea3ec74",
@@ -237,7 +238,7 @@
   "skills/pm-design/qa/shared-change-diff.js": "f4ef26246f91433a450b4e9726dbc80da93a64ec",
   "skills/pm-design/qa/shared-component-purity-gate.js": "e9d6930f318fbf70eb7cf3ff93d70a94c5d9a75e",
   "skills/pm-design/qa/shared-generator-sync-test.js": "ee8470153b2ec765b19b9cc3cc9c06ec3fa68a9c",
-  "skills/pm-design/qa/skeleton-spec-sync-gate.js": "b0e5b7e3281749655dfb5598c143bcc3145c4990",
+  "skills/pm-design/qa/skeleton-spec-sync-gate.js": "15fef382a1b30355a4df4e792fbd359fe7842ac2",
   "skills/pm-design/qa/sync-http-test.js": "85a72c063cdf3032c1e8feefe3a1ecc711cd0e1c",
   "skills/pm-design/qa/sync-integration-test.js": "74484f1665670973f0a4229d30a52e724a0830ca",
   "skills/pm-design/qa/sync-isolated-gate.js": "a619fee18ca76b4fc7d21d199baf48e5b36ac28f",
@@ -254,7 +255,7 @@
   "skills/pm-design/scaffold.js": "f15f3542d3f3ab9407cbcef10267193b4916605e",
   "skills/pm-design/shot.ps1": "93089d8d2a455ead8401fd2b7e7b2ba04d52d140",
   "skills/pm-design/system-design-spec-mobile.md": "5bf49b2bdff639f5ee8c3b30290dc6a333976c18",
-  "skills/pm-design/system-design-spec.md": "fe631d943925705f1f2f969de610250abbb4bbba",
+  "skills/pm-design/system-design-spec.md": "afc65716e7ed0676488b1e44485eea75ea34c425",
   "skills/pm-design/v1-master-spec.md": "245683b969f718a728c6768c9dbb1f7226d3ddae",
   "skills/pm-design/vendor/ep.css": "1bdde2347dce9014e96b83fcb055d9a8991a8986",
   "skills/pm-design/vendor/ep.css.url": "42733d8865f42f5c148f85c26d547e100a5ece18",
@@ -405,6 +406,7 @@
    "261d204603124a4a535e40173304fabdd0b04544",
    "2660f6a1d85c1c9a2874a9a303f35902c484d5b9",
    "28ab69dd8f28dc24ad1f06cd63f5afcc9436e3a9",
+   "3495825f3e06d7f3e72c6c01076cb72826711cf9",
    "3519fb186855fac5a38154b9d9c9d36ded87e5da",
    "3e69cfac34ab530e61f4e6e551b0b10148968e2e",
    "4279f4c22cd993629c5ab556f39b58ad5a966707",
@@ -572,6 +574,7 @@
    "24de9ef4cc48641fe724498f439ecef0c2f29f5a",
    "2af538ac3097eb9d5234c6c1f54fb68356c5a408",
    "3cd7d1ff1b14e849ec6be0a18a741af666c2dea2",
+   "428d6d384075a420feed377cba8a29fefc72a04b",
    "536eb13b693c02d46cf7d46aafeaec4cbebf7564",
    "6df32bdce0b1422322512a246d3fb19066353718",
    "71025176afe3ca9fe5b7162d7a410465d999275c",
@@ -637,6 +640,7 @@
    "dbc9edb4b5383c215e53d6cc5babe56d0369e41c",
    "e07a526987d420e4e0afed1318bffd7efc836569",
    "e6924ea945339a995e212b1c6ee1cfdac39223a2",
+   "e9c893df354ce43c98c33024f57ea79512911e00",
    "f4afb0a4f1581421ad12767e9fd89798598aa6ef",
    "f4ed502cd6f9e275f994708e197aa29bdc4f5a6b",
    "fd2d99e16ded73f74320647601a140258f54c507",
@@ -697,6 +701,7 @@
   ],
   "skills/pm-design/qa/.standard-baseline.json": [
    "08a12bc5bbb4506f66e27761c693a559252bd867",
+   "08b05f214abb01313a48998fb52cd24ce768c9f3",
    "44bd2e4a45fee8d430975ae09a7193a4b1d2e874",
    "475e7397d30d8a85570294efec9191ad0293a339",
    "6dc2ad04c34f1e54bb8fe8725bfbc88bf245acbf",
@@ -780,6 +785,7 @@
    "2bd0ed3fb8efb3093f6af569aef0858dfd815acc",
    "3ae79e20ef78fa1ef7437adeaa1f9b9ee864e236",
    "489ba3f13bce3606f43164739186000a2ccc7844",
+   "508efda445c8afb055da56c7b20d54b88358da99",
    "8569748499c8b839dbfa78de9f07aaec1e4998ca",
    "b39eb0fb99f08fbb17f1985bd62cc880c03f191a",
    "be9b442d3e1d51d500cfb0e7101dc999d632cb7f",
@@ -791,6 +797,7 @@
    "123c7584fc6ed89ac56c7595c3a569129d1b7dd9",
    "1a69596f12a9247ecfe5ccbe09f307942de18838",
    "2a13f1a3c79bfe93011161d6faad780df9aa2cbc",
+   "60ba6eebc7d7ef04e7a9fc66b736704a8ce4f338",
    "a2abf651e32f6678ebf119298b4d4d2c6e223437"
   ],
   "skills/pm-design/qa/design-token-gate.js": [
@@ -915,7 +922,8 @@
    "c8b2539d4800a790aa06f18ae686c9abbf018079"
   ],
   "skills/pm-design/qa/skeleton-spec-sync-gate.js": [
-   "78953c4456e2c43b12c1b939bdd56d2ec38d4b8b"
+   "78953c4456e2c43b12c1b939bdd56d2ec38d4b8b",
+   "b0e5b7e3281749655dfb5598c143bcc3145c4990"
   ],
   "skills/pm-design/qa/sync-integration-test.js": [
    "f4058704b7749ccedae0718dbf8670be4479ef7f"
@@ -958,7 +966,8 @@
    "cc2c3f9536a4f565d950c9bead0becc415c3d55d",
    "cd5c4b848656c6e15b3c57f422fea9b9907e0422",
    "e6b1859b68767cfbecf947f50255f9054dba296b",
-   "f13dab60d918014e14ec5eb16b7341171434ebe0"
+   "f13dab60d918014e14ec5eb16b7341171434ebe0",
+   "fe631d943925705f1f2f969de610250abbb4bbba"
   ],
   "skills/pm-design/v1-master-spec.md": [
    "0de3067797a5d2b613e53fa17fe69fa98b343f28",

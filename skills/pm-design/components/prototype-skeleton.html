@@ -1,5 +1,6 @@
 <!-- ╔══════════════════════════════════════════════════════════════════════╗
      原型骨架（装配器结构唯一源）· prototype-skeleton · v8.11 （2026-11-10）
+     v8.82（2026-12-06）：两行导航的原型里，写了 topbar.style:'oms' 的系统，右侧工具所在的第二行也按参考系统顶栏显示（高 50、深蓝底，菜单下拉和侧栏顶部跟着让开）；右侧顺序固定为 下载 → 铃铛 → 语言 → 用户名加头像（本工具的菜单模式切换排在它们前面）。没写的系统和原型不变。出处：learned-specs/oms-demo-topbar-20261205.json。
      v8.81（2026-12-05）：没有 views 的多系统原型也能按系统用 v8.80 的顶栏写法——systems[i].topbar（style/download/bellGoto/notif/user）、systems[i].userMenu、systems[i].topbarHide 只在切到该系统时生效，作用在右侧工具所在的那一行（两行导航时是第二行右侧，行高、底色、布局都不动）；切到没写的系统一切照旧。有 views 时不读系统这一份。样式挂到 .mn-right.tb-oms；两行导航时顶栏本身不再挂 .tb-oms。出处：learned-specs/oms-demo-topbar-20261205.json。
      v8.80（2026-12-05）：顶栏右侧三个可选写法（写在 views[].topbar 或全局 topbar 里），不写就完全不变：① style:'oms' → 照参考系统的紧凑顶栏（高 50、深蓝底、右侧区 32 高距右 24、图标 20、红角标、语言/用户名 14px 白字、头像 24 圆、下拉菜单白底 32 行高悬停蓝字）；② download:{goto:{page,sys}, recent:[{name,type,time,status}], title, footer, tip} → 铃铛左边出下载图标，悬停弹“近期下载记录”浮层，点图标或浮层底部跳任务中心；③ bellGoto:{page,sys} → 点铃铛直接跳页（不弹面板、不提示）。用户下拉仍用 views[].userMenu。出处：learned-specs/oms-demo-topbar-20261205.json。
      v8.79（2026-12-04）：五个可选写法，都只对写了的弹窗 / 页面生效，其它原型不变：① 弹窗字段联动 setFields.set 的值写 '{v}' = 取本字段当前填的值；② dialogs.x.batchTransition:true → 批量打开的弹窗按所选值（transitionBy）把勾选的每一行流转（selExclude 命中的跳过，doTransition 认 b.onlyRows）；③ 单选项行内控件 o.inline.required（+reqMsg）选中该项未填时红字拦住（okButtons 需 validate:true）；④ download.filenameBy:{field,cases} 按字段所选项换文件名，文件名模板新增 {fv:字段|digitsEach}（区间每段只留数字、用 - 连）；⑤ 页面 listTotalsCalc:{tpl} 统计条按当前查询结果现算 {sum:列下标或隐藏格 key}。
@@ -703,7 +704,12 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
   .topbar.tb-oms .right > .tb-dl-wrap,.modnav .mn-right.tb-oms > .tb-dl-wrap{order:1;margin-right:10px;}
   .topbar.tb-oms .right > .tb-bell-wrap,.modnav .mn-right.tb-oms > .tb-bell-wrap{order:2;margin-right:14px;}
   .topbar.tb-oms .right > .tb-lang-dd,.modnav .mn-right.tb-oms > .tb-lang-dd{order:3;margin-right:14px;}
-  .topbar.tb-oms .right > .menusw,.modnav .mn-right.tb-oms > .menusw{order:3;margin-right:14px;}
+  .topbar.tb-oms .right > .menusw{order:3;margin-right:14px;}
+  .modnav .mn-right.tb-oms > .menusw{order:0;margin-right:14px;}   /* §v8.82 第二行：本工具的菜单模式切换放到下载图标前，让 下载→铃铛→语言→用户 连成一组（参考系统顺序） */
+  .modnav.mn-oms{height:50px;background:#122041;}   /* §v8.82 两行导航时右侧工具所在的第二行也按参考系统顶栏：高 50、底 #122041；只对写了 style:'oms' 的系统 */
+  .modnav.mn-oms .mn-btn{height:50px;}
+  .modnav.mn-oms .mn-drop{top:50px;}
+  .sidebar.sb-multi.sb-oms{top:100px;height:calc(100vh - 100px);}   /* §v8.82 侧栏模式时侧栏顶部跟着第二行高度走 */
   .topbar.tb-oms .right > .tb-user-dd,.modnav .mn-right.tb-oms > .tb-user-dd{order:4;}
   .topbar.tb-oms .right .langsw,.modnav .mn-right.tb-oms .langsw{height:auto;padding:0;gap:4px;border-radius:0;font-size:14px;line-height:14px;color:#fff;background:transparent;}
   .topbar.tb-oms .right .langsw .ic,.modnav .mn-right.tb-oms .langsw .ic{display:none;}
@@ -2677,7 +2683,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
     </div>
   </div>
   <!-- §第二行模块导航（多系统时·系统切换在上方顶栏，模块横排在此行 + 当前系统提示）·仅顶部菜单模式 -->
-  <div class="modnav" v-show="systems.length>1">
+  <div class="modnav" v-show="systems.length>1" :class="{'mn-oms':tbOms}"><!-- §v8.82 style:'oms' 的系统：第二行高 50、底 #122041 -->
     <template v-if="menuMode==='top'"><div v-for="(it,i) in nav" :key="i" class="mn">
       <div class="mn-btn" :class="{on:pageIn(it,currentPage)}" @click="goTopItem(it)">{{ L(it.group||it.label) }}<span v-if="it.group" class="mn-caret">▾</span></div>
       <div v-if="it.group && it.items && it.items.length" class="mn-drop">
@@ -2751,7 +2757,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
   </div>
   <!-- §双菜单模式：menuMode='top' → 菜单在顶栏(无侧栏·内容全宽)；menuMode='side' → 左侧栏(经典B端) -->
   <div style="display:flex">
-    <aside v-if="menuMode==='side'" class="sidebar" :class="{'sb-multi':systems.length>1}">
+    <aside v-if="menuMode==='side'" class="sidebar" :class="{'sb-multi':systems.length>1,'sb-oms':systems.length>1 && tbOms}">
       <!-- §v3.39 :default-openeds —— 真系统进来时当前页所在的那一支是展开的（葡语地区电子单据 › 已开单 都摊开） -->
       <!-- §v3.41 选中项要带上状态（菜单项是 '页@状态'）；展开靠挂载后主动 open()，default-openeds 只读一次 -->
       <el-menu ref="menuRef" class="sidemenu" :default-active="activeMenuId" :default-openeds="openMenus" @select="go">
