@@ -1,5 +1,6 @@
 <!-- ╔══════════════════════════════════════════════════════════════════════╗
      原型骨架（装配器结构唯一源）· prototype-skeleton · v8.11 （2026-11-10）
+     v8.81（2026-12-05）：没有 views 的多系统原型也能按系统用 v8.80 的顶栏写法——systems[i].topbar（style/download/bellGoto/notif/user）、systems[i].userMenu、systems[i].topbarHide 只在切到该系统时生效，作用在右侧工具所在的那一行（两行导航时是第二行右侧，行高、底色、布局都不动）；切到没写的系统一切照旧。有 views 时不读系统这一份。样式挂到 .mn-right.tb-oms；两行导航时顶栏本身不再挂 .tb-oms。出处：learned-specs/oms-demo-topbar-20261205.json。
      v8.80（2026-12-05）：顶栏右侧三个可选写法（写在 views[].topbar 或全局 topbar 里），不写就完全不变：① style:'oms' → 照参考系统的紧凑顶栏（高 50、深蓝底、右侧区 32 高距右 24、图标 20、红角标、语言/用户名 14px 白字、头像 24 圆、下拉菜单白底 32 行高悬停蓝字）；② download:{goto:{page,sys}, recent:[{name,type,time,status}], title, footer, tip} → 铃铛左边出下载图标，悬停弹“近期下载记录”浮层，点图标或浮层底部跳任务中心；③ bellGoto:{page,sys} → 点铃铛直接跳页（不弹面板、不提示）。用户下拉仍用 views[].userMenu。出处：learned-specs/oms-demo-topbar-20261205.json。
      v8.79（2026-12-04）：五个可选写法，都只对写了的弹窗 / 页面生效，其它原型不变：① 弹窗字段联动 setFields.set 的值写 '{v}' = 取本字段当前填的值；② dialogs.x.batchTransition:true → 批量打开的弹窗按所选值（transitionBy）把勾选的每一行流转（selExclude 命中的跳过，doTransition 认 b.onlyRows）；③ 单选项行内控件 o.inline.required（+reqMsg）选中该项未填时红字拦住（okButtons 需 validate:true）；④ download.filenameBy:{field,cases} 按字段所选项换文件名，文件名模板新增 {fv:字段|digitsEach}（区间每段只留数字、用 - 连）；⑤ 页面 listTotalsCalc:{tpl} 统计条按当前查询结果现算 {sum:列下标或隐藏格 key}。
      v8.78（2026-12-04）：整页表单「加一行」真加——表格按钮 sec.table.btn={label,addRow:true,newRow?,done?}、输入框右侧按钮 fd.append={label,addRowSec:板块下标,newRow?,emptyMsg?,done?} → 往表末尾加一行（无 newRow 复制最后一行并清空输入框；输入框没写内容时提示）。新增 pfAddRow。不写不生效。
@@ -694,25 +695,27 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
      下载记录浮层 .tb-dl-* 只在配了 topbar.download 时才渲染。不写这些配置的原型一条都匹配不上，画面不变。 */
   /* 出处组：learned-specs/oms-demo-topbar-20261205.json （真值文件：顶栏-结构样式.json、顶栏-默认.png） */
   .topbar.tb-oms{height:50px;background:#122041;padding-right:24px;}
-  .topbar.tb-oms .right{height:32px;gap:0;}
+  .modnav .mn-right.tb-oms{margin-right:12px;}   /* §v8.81 两行导航时：第二行右侧工具距右 24（行本身 padding 12 + 这里 12），行的高度和底色不动 */
+  .topbar.tb-oms .right,.modnav .mn-right.tb-oms{height:32px;gap:0;}
   .topbar.tb-oms .right > .anno-sw{margin-right:16px;}
-  .topbar.tb-oms .right > .tb-extra{margin-right:14px;}
-  .topbar.tb-oms .right > .tb-dl-wrap{order:1;margin-right:10px;}
-  .topbar.tb-oms .right > .tb-bell-wrap{order:2;margin-right:14px;}
-  .topbar.tb-oms .right > .tb-lang-dd{order:3;margin-right:14px;}
-  .topbar.tb-oms .right > .menusw{order:3;margin-right:14px;}
-  .topbar.tb-oms .right > .tb-user-dd{order:4;}
-  .topbar.tb-oms .right .langsw{height:auto;padding:0;gap:4px;border-radius:0;font-size:14px;line-height:14px;color:#fff;background:transparent;}
-  .topbar.tb-oms .right .langsw .ic{display:none;}
-  .topbar.tb-oms .right .langsw .ic-caret{width:14px;height:14px;opacity:1;}
-  .topbar.tb-oms .tb-bell{width:20px;height:20px;border-radius:0;color:#fff;background:transparent;}
-  .topbar.tb-oms .right .tb-bell .ic{width:20px;height:20px;}
-  .topbar.tb-oms .tb-bell .bell-dot{top:0;right:10px;transform:translateY(-50%) translateX(100%);min-width:0;height:18px;padding:0 6px;
+  .modnav .mn-right.tb-oms > .mn-cur{margin-right:16px;}
+  .topbar.tb-oms .right > .tb-extra,.modnav .mn-right.tb-oms > .tb-extra{margin-right:14px;}
+  .topbar.tb-oms .right > .tb-dl-wrap,.modnav .mn-right.tb-oms > .tb-dl-wrap{order:1;margin-right:10px;}
+  .topbar.tb-oms .right > .tb-bell-wrap,.modnav .mn-right.tb-oms > .tb-bell-wrap{order:2;margin-right:14px;}
+  .topbar.tb-oms .right > .tb-lang-dd,.modnav .mn-right.tb-oms > .tb-lang-dd{order:3;margin-right:14px;}
+  .topbar.tb-oms .right > .menusw,.modnav .mn-right.tb-oms > .menusw{order:3;margin-right:14px;}
+  .topbar.tb-oms .right > .tb-user-dd,.modnav .mn-right.tb-oms > .tb-user-dd{order:4;}
+  .topbar.tb-oms .right .langsw,.modnav .mn-right.tb-oms .langsw{height:auto;padding:0;gap:4px;border-radius:0;font-size:14px;line-height:14px;color:#fff;background:transparent;}
+  .topbar.tb-oms .right .langsw .ic,.modnav .mn-right.tb-oms .langsw .ic{display:none;}
+  .topbar.tb-oms .right .langsw .ic-caret,.modnav .mn-right.tb-oms .langsw .ic-caret{width:14px;height:14px;opacity:1;}
+  .topbar.tb-oms .tb-bell,.modnav .mn-right.tb-oms .tb-bell{width:20px;height:20px;border-radius:0;color:#fff;background:transparent;}
+  .topbar.tb-oms .right .tb-bell .ic,.modnav .mn-right.tb-oms .tb-bell .ic{width:20px;height:20px;}
+  .topbar.tb-oms .tb-bell .bell-dot,.modnav .mn-right.tb-oms .tb-bell .bell-dot{top:0;right:10px;transform:translateY(-50%) translateX(100%);min-width:0;height:18px;padding:0 6px;
                      border:1px solid #fff;border-radius:10px;background:#F56C6C;color:#fff;font-size:12px;font-weight:400;line-height:18px;box-shadow:none;}
-  .topbar.tb-oms .tb-user{width:auto;height:auto;padding:0;border-radius:0;color:#fff;background:transparent;}
-  .topbar.tb-oms .tb-user .u-name{display:inline;font-size:14px;line-height:14px;color:#fff;margin-right:14px;}
-  .topbar.tb-oms .tb-user .u-avatar{width:24px;height:24px;background:#3363FF;color:#cfe0ff;overflow:hidden;}
-  .topbar.tb-oms .tb-user .u-avatar svg{width:16px;height:16px;}
+  .topbar.tb-oms .tb-user,.modnav .mn-right.tb-oms .tb-user{width:auto;height:auto;padding:0;border-radius:0;color:#fff;background:transparent;}
+  .topbar.tb-oms .tb-user .u-name,.modnav .mn-right.tb-oms .tb-user .u-name{display:inline;font-size:14px;line-height:14px;color:#fff;margin-right:14px;}
+  .topbar.tb-oms .tb-user .u-avatar,.modnav .mn-right.tb-oms .tb-user .u-avatar{width:24px;height:24px;background:#3363FF;color:#cfe0ff;overflow:hidden;}
+  .topbar.tb-oms .tb-user .u-avatar svg,.modnav .mn-right.tb-oms .tb-user .u-avatar svg{width:16px;height:16px;}
   /* 出处组完 */
   /* 出处组：learned-specs/oms-demo-topbar-20261205.json （真值文件：顶栏-语言下拉-结构样式.json、顶栏-用户下拉-结构样式.json、顶栏-用户下拉-菜单项悬停态.json） */
   .tb-oms-dd.el-popper{border:1px solid #E4E7ED;border-radius:4px;box-shadow:0 0 12px rgba(0,0,0,.12);}
@@ -2517,7 +2520,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
 <body>
 <div id="app">
  <el-config-provider :locale="epLocale">
-  <div class="topbar" :class="{'tb-oms':tbOms}"><!-- §v8.80 topbar.style:'oms' 才挂 .tb-oms -->
+  <div class="topbar" :class="{'tb-oms':tbOms && systems.length<=1}"><!-- §v8.80 topbar.style:'oms' 才挂 .tb-oms；§v8.81 两行导航时右侧工具在第二行，样式挂到 .mn-right，顶栏本身不动 -->
     <!-- §v4.0 视图可以有自己的品牌名和角色徽章：两个独立登录端本来就不是同一个产品名（views[].brand / views[].badge） -->
     <div class="brand"><span class="brand-logo">{{ brandLogo }}</span><span>{{ brandName }}</span><span v-if="brandBadge" class="brand-badge">{{ brandBadge }}</span></div>
     <!-- §v4.1 端切换器摆在顶栏最前面（紧挨 logo）：两个独立登录端并排，点一下整套菜单+皮肤全换。
@@ -2686,9 +2689,9 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
       </div>
     </div></template>
     <!-- §多系统时，语言/菜单模式/消息/头像 这组工具从顶栏移到此行右侧，与模块导航对齐 -->
-    <div class="mn-right">
+    <div class="mn-right" :class="{'tb-oms':tbOms}"><!-- §v8.81 没有 views 时可按系统写 systems[i].topbar / userMenu / topbarHide，只对写了的系统生效 -->
       <span class="mn-cur">{{ flowTip }}</span>
-      <el-dropdown v-if="locales.length>1" trigger="click" @command="setLang">
+      <el-dropdown v-if="locales.length>1 && !tbHideSys('lang')" trigger="click" @command="setLang" :class="{'tb-lang-dd':tbOms}" v-bind="tbOms?{popperClass:'tb-oms-dd'}:{}">
         <span class="langsw">
           <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3.5 9h17M3.5 15h17M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>
           <span>{{ localeName(lang) }}</span>
@@ -2696,11 +2699,32 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
         </span>
         <template #dropdown><el-dropdown-menu><el-dropdown-item v-for="lc in locales" :key="lc" :command="lc" :disabled="lc===lang">{{ localeName(lc) }}</el-dropdown-item></el-dropdown-menu></template>
       </el-dropdown>
-      <div class="menusw">
+      <div class="menusw" v-if="!tbHideSys('menuMode')">
         <el-tooltip :content="T('menuTop')" placement="bottom"><button class="ms" :class="{on:menuMode==='top'}" @click="setMenuMode('top')"><svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M2.5 8h15"/></svg></button></el-tooltip>
         <el-tooltip :content="T('menuSide')" placement="bottom"><button class="ms" :class="{on:menuMode==='side'}" @click="setMenuMode('side')"><svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M8 3.5v13"/></svg></button></el-tooltip>
       </div>
-      <span class="tb-bell-wrap"><el-tooltip :content="T('msgs')" placement="bottom" :disabled="bellOpen"><span class="tb-bell" @click.stop="bellClick()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 6-2 7-2 7h16s-2-1-2-7"/><path d="M10.5 19a2 2 0 0 0 3 0"/></svg><span v-if="notifCount" class="bell-dot">{{ notifCount>99?'99+':notifCount }}</span></span></el-tooltip>
+      <!-- §v8.81 下载记录（同顶栏那份） -->
+      <span v-if="tbDl" class="tb-dl-wrap" :class="{open:dlOpen}" @mouseenter="dlEnter()" @mouseleave="dlLeave()">
+        <span class="tb-dl" :title="L(tbDl.tip)||T('taskCenter')" @click.stop="dlGo()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 19.5h14"/></svg>
+        </span>
+        <div v-if="dlOpen" class="tb-dl-pop" @click.stop>
+          <div class="dl-head"><span class="dl-title">{{ L(tbDl.title)||T('dlRecent') }}</span><span class="dl-close" @click="dlOpen=false">×</span></div>
+          <div class="dl-list">
+            <div v-for="(r,ri) in dlItems" :key="'dl'+ri" class="dl-item">
+              <svg class="dl-file" viewBox="0 0 32 32"><rect width="32" height="32" rx="4" fill="#10B981"/><path d="M11 9.5 21 22.5M21 9.5 11 22.5" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>
+              <div class="dl-main">
+                <div class="dl-name" :title="L(r.name)">{{ L(r.name) }}</div>
+                <div class="dl-meta"><span class="dl-kind">{{ L(r.type)||T('export') }}</span><span>{{ r.time }}</span></div>
+              </div>
+              <span v-if="!dlFailed(r)" class="dl-btn" :title="T('download')" @click="dlFile(r)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 19.5h14"/></svg></span>
+            </div>
+            <div v-if="!dlItems.length" class="dl-empty">{{ T('noData') }}</div>
+          </div>
+          <div class="dl-foot" @click="dlGo()"><span>{{ L(tbDl.footer)||T('taskCenter') }}</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 4 10.5 8l-4 4"/></svg></div>
+        </div>
+      </span>
+      <span v-if="!tbHideSys('bell')" class="tb-bell-wrap"><el-tooltip :content="T('msgs')" placement="bottom" :disabled="bellOpen"><span class="tb-bell" @click.stop="bellClick()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 6-2 7-2 7h16s-2-1-2-7"/><path d="M10.5 19a2 2 0 0 0 3 0"/></svg><span v-if="notifCount" class="bell-dot">{{ notifCount>99?'99+':notifCount }}</span></span></el-tooltip>
         <!-- §v8.40（AI）铃铛消息列表浮层（同顶栏那份） -->
         <div v-if="bellOpen && bellCfg" class="bell-pop" @click.stop>
           <div class="bp-head"><span class="bp-title">{{ L(bellCfg.title)||T('msgs') }}</span><span class="bp-all" :class="{off:!bellUnread}" @click="bellReadAll()">{{ L(bellCfg.readAll)||'全部已读' }}</span></div>
@@ -2713,9 +2737,10 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
             <div v-if="!bellItems.length" class="nt-empty">{{ T('noData') }}</div>
           </div>
         </div></span>
-      <el-dropdown trigger="click">
-        <span class="tb-user"><span class="u-name">{{ userName }}</span><span class="u-avatar">{{ (userName||'U').slice(0,1).toUpperCase() }}</span></span>
-        <template #dropdown><el-dropdown-menu><el-dropdown-item disabled>{{ userName }}</el-dropdown-item><el-dropdown-item divided @click="msg(T('profile'))">{{ T('profile') }}</el-dropdown-item><el-dropdown-item @click="msg(T('logout'))">{{ T('logout') }}</el-dropdown-item></el-dropdown-menu></template>
+      <el-dropdown v-if="!tbHideSys('user')" trigger="click" :class="{'tb-user-dd':tbOms}" v-bind="tbOms?{popperClass:'tb-oms-dd'}:{}">
+        <span v-if="tbOms" class="tb-user"><span class="u-name">{{ userName }}</span><span class="u-avatar"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0 2c-4.4 0-8 2.2-8 5v3h16v-3c0-2.8-3.6-5-8-5Z"/></svg></span></span>
+        <span v-else class="tb-user"><span class="u-name">{{ userName }}</span><span class="u-avatar">{{ (userName||'U').slice(0,1).toUpperCase() }}</span></span>
+        <template #dropdown><el-dropdown-menu v-if="tbOms && userMenu.length"><el-dropdown-item v-for="(m,mi) in userMenu" :key="'mum'+mi" :divided="!!m.divided" @click="fireBtn(m)">{{ btnLabel(m) }}</el-dropdown-item></el-dropdown-menu><el-dropdown-menu v-else><el-dropdown-item disabled>{{ userName }}</el-dropdown-item><el-dropdown-item divided @click="msg(T('profile'))">{{ T('profile') }}</el-dropdown-item><el-dropdown-item @click="msg(T('logout'))">{{ T('logout') }}</el-dropdown-item></el-dropdown-menu></template>
       </el-dropdown>
     </div>
   </div>
@@ -6145,12 +6170,16 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
       /* §v4.2 顶栏右侧那几个工具按视图裁剪：views[].topbarHide=['lang','menuMode','bell','user']
          —— 复刻别的系统时，我们自己那一套（语言/菜单模式/铃铛/头像）是它没有的，摆上去就是画蛇添足。
          「标注」开关不在可隐藏之列：那是本工具的入口，去掉就没法圈选/生成 PRD 了。 */
-      const tbHide = k => { const v=viewOf(curView.value); return !!(v && Array.isArray(v.topbarHide) && v.topbarHide.indexOf(k)>-1); };
+      const tbHide = k => { const v=viewOf(curView.value); return !!(v && Array.isArray(v.topbarHide) && v.topbarHide.indexOf(k)>-1) || tbHideSys(k); };
+      /* §v8.81 没有 views 时按当前系统读：systems[i].topbar / systems[i].userMenu / systems[i].topbarHide（只对写了的系统生效；有 views 时一律不读，与 v8.80 一致）。
+         两行导航时右侧工具在第二行 .mn-right，tbHideSys 只读系统那份（views[].topbarHide 仍只管单行顶栏，第二行行为不变）。 */
+      const _sysOf = () => (_VW.length ? null : (SYSTEMS.find(s=>s && s.key===currentSystem.value) || null));
+      const tbHideSys = k => { const s=_sysOf(); return !!(s && Array.isArray(s.topbarHide) && s.topbarHide.indexOf(k)>-1); };
       /* §v4.2 视图自带的顶栏右侧按钮（真系统会计师端的「? 帮助」） */
       const topbarExtra = computed(()=>{ const v=viewOf(curView.value); return (v && v.topbarExtra) || []; });
       /* §v4.2 视图自带页脚（真系统会计师端底部 © 2026 某跨境电商 ERP｜服务条款｜隐私政策｜帮助中心） */
       const viewFooter  = computed(()=>{ const v=viewOf(curView.value); return (v && v.footer) || null; });
-      const userMenu    = computed(()=>{ const v=viewOf(curView.value); return (v && v.userMenu) || []; });
+      const userMenu    = computed(()=>{ const v=viewOf(curView.value); const sy=_sysOf(); return (v && v.userMenu) || (sy && Array.isArray(sy.userMenu) && sy.userMenu) || []; });   /* §v8.81 无 views 时可按系统写 */
       const userIconMode= computed(()=>{ const v=viewOf(curView.value); return !!(v && v.userIcon); });
       /* 当前视图下可见的系统；没配 views 就是全部 */
       const systems = computed(()=>{ const v=viewOf(curView.value); if(!v || !Array.isArray(v.systems) || !v.systems.length) return SYSTEMS;
@@ -6204,7 +6233,8 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
       /* §顶栏消息图标 + 用户头像（真系统：🔔红角标 + 账号名+圆头像）。数据可由 project-data 覆盖：topbar:{user,notif} */
       const TB = (typeof PROJECT_TOPBAR!=='undefined' && PROJECT_TOPBAR) || {};
       /* §v3.99 视图各自的顶栏身份：views[].topbar={user,notif} 覆盖全局 topbar（两个端登录的本来就不是同一个人） */
-      const _tbOf = () => { const v=viewOf(curView.value); return (v && v.topbar) ? Object.assign({}, TB, v.topbar) : TB; };
+      const _tbOf = () => { const v=viewOf(curView.value); if(v && v.topbar) return Object.assign({}, TB, v.topbar);
+        const sy=_sysOf(); return (sy && sy.topbar && typeof sy.topbar==='object') ? Object.assign({}, TB, sy.topbar) : TB; };   /* §v8.81 无 views 时读当前系统 systems[i].topbar */
       const userName = computed(()=> _tbOf().user || 'admin');
       /* §v8.40（AI）铃铛消息列表：topbar.bellMsgs（或 views[].topbar.bellMsgs）={title,readAll,items:[{id,title,content,time,unread,goto,pick}]}
          点铃铛开浮层（最新在上），点一条 → 标已读 + goto 跳页（doGoto 同按钮的 goto，可写 {page,sys}）+ pick 选中订单管理列表里该单号；
@@ -11956,7 +11986,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
       Vue.watch(()=>[currentPage.value, activePanel.value], ()=>{ Object.keys(filterModel).forEach(k=>delete filterModel[k]); Object.keys(msDraft).forEach(k=>delete msDraft[k]); try{ mfClear(mfSaved); }catch(e){} __filterKw.value=[]; __queryKw.value=[]; qfOn.value=0; });
       Vue.watch(()=>[currentPage.value, activeStatus.value, curQuickFilters.value], ()=>{ const q=curQuickFilters.value;
         if(q && Array.isArray(q.items) && q.items.length){ qfOn.value=0; __filterKw.value = qfKwOf(q.items[0]); } }, {immediate:true});
-      return { phOf,cell,colShowRe,isCtrl,actIcon,colLabel,colWidth,navOf,goSys,menuMode,menuRef,activeMenuId,setMenuMode,userName,notifCount,tbOms,tbDl,dlItems,dlOpen,dlEnter,dlLeave,dlGo,dlFailed,dlFile,bellCfg,bellOpen,bellItems,bellIsUnread,bellUnread,bellClick,bellReadAll,bellOpenMsg,activePanel,panelOpen,panelQ,panelItems,curPanel,curRows,curTotal,curCardMeta,cardMetaOf,cardSel,aiQuery,aiAnswer,aiShown,askAI,noticeTab,curNotice,unreadOf,L,K,T,lang,locales,localeName,setLang:uiSetLang,epLocale,systems,views:_VW,curView,setView,viewLabel,brandName,brandBadge,brandLogo,tbHide,topbarExtra,viewFooter,userMenu,userIconMode,FLAGS,currentSystem,homePage,currentPage,openTabs,annoOn,pageSize,pageNo,filterModel,curNoSearchBtn,curTabsPos,detailRow,detailFail,fillFailD,fieldErr,errSumItems,gotoField,btnOpensRow,fillFail,dlgFail,btnVisible,fillRow,fillPrint,prtCopies,prtOff,dlgOkBtn,curAlertCollapsible,alertFolded,ltChecks,applyListFilter,detailRadio,detailRadios,radioRowOk,fdShow,fdDisabled,fdRequired,secShow,anchorShow,nav,cfg:ecfg,
+      return { phOf,cell,colShowRe,isCtrl,actIcon,colLabel,colWidth,navOf,goSys,menuMode,menuRef,activeMenuId,setMenuMode,userName,notifCount,tbHideSys,tbOms,tbDl,dlItems,dlOpen,dlEnter,dlLeave,dlGo,dlFailed,dlFile,bellCfg,bellOpen,bellItems,bellIsUnread,bellUnread,bellClick,bellReadAll,bellOpenMsg,activePanel,panelOpen,panelQ,panelItems,curPanel,curRows,curTotal,curCardMeta,cardMetaOf,cardSel,aiQuery,aiAnswer,aiShown,askAI,noticeTab,curNotice,unreadOf,L,K,T,lang,locales,localeName,setLang:uiSetLang,epLocale,systems,views:_VW,curView,setView,viewLabel,brandName,brandBadge,brandLogo,tbHide,topbarExtra,viewFooter,userMenu,userIconMode,FLAGS,currentSystem,homePage,currentPage,openTabs,annoOn,pageSize,pageNo,filterModel,curNoSearchBtn,curTabsPos,detailRow,detailFail,fillFailD,fieldErr,errSumItems,gotoField,btnOpensRow,fillFail,dlgFail,btnVisible,fillRow,fillPrint,prtCopies,prtOff,dlgOkBtn,curAlertCollapsible,alertFolded,ltChecks,applyListFilter,detailRadio,detailRadios,radioRowOk,fdShow,fdDisabled,fdRequired,secShow,anchorShow,nav,cfg:ecfg,
       curPos,posScanMode,posCart,posSel,posPick,posScan,posCat,posBatch,posHold,posPayOpen,posPm,posGot,posSc,posToast,
       posAmtErr,posAmtLabel,posAmtUnit,   /* §v8.68 标记收款金额框必填 / 前缀单位 */
       posExch,posExchDiff,posExchText,posExchCancel,posPayStart,posRefund,posPayLabel,
