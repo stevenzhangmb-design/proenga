@@ -1,6 +1,6 @@
 {
  "_说明": "本文件由发布脚本自动生成，不要手工改。update-proenga.ps1 / update-proenga.sh 用它核对新版是否完整、判断哪些旧文件可以删除。",
- "version": "2026.12.05.3",
+ "version": "2026.12.05.4",
  "files": {
   ".agents/skills/dev-codegen/SKILL.md": "4ecaea1fd3899373f76ecd2cf6f84b03b13386ba",
   ".agents/skills/dev-prompts/SKILL.md": "624f7c3c3da8cc69e5a19863bb1d51c66ad93279",
@@ -53,12 +53,12 @@
   ".gitignore": "4c79d5bcfe93dbe43aa70c1ed11649d9d713fee9",
   ".mcp.json.example": "166f13e31ffc38be1a73b7ac9cb898f2ec19605d",
   "AGENTS.md": "9c2a615f73563232fcca450d1c05b9fc118b53fb",
-  "CHANGELOG.md": "c12c40e1f6d01a7bbefdc84b3419b2b67d9c9e02",
+  "CHANGELOG.md": "c83ae98a5ac918b2b75fd83e9c9603896c02e002",
   "CLAUDE.md": "f9c5ecb6a4ca50b4d6b80b5754d52405c4f4e07b",
   "INSTALL.md": "ff7da8ec32ac5e79af4478ba485cd0f0e94f88d4",
   "LICENSE": "af7501a71a5774098519eee4324ab75cc73d9a4a",
   "README.md": "677446ee2ab8fcb97416b9c4e17342df59f25f89",
-  "VERSION": "f329f4503dac81e07958a63493b4d04298b62fcd",
+  "VERSION": "2a02770fe71e7e93f4a7c97826fa76fcc5ebbc2c",
   "anno-server/anno-config.example.json": "53f8a23cf9689de61d17667d2dac99bc0cc64b9f",
   "anno-server/assemble-once.js": "9df4eb3cde539a64cdb92deb723283ad82ffa5c4",
   "anno-server/build-shared-generator.js": "14d491f41d75ed20df4f0e88a34eefa83915b639",
@@ -83,11 +83,11 @@
   "skills/_shared/qa/_tmp-reaper.js": "2d9291bafd6c48bbfa68f2fc511a1d0dcb53d9fa",
   "skills/_shared/qa/_tmp-root.js": "4f3ebfa69336e2ca08d96dabb38d53e7f47b09af",
   "skills/_shared/qa/_tmp-sandbox.js": "d79bddca8adc677d72df87574166d481e391bb8e",
-  "skills/_shared/qa/_userprompt-ledger-hook.js": "ae4b86bb93fccedd5549f01bb8dd436074b9515f",
+  "skills/_shared/qa/_userprompt-ledger-hook.js": "1cf97afa9095286855057661a14dd44c3b54af3c",
   "skills/_shared/qa/cdp-run.js": "9ded70e122de5528164878c6f0704c6900fc3f67",
   "skills/_shared/qa/verify-pages-sync.js": "1d6be8bab51ad88244951e506de75f8584be67a3",
   "skills/_shared/qa/verify-render-sync.js": "7911baa64a332ff465b7fa70316961b6a7dc5821",
-  "skills/_shared/requirement-ledger.md": "e872a6c5eb6086a23ec69e477445ec5697ba2ca2",
+  "skills/_shared/requirement-ledger.md": "9bd91d4b4f0d567bf010c6ca55b360bbaee03355",
   "skills/_shared/research-before-advice.md": "8fac9398a7047437bfd2f6f0c7243abee13936d5",
   "skills/_shared/speed-protocol.md": "3588e8e367bb26c8c91ca71e91d39a32cac78331",
   "skills/_shared/templates/原型改动清单.md": "0644fe6c914cccf0926861b17c3cb15b4e9f96a3",
@@ -429,6 +429,7 @@
    "b27b532c4eea9ed6ad5920898d9294a0fb993d8a",
    "b82b3d3a7439d85f84976e97a0ed88413c3425d7",
    "bd0406cb02434404ecc832c629fc44ea1b3e0323",
+   "c12c40e1f6d01a7bbefdc84b3419b2b67d9c9e02",
    "c416917fbaff99bc9ea255bdd631abe07c2e614c",
    "c66449849bd955d35fcb2d50c340fa053593309e",
    "ca4ad7a3cb3d14a2892867d8c24fd740d45218a0",
@@ -518,12 +519,16 @@
    "3b6862899850c7b5e74afd52f379799c5c6f9c00",
    "63021ef2affa33f04c8e7f120dcda68606ccff9e"
   ],
+  "skills/_shared/qa/_userprompt-ledger-hook.js": [
+   "ae4b86bb93fccedd5549f01bb8dd436074b9515f"
+  ],
   "skills/_shared/qa/verify-render-sync.js": [
    "0ce492c834f2e7a266b75a1c4bdbdae03d1f868b"
   ],
   "skills/_shared/requirement-ledger.md": [
    "991c756d7135acfbf2a86b5231705ef39a2e81bb",
-   "e4af598af49322608bd123d9c1092353f9dc476c"
+   "e4af598af49322608bd123d9c1092353f9dc476c",
+   "e872a6c5eb6086a23ec69e477445ec5697ba2ca2"
   ],
   "skills/_shared/templates/原型改动清单.md": [
    "3599c109ee79a9bcb91553cb9a3c5f336e562075"
@@ -695,6 +700,7 @@
    "8670962d4ec9f59f23fe45f61764a42b22b49d53",
    "92724be8b434af8c5eb3f2ea8259b578d794139b",
    "a17b43145741080cff30942b33deff7e4e432b8c",
+   "a9695bd49e8811a2569c8917a20126f796c152ff",
    "bd75b5103f92313a111e7ed60d0dfbaca6c853b9",
    "c057551908fff7bafcdd2e74e784283309dc9137",
    "e8417c11ae8ca81e7815a0c76f80b05f8ce9655d",
