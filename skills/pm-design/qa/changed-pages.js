@@ -38,8 +38,12 @@ function changedPages(srcPath) {
   const cur = readJson(srcPath), base = readJson(basePath);
   if (!cur || !base) return { mode: 'ALL', pages: [], why: '源数据或基线读不出来，按全量处理' };
 
-  /* ① 顶层非 pagecfg 的键：主题、导航、系统列表、语言这些一变，每一页都受影响 */
-  const topKeys = new Set([...Object.keys(cur), ...Object.keys(base)].filter(k => k !== 'pagecfg'));
+  /* ① 顶层非 pagecfg 的键：主题、导航、系统列表、语言这些一变，每一页都受影响。
+     但下划线开头的是工具自己用的元字段（_deliverable 交付件路径、_prd 配对文档、_fidelityPages 对照页…），
+     它们不参与渲染，改了不影响任何页面——不排除掉的话，光是给项目补一个 _deliverable 声明
+     就会被判成「全局配置变了」而触发全量验证（2026-12-07 实测当场撞到）。 */
+  const META = /^_/;
+  const topKeys = new Set([...Object.keys(cur), ...Object.keys(base)].filter(k => k !== 'pagecfg' && !META.test(k)));
   const topChanged = [];
   for (const k of topKeys) {
     if (JSON.stringify(cur[k]) !== JSON.stringify(base[k])) topChanged.push(k);

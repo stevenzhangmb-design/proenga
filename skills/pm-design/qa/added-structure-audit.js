@@ -33,8 +33,12 @@ if (accept || !fs.existsSync(basePath)) {
   process.exit(0);
 }
 
-const cur = JSON.parse(fs.readFileSync(pd, 'utf8'));
-const base = JSON.parse(fs.readFileSync(basePath, 'utf8'));
+/* 必须剥 BOM 再解析（2026-12-07 实测崩过）：用 PowerShell 的 Set-Content -Encoding UTF8 写出来的
+   JSON 带 BOM，JSON.parse 会直接抛 Unexpected token，整个工具跑不起来。
+   项目数据常被各种工具改写，不能假定它一定没有 BOM。 */
+const readJson = f => JSON.parse(fs.readFileSync(f, 'utf8').replace(/^﻿/, ''));
+const cur = readJson(pd);
+const base = readJson(basePath);
 const zh = v => (v && typeof v === 'object' && !Array.isArray(v)) ? (v.zh != null ? v.zh : (v.label ? zh(v.label) : (v.t != null ? zh(v.t) : ''))) : (v == null ? '' : String(v));
 const strip = s => String(s).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 /* 一个对象的「身份」：它的标识和名字都算（新版多了个 key、旧版只有 label，也要认成同一个），找不到就不比 */

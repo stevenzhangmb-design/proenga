@@ -165,6 +165,11 @@ const checks = [
     () => /v-for="\(f,i\) in curFilters" :key="currentPage\+'#'\+i"/.test(sk)],
   ['骨架 弹窗 editFrom 回显：“--”转空、DD/MM/YYYY 日期按日/月转换（v8.85 起所有原型生效，不许再限 _STRICT）',
     () => /if\(f\.value==='--'\) \{ f\.value=''; return; \}/.test(sk) && /mmFirst=\/\^MM\/i/.test(sk) && /if\(row\)\{ const d7=/.test(sk) && !/if\(row && _STRICT\)\{ const d7=/.test(sk)],
+  /* v8.86（2026-12-07 用户确认改默认规范）：默认规范下行操作 = 文字，一行露出不超过 2 个，超过只露第 1 个 + 【更多 ▾】；列表表格、卡片式表格两处都要有 */
+  ['骨架 默认规范行操作文字 + 超过 2 个收进【更多 ▾】（列表、卡片式表格两处·§2.0⑧ 2026-12-07）',
+    () => (sk.match(/v-if="actTextMode"><template v-for="\(ra,rk\) in \[rowActs\(row\)\]"/g) || []).length === 2 && /ra\.length>2 \? ra\.slice\(0,1\) : ra/.test(sk)
+      && /const actTextMode = computed\(\(\)=> _STRICT && pick2\('rowActStyle'\)!=='icon'\)/.test(sk) && /actHidden,actTextMode,rowActs,curActionsWidth/.test(sk)
+      && /2026-12-07 用户改：默认规范行操作 = 文字/.test(spec) && /5\.3j 行内操作 = 文字/.test(spec)],
 ];
 
 console.log('骨架↔规范同步闸 · 断言「规范写死的实现值，骨架里必须真有」');

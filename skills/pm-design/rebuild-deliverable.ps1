@@ -75,25 +75,54 @@ if ($Quick) {
   #   算法在 qa/changed-pages.js（源数据和它旁边的改前基线逐页比，48MB 的项目实测 0.9 秒）。
   #   只有明确算出「就这几页」才用；没有基线、全局配置变了、算不出来，一律留空 = 走全量，宁可多验不少验。
   #   注意：后台那次仍是全量，那是有意的兜底（报告里的 PASS 代表全量通过），不是漏改。
+  $autoScope = ""
   if ([string]::IsNullOrEmpty($Pages)) {
     $cp = Join-Path $here "qa\changed-pages.js"
     if (Test-Path $cp) {
-      $auto = (node $cp $ProjectData 2>$null | Select-Object -First 1)
-      if ($auto -and $auto -ne "ALL" -and $auto -ne "NONE") {
-        $Pages = $auto
-        Write-Output "   自己算出这次改了这几页：$Pages（只验这几页；后台仍跑全量兜底）"
-      } elseif ($auto -eq "NONE") {
-        Write-Output "   和改前基线比对：页内容一个都没变（只验全量兜底那一次）"
-      }
+      $autoScope = (node $cp $ProjectData 2>$null | Select-Object -First 1)
+      if ($autoScope -and $autoScope -ne "ALL" -and $autoScope -ne "NONE") { $Pages = $autoScope }
     }
   }
-  # 只验改动涉及的页（可选，~3 秒/页），同步跑，红了立刻知道
-  if (-not [string]::IsNullOrEmpty($Pages)) {
-    node (Join-Path $here "qa\deliverable-verify-gate.js") $Out $ProjectData --pages $Pages | Select-Object -Last 2
-    if ($LASTEXITCODE -ne 0) { try { $audit.Kill() } catch {}; Write-Error "改动页自检未过"; exit 1 }
+
+  # §2026-12-07 用户选定「按改动类型分级」：改什么决定验不验，用户一个词都不用说。
+  #   · 只改了某几页的内容（字段、文案、列、按钮）→ 不验，直接给用户看。
+  #     为什么敢不验：这些页是装配器按配置拼出来的，不是手写的，配置写错会在装配时当场报错，
+  #     不会悄悄生成一个坏页；真渲染成空白用户打开一眼就看见。
+  #   · 改了全局配置（主题/导航/系统/语言）或没有改前基线 → changed-pages 判 ALL → 全验。
+  #   · 用户点导出、推 GitHub、生成 Word → 那几个入口自己强制全验（不在这里）。
+  #   · 连着跳过 $SkipLimit 次没验过 → 这次强制全验，防止一路跳到底。
+  $verifyState = "$Out.verify-state.json"
+  $skipLimit = 5
+  $skipped = 0
+  if (Test-Path $verifyState) {
+    try { $skipped = [int]((Get-Content $verifyState -Raw | ConvertFrom-Json).skipped) } catch { $skipped = 0 }
+  }
+  $needFull = ($autoScope -eq "ALL") -or ($skipped -ge $skipLimit)
+  $pageOnly = (-not $needFull) -and ($autoScope -and $autoScope -ne "NONE")
+
+  if ($pageOnly) {
+    $skipped = $skipped + 1
+    Write-Output "   这次只改了页内容（$Pages）→ 不验，直接给你看（连续第 $skipped 次；满 $skipLimit 次会自动补验一次）"
+    [IO.File]::WriteAllText($verifyState, ("{""skipped"":$skipped,""lastKind"":""page-only"",""at"":""" + (Get-Date -Format s) + """}"), (New-Object Text.UTF8Encoding($false)))
+  } elseif ($autoScope -eq "NONE") {
+    Write-Output "   和改前基线比对：页内容一个都没变 → 不验"
+  } else {
+    if ($skipped -ge $skipLimit) { Write-Output "   已连续 $skipped 次没验过 → 这次补一次全量" }
+    else { Write-Output "   这次动了全局配置或没有改前基线 → 全量验" }
+    [IO.File]::WriteAllText($verifyState, ("{""skipped"":0,""lastKind"":""full"",""at"":""" + (Get-Date -Format s) + """}"), (New-Object Text.UTF8Encoding($false)))
+  }
+  # §2026-12-07 分级：只改了页内容就连后台这次也不跑——否则「不验」只是不等它，机器照样在转。
+  #   报告里写清楚这次为什么没验、下次什么时候会补，别让人以为 PASS 了。
+  $report = "$Out.gate-report.txt"
+  if ($pageOnly) {
+    Set-Content -Path $report -Value ("SKIPPED $(Get-Date -Format 'HH:mm:ss') 这次只改了页内容（$Pages），按分级规则没有验证。`n" +
+      "这不是 PASS：连续第 $skipped 次跳过，满 $skipLimit 次会自动补一次全量；`n" +
+      "点导出 / 推送 / 生成 Word 时会强制全量验证；`n" +
+      "想现在就验：node qa\deliverable-verify-gate.js `"$Out`" `"$ProjectData`"") -Encoding UTF8
+    Write-Output ("✅ 交付件已更新（{0:N1} 秒，未验证——见 {1}）" -f $swAll.Elapsed.TotalSeconds, (Split-Path $report -Leaf))
+    exit 0
   }
   # 全量体检 + 全量逐页自检剥离到后台
-  $report = "$Out.gate-report.txt"
   Set-Content -Path $report -Value "RUNNING $(Get-Date -Format 'HH:mm:ss')" -Encoding UTF8
   $bg = Join-Path ([System.IO.Path]::GetTempPath()) ("_deliv_bg_" + (Get-Random) + ".ps1")
   $asm = Join-Path $here "qa\assemble-prototype.js"; $vg = Join-Path $here "qa\deliverable-verify-gate.js"

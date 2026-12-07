@@ -16,7 +16,7 @@
        T1 表头 底色 #f7f8fa · 文字 #999 · 14px · 字重 600                         §2.0④
        P1 分页 layout = total, sizes, prev, pager, next, jumper                   §4.2 / §5.2b
        P2 分页每页条数 = 10 / 25 / 50 / 100                                       §4.2
-       R1 行操作是图标，不是文字链接                                              §2.0⑧ / §5.3j
+       R1 行操作是文字；一行露出不超过 2 个，超过收进【更多 ▾】（2026-12-07 改）     §2.0⑧ / §5.3j
        S1 状态列纯文字：不带底色药丸、不带圆点                                     §4.3 状态文字
        E1 空值写“--”，不写“—”                                                    §2.0⑦b / §8.0
        D1 弹窗宽：540 / 580 / 780 / 864 / 1100；带表格另可 1200                     §7.9 / §2.0⑪
@@ -56,7 +56,7 @@ const SPEC = {
 };
 const RULE = {
   F1: '筛选按钮位置 §5.3', F2: '日期范围 §2.0③/§5.3', T1: '表头 §2.0④', P1: '分页布局 §4.2', P2: '分页条数 §4.2',
-  R1: '行操作图标 §2.0⑧', S1: '状态列药丸 §4.3', E1: '空值写法 §2.0⑦b', D1: '弹窗宽 §7.9', D2: '弹窗圆角 §7.9', D4: '弹窗页脚靠右 §7.9',
+  R1: '行操作文字+更多 §2.0⑧', S1: '状态列药丸 §4.3', E1: '空值写法 §2.0⑦b', D1: '弹窗宽 §7.9', D2: '弹窗圆角 §7.9', D4: '弹窗页脚靠右 §7.9',
   D3: '弹窗控件高 §7.9', W1: '整页表单 §7.8',
 };
 
@@ -129,17 +129,15 @@ const MEASURE = `(function(SPEC, scopeSel){
       if(!col) return;
       var tds=$$(tb,'.el-table__body td.'+col).filter(vis);
       if(/^(操作|Operation|Operations|Action|Actions|Ações|Ação|Operação|Operações)$/i.test(h)){
-        var texts={};
+        /* 2026-12-07 规范改：行操作 = 文字；一格里露出的不超过 2 个，超过的收进【更多 ▾】。判红：格里有图标；或露出的文字操作超过 2 个 */
+        var icons={}, many={};
         tds.forEach(function(td){
-          $$(td,'a,button,.el-button,.el-link,[role=button],span,div').filter(vis).forEach(function(e){
-            if(e.querySelector('svg,img,i[class*=icon],.el-icon')) return;
-            var t=tx(e); if(!t||e.children.length>1) return;
-            var cs=getComputedStyle(e);
-            var link=e.matches('a,button,.el-button,.el-link,[role=button]')||cs.cursor==='pointer';
-            if(link && t.length<=10) texts[t]=1;
-          });
+          if($$(td,'.row-ic,svg,img,i[class*=icon]').filter(vis).length) $$(td,'.row-ic,[title]').filter(vis).forEach(function(e){ icons[e.getAttribute('title')||'图标']=1; }); 
+          var shown=$$(td,'.el-link,a,button,.act-lock,[role=button]').filter(vis).filter(function(e){ var t=tx(e); return t && t.length<=10 && !/^(更多|More|Mais)s*▾?$/.test(t) && !e.closest('.el-dropdown'); });
+          if(shown.length>2) many[shown.map(tx).join(' / ')]=1;
         });
-        var ks=Object.keys(texts); if(ks.length) add('R1',where+'「'+h+'」列','行操作是文字链接，规范是图标：'+ks.slice(0,8).join(' / '));
+        var ki=Object.keys(icons); if(ki.length) add('R1',where+'「'+h+'」列','行操作是图标，规范是文字：'+ki.slice(0,6).join(' / '));
+        var km=Object.keys(many); if(km.length) add('R1',where+'「'+h+'」列','一行露出超过 2 个操作，没收进【更多 ▾】：'+km.slice(0,3).join('；'));
       }
       if(/状态|Status|Situação|Estado/i.test(h)){
         var pills={}, dots={};
@@ -180,11 +178,13 @@ const MEASURE = `(function(SPEC, scopeSel){
     heads.forEach(function(th, ci){
       var h=tx(th); var tds=rows.map(function(r){return r.children[ci];}).filter(function(td){return td&&vis(td);});
       if(/^(操作|Operation|Operations|Action|Actions|Ações|Ação|Operação|Operações)$/i.test(h)){
-        var texts={};
-        tds.forEach(function(td){ $$(td,'a,button,.el-button,.el-link,[role=button],span').filter(vis).forEach(function(e){
-          if(e.querySelector('svg,img,i[class*=icon],.el-icon')) return; var t=tx(e); if(!t||e.children.length>1) return;
-          if((e.matches('a,button,.el-button,.el-link,[role=button]')||getComputedStyle(e).cursor==='pointer')&&t.length<=10) texts[t]=1; }); });
-        var ks=Object.keys(texts); if(ks.length) add('R1',where+'「'+h+'」列','行操作是文字链接，规范是图标：'+ks.slice(0,8).join(' / '));
+        var icons={}, many={};
+        tds.forEach(function(td){
+          if($$(td,'svg,img,i[class*=icon],.row-ic').filter(vis).length) icons['图标']=1;
+          var shown=$$(td,'a,button,.el-button,.el-link,[role=button]').filter(vis).filter(function(e){ var t=tx(e); return t && t.length<=10 && !/^(更多|More|Mais)s*▾?$/.test(t) && !e.closest('.el-dropdown'); });
+          if(shown.length>2) many[shown.map(tx).join(' / ')]=1; });
+        var ki=Object.keys(icons); if(ki.length) add('R1',where+'「'+h+'」列','行操作是图标，规范是文字');
+        var km=Object.keys(many); if(km.length) add('R1',where+'「'+h+'」列','一行露出超过 2 个操作，没收进【更多 ▾】：'+km.slice(0,3).join('；'));
       }
       if(/状态|Status|Situação|Estado/i.test(h)){
         var pills={}, dots={};
@@ -438,7 +438,7 @@ async function selfTest() {
     document.querySelectorAll('.el-range-separator').forEach(function(s){s.textContent='-';});
     var tb=document.querySelector('.el-table__body td .cell');if(tb&&!tb.querySelector('.brk-dash')){var sp=document.createElement('span');sp.className='brk-dash';sp.textContent='—';tb.innerHTML='';tb.appendChild(sp);}
     var host=document.querySelector('.el-table');if(host&&!document.querySelector('.brk-native')){var t=document.createElement('table');t.className='brk-native';
-      t.innerHTML='<thead><tr><th style="font-size:13px;color:#333;background:#fff">状态</th><th>操作</th></tr></thead><tbody><tr><td><span style="background:#e1f3d8;padding:2px 8px">已完成</span></td><td><a href="javascript:;" style="cursor:pointer">编辑</a></td></tr></tbody>';
+      t.innerHTML='<thead><tr><th style="font-size:13px;color:#333;background:#fff">状态</th><th>操作</th></tr></thead><tbody><tr><td><span style="background:#e1f3d8;padding:2px 8px">已完成</span></td><td><a href="javascript:;" style="cursor:pointer">编辑</a> <a href="javascript:;" style="cursor:pointer">删除</a> <a href="javascript:;" style="cursor:pointer">查看</a></td></tr></tbody>';
       host.parentNode.insertBefore(t,host);}
   }catch(e){}}setInterval(brk,200);})();</script>`;
   const broken = path.join(path.dirname(sample), '_broken-' + path.basename(sample));
@@ -451,7 +451,6 @@ async function selfTest() {
      骨架或样例修好后，这里对应项会提示“已不再出现”，届时从清单删掉；清单外出现任何新红 = 误报或回归 = 自测红。 */
   const KNOWN = {
     F1: '随包样例没记录设计选择，骨架按原写法把【查询】【重置】紧跟在最后一个筛选字段后面，没有靠右（§5.3 末行右对齐；设计选择=默认规范时会靠右，见⑤）',
-    R1: '随包样例数据的行操作写成纯文字（actions 没带 icon，§2.0⑧）',
   };
   const cleanRules = new Set(clean.findings.map(f => f.rule));
   if (!clean.visited.length) { red++; console.log('  ✗ 一页都没验到'); }
@@ -463,7 +462,7 @@ async function selfTest() {
   if (clean.visited.length && [...cleanRules].every(r => KNOWN[r])) console.log('  ✓ 随包样例没有清单外的红（' + clean.visited.length + ' 页）');
   const bad = await audit(broken, { noDialogs: true });
   const got = new Set(bad.findings.map(f => f.rule + (/手写表格/.test(f.where) ? '·手写' : '')));
-  console.log('  ② 抓得到：人为改坏表头字号 / 查询按钮位置 / 日期分隔符 / 空值 / 手写表格的表头、药丸、文字链接');
+  console.log('  ② 抓得到：人为改坏表头字号 / 查询按钮位置 / 日期分隔符 / 空值 / 手写表格的表头、药丸、一行 3 个操作没收进更多');
   const want = ['T1', 'F1', 'E1', 'T1·手写', 'S1·手写', 'R1·手写'].concat(/el-range-editor|daterange/.test(html) && bad.findings.some(f => /日期/.test(f.where)) ? ['F2'] : []);
   for (const r of want) {
     if (got.has(r)) console.log('    ✓ ' + r + ' 抓到了');
@@ -491,10 +490,10 @@ async function selfTest() {
     fs.writeFileSync(strictF, html.replace('const STRICT_SPEC=false;', 'const STRICT_SPEC=true;'), 'utf8');
     const st = await audit(strictF, { noDialogs: false });
     const sr = new Set(st.findings.map(f => f.rule));
-    const left = [...sr].filter(r => r !== 'R1');   /* R1 是样例数据（行操作写成文字），不归骨架管 */
+    const left = [...sr];   /* 2026-12-07：默认规范下骨架自己把行操作出成文字 + 更多，R1 也必须消失 */
     if (!st.visited.length) { red++; console.log('  ✗ ⑤ 默认规范样例一页都没验到'); }
     else if (left.length) { red++; console.log('  ✗ ⑤ 设计选择=默认规范时，骨架默认写法仍偏离规范：' + left.join('、')); report(st); }
-    else console.log('  ⑤ 设计选择=默认规范时骨架默认写法全部符合规范（只剩样例数据的 R1） ✓');
+    else console.log('  ⑤ 设计选择=默认规范时骨架默认写法全部符合规范（含行操作文字 + 更多） ✓');
     try { fs.rmSync(strictF, { force: true }); } catch (_) {}
   } else { red++; console.log('  ✗ ⑤ 随包样例里没找到装配器注入的 STRICT_SPEC 常量（装配器没升级？）'); }
   try { fs.rmSync(broken, { force: true }); } catch (_) {}
