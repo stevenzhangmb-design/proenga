@@ -158,6 +158,13 @@ const checks = [
      改成直接盯这两句的相邻关系：中间只许有别的赋值和注释，不许隔着大括号（即必须在同一句块里、且清详情在前）。 */
   ['骨架 换页 go() 先清详情态再切页（detailData→null 在 currentPage 之前·防详情盖新页）',
     () => /function go\(id\)\{[\s\S]*?detailData\.value=null[^{}]*currentPage\.value=id/.test(sk)],
+  /* 2026-12-07 v8.84：防回归三条 */
+  ['骨架 默认规范下删除行出图标（整页表单 ctrl:del、弹窗表格 del:true 都有 strictSpec 图标分支·§2.0⑧）',
+    () => /ctrl==='del' && strictSpec" class="row-ic"/.test(sk) && /row\[ci\]\.del&&strictSpec" class="row-ic"/.test(sk)],
+  ['骨架 列表筛选区 v-for key 带页面 id（切页单选/多选下拉不串·修 s.selected.slice 报错）',
+    () => /v-for="\(f,i\) in curFilters" :key="currentPage\+'#'\+i"/.test(sk)],
+  ['骨架 弹窗 editFrom 回显：“--”转空、DD/MM/YYYY 日期按日/月转换',
+    () => /if\(f\.value==='--'\) \{ f\.value=''; return; \}/.test(sk) && /mmFirst=\/\^MM\/i/.test(sk)],
 ];
 
 console.log('骨架↔规范同步闸 · 断言「规范写死的实现值，骨架里必须真有」');

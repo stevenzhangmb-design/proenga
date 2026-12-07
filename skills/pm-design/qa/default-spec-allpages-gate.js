@@ -221,6 +221,8 @@ const MEASURE = `(function(SPEC, scopeSel){
       var lr=lb.getBoundingClientRect(), cr=ct.getBoundingClientRect();
       if(lr.bottom>cr.top+2 && lr.right<=cr.left+2) left++;
       var w=ct.querySelector('.el-input__wrapper,.el-select__wrapper,.el-range-editor,.el-date-editor');
+      /* 12-07 修量法：“输入框 + 右侧按钮”（el-input 带 append/prepend）规范宽 400 指整组，不是里面的输入框 */
+      if(w && w.closest('.el-input-group')) w=w.closest('.el-input-group');
       if(w && vis(w) && !w.closest('.el-table')){ var wr=w.getBoundingClientRect(); if(wr.width<600){ ws.push(Math.round(wr.width)); xs.push(Math.round(wr.left)); } }
     });
     if(left) add('W1','整页表单','有 '+left+' 个字段 label 在控件左边，规范是 label 在控件上方');

@@ -1,5 +1,8 @@
 <!-- ╔══════════════════════════════════════════════════════════════════════╗
      原型骨架（装配器结构唯一源）· prototype-skeleton · v8.11 （2026-11-10）
+     v8.84（2026-12-07）：① 选了默认 UI 规范的原型：整页表单表格 ctrl:'del'、弹窗表格 del:true、弹窗表格 ctrl:'del' 的“删除这一行”按规范 §2.0⑧ 出细线图标（没选 = 照旧文字 / 🗑）；
+            ② 整页表单表格 ctrl:'link' 的链接可写 icon（与弹窗表格同一写法，写了出图标、悬停显示文字，不写照旧）；③ 列表筛选区 v-for 的 key 带页面 id（切页时单选下拉不再被当成多选复用，修 s.selected.slice 报错）；
+            ④ 选了默认 UI 规范的原型：弹窗 editFrom 回显时，列表空值“--”带进来为空，日期“DD/MM/YYYY”按日/月转成日期框能读的 YYYY-MM-DD（原来 01/10 被读成 1 月 10 日）。
      v8.83（2026-12-06）：选了默认 UI 规范的原型自动按规范出 + 6 处可选写法。① 设计选择（四问第①问 choice.ui）是默认 UI 规范且不是复刻 → 装配器注入 STRICT_SPEC=true、页面根加 strict-spec 类，
             按 system-design-spec.md 收紧骨架默认值：表单弹窗圆角 4px / 标题 16px·600·#303133 / 页脚靠右、分区弹窗控件不用 small 档、没写宽度的弹窗默认 540、确认框 480 / 圆角 8 / 内边距 20 / 标题 18px·700 / 按钮间距 12 靠右、状态圆点改纯文字 #333、筛选区【查询】【重置】在末行靠右、
             整页表单控件 400 列步进 448、筛选区日期范围外框 445（CSS 宽 425）且分隔符“至/to/a”（2026-12-07 参照系统现网复核定值）、弹窗内表格和手写表格表头 #f7f8fa/#999/14px/600；选了参考/复刻或没记录设计选择的原型一个像素都不变。
@@ -3568,7 +3571,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
             </el-form-item>
             <!-- label 可省：真系统筛选区多为「纯占位下拉」（全部业务账号/全部状态…），没有前缀标签。写了 label 才显示 -->
             <!-- §v3.25e f.width：按真系统实测宽度摆放，让筛选区排成【一行】（不写就走 EP 默认宽） -->
-            <el-form-item v-for="(f,i) in curFilters" :key="i" v-show="!flagOff(f)" :label="(f.type==='combo'||f.noLabel||!f.label)?'':L(f.label)"
+            <el-form-item v-for="(f,i) in curFilters" :key="currentPage+'#'+i" v-show="!flagOff(f)" :label="(f.type==='combo'||f.noLabel||!f.label)?'':L(f.label)"
                           :class="f.width?'fw-fixed':''" :style="f.width?{width:f.width+'px'}:null">
               <!-- §5.3b 组合筛选(真系统 zgl-search-box·下拉选字段+输入值+精确/模糊)：type:'combo' 时渲染三段组合控件 -->
               <!-- §5.3b 组合筛选有 3 种形态（2026-07-14 实测校正）：
@@ -10349,6 +10352,11 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
         /* §v6.11 弹窗字段也支持 editFrom=列下标：打开时从点的那一行取值（批量销售订单【开单】弹窗：单据号、接收方、企业编号、金额是这一张的） */
         if(row){ const d=cfg.value.dialogs[name]; const fl=(d.fields||[]).concat(...(d.sections||[]).map(s=>(s&&s.fields)||[]));
           fl.forEach(f=>{ if(f && f.editFrom!=null){ const v=(row[f.editFrom]==null||row[f.editFrom]==='') && f.editDefault!=null ? f.editDefault : row[f.editFrom]; f.value = v==null ? '' : (typeof v==='object' ? (v.__hidden ? v.value : (v.t!=null ? L(v.t) : L(v))) : v); if(typeof f.value==='string') f.value=f.value.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim(); if(f.editRe && typeof f.value==='string'){ try{ const _m=f.value.match(new RegExp(f.editRe)); if(_m) f.value=_m[1]!=null?_m[1]:_m[0]; }catch(e){} } f._err=''; } }); }   /* §2375 fd.editRe:'正则' → 带出的值再按正则取第 1 组（原订单号格是“单号 + 类型”，只取单号）；不配不生效 */
+        /* §v8.84 回显修正：①列表里的空值占位“--”带进弹窗是空，不是“--”；②日期字段带出“DD/MM/YYYY”（项目日期格式不是 MM 开头时）转成 YYYY-MM-DD 再给日期框，
+           否则日期框按月/日读，01/10/2026（10 月 1 日）会变成 1 月 10 日 */
+        if(row && _STRICT){ const d7=cfg.value.dialogs[name];   /* 暂只对选了默认 UI 规范的原型生效（改共用件只动点名位置；推广到全部原型等用户定） */ [].concat(...(d7.sections||[]).map(s=>(s&&s.fields)||[]), d7.fields||[]).forEach(f=>{ if(!f || f.editFrom==null || typeof f.value!=='string') return;
+            if(f.value==='--') { f.value=''; return; }
+            if(f.type==='date' && !f.range){ const m=f.value.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/); if(m){ const mmFirst=/^MM/i.test(String((typeof DATE_FMT!=='undefined'&&DATE_FMT)||'')); const dd=mmFirst?m[2]:m[1], mo=mmFirst?m[1]:m[2]; f.value=m[3]+'-'+String(mo).padStart(2,'0')+'-'+String(dd).padStart(2,'0'); } } }); }
         if(row){ const d6=cfg.value.dialogs[name]; [].concat(...(d6.sections||[]).map(s=>(s&&s.fields)||[]), d6.fields||[]).forEach(f=>dlgEditPost(f,row)); }   /* §v8.63（2402）editAlt / lookup / showRe */
         /* §v8.54（BA）fd.failFrom=列下标：这一行该格有内容 → 打开即标红并显示原因；记下打开时的值，没改就仍拦下。fd.failGroup 同组任一改过就一起撤销。不配不生效 */
         { const d3=cfg.value.dialogs[name]; [].concat(...(d3.sections||[]).map(s=>(s&&s.fields)||[]), d3.fields||[]).forEach(f=>{ if(!f || f.failFrom==null) return;

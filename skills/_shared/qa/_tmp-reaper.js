@@ -35,6 +35,7 @@
      node _tmp-reaper.js --report        只看不删，打印各处占用
      node _tmp-reaper.js --all           忽略宽限期，临时根全清（收工时确定不再用了才用）
      node _tmp-reaper.js --minutes 10    本次用 10 分钟宽限期
+     node _tmp-reaper.js --dry-run       整条流程照走但一个文件都不删（检查工具用它冒烟）
    ════════════════════════════════════════════════════════════════════════ */
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -43,6 +44,7 @@ const { tmpRoot, dropRootIfEmpty } = require('./_tmp-root');
 const argv = process.argv.slice(2);
 const REPORT = argv.includes('--report');
 const ALL = argv.includes('--all');
+const DRY = argv.includes('--dry-run');   // 只跑流程不删东西（冒烟检查用，防止检查自己把别处正在用的文件清掉）
 const KEEP_PROFILES = 3;              // RPA 浏览器档案留最近几个（登录态在里面，不能全删）
 const KEEP_BACKUPS = 1;               // 更新备份留最近几个
 const DEFAULT_MINUTES = 10;           // §2026-12-07 用户明令「用完第一时间删」：30 → 10
@@ -74,6 +76,7 @@ function sizeOf(p, budget = { n: 0 }) {
 }
 
 function rm(p) {
+  if (DRY) return true;                // --dry-run：整条流程照走、一个文件都不删（给冒烟检查用）
   try { fs.rmSync(p, { recursive: true, force: true, maxRetries: 2, retryDelay: 150 }); return true; }
   catch (_) { return false; }          // 被进程锁住的下次再清，不报错不中断
 }
@@ -140,8 +143,9 @@ function reapBackups() {
 
 /* ── 跑 ───────────────────────────────────────────────────────────────── */
 const grace = graceMinutes();
+const root = tmpRoot();        // 两条分支都要用（2026-12-07：原先只在 --report 分支里取，正常清理路径上是未定义的）
 if (REPORT) {
-  const root = tmpRoot(), pdir = profilesDir();
+  const pdir = profilesDir();
   console.log('临时根      ' + root + '：' + MB(sizeOf(root)).toFixed(1) + ' MB');
   console.log('RPA 档案    ' + pdir + '：' + MB(sizeOf(pdir)).toFixed(1) + ' MB');
   console.log('宽限期      ' + grace + ' 分钟（改仓库根 .proenga-tmp 第二行可调）');
@@ -157,5 +161,5 @@ if (n) {
   if (c.n) bits.push('旧更新备份 ' + c.n + ' 个（留最近 ' + c.kept + ' 个）');
   console.log('🧹 已清理 ' + bits.join('、') + '，释放 ' + MB(freed).toFixed(0) + ' MB');
 }
-dropRootIfEmpty(root);   // §2026-12-07 清完空了连根删，不留空壳目录
+if (!DRY) dropRootIfEmpty(root);   // §2026-12-07 清完空了连根删，不留空壳目录（--dry-run 下也不删）
 process.exit(0);

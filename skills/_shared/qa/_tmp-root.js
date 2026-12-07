@@ -51,8 +51,13 @@ function tmpRoot() {
 function dropRootIfEmpty(root) {
   try {
     if (!root) return;
-    if (fs.readdirSync(root).length === 0) fs.rmSync(root, { recursive: true, force: true });
-  } catch (_) {}
+    /* 必须用非递归删除（2026-12-07 当场踩到的并发事故）：
+       原来写的是「先 readdir 看空不空，空就递归删」。多个检查工具并行跑时，
+       A 刚看到空目录、B 这一瞬间在里面建了自己的工作目录，A 的递归删除就把 B 正在用的文件一起删了
+       ——当时表现成另一道闸突然读不到页面内容、连红三项。
+       非递归删除遇到非空目录会直接失败，这正是我们要的：宁可不删，也不能删掉别人正在用的。 */
+    fs.rmdirSync(root);
+  } catch (_) {}        // 非空 / 不存在 / 被占用，都跳过，下次再说
 }
 
 module.exports = { tmpRoot, dropRootIfEmpty, systemTmpRoot: SYSTMP };

@@ -37,12 +37,14 @@ function enter() {
   dir = fs.mkdtempSync(path.join(root, 'run-' + process.pid + '-'));
   process.env.TEMP = process.env.TMP = process.env.TMPDIR = dir;
   let cleaned = false;
-  /* 用完第一时间删：自己的目录 → 顺手兜底别人留下的 → 根目录空了连根删 */
+  /* 用完第一时间删：只删【自己这一个目录】，然后试着把空了的根目录收掉。
+     ⚠️ 退出时不许再去扫别人留下的目录（2026-12-07 踩过）：多个检查工具并行跑时，
+     谁退出谁顺手清别人，判断「那个进程还在不在」有竞态窗口，会把别人正在用的删掉。
+     别人留下的交给收工时的清道夫——它是串行跑的，那时没人在用。 */
   const clean = () => {
     if (cleaned) return; cleaned = true;
     try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 }); } catch (_) {}
-    try { sweep(root); } catch (_) {}
-    dropRootIfEmpty(root);
+    dropRootIfEmpty(root);   // 非递归，非空自动跳过，不会误删并行进程的目录
   };
   process.on('exit', clean);
   for (const sig of ['SIGINT', 'SIGTERM', 'SIGBREAK']) {
