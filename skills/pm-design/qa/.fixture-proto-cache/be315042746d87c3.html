@@ -1,5 +1,7 @@
 <!-- ╔══════════════════════════════════════════════════════════════════════╗
      原型骨架（装配器结构唯一源）· prototype-skeleton · v8.11 （2026-11-10）
+     v8.87（2026-12-07）：卡片式表格（cardMeta）横向滚动时，表头行和每张卡片宽度跟内容撑开，表头底色、卡头底色、边框铺满整行（原来滚过可见宽度后变空白），卡头的单号 / 供应商固定在左边不随滚动；不横滚时显示不变。
+     v8.86（2026-12-07）：选了默认 UI 规范的原型，列表和卡片式表格的行操作改为文字：一行可见的不超过 2 个全显示，超过 2 个只显示第 1 个 + 【更多 ▾】下拉放其余（按配置顺序）；页面 rowActStyle:'icon' 可退回图标；没选默认规范的原型不变。
      v8.85（2026-12-07）：弹窗 editFrom 回显修正（“--”带成空、DD/MM/YYYY 日期不再日月颠倒）推广到所有原型，原来只对选了默认 UI 规范的原型生效。
      v8.84（2026-12-07）：① 选了默认 UI 规范的原型：整页表单表格 ctrl:'del'、弹窗表格 del:true、弹窗表格 ctrl:'del' 的“删除这一行”按规范 §2.0⑧ 出细线图标（没选 = 照旧文字 / 🗑）；
             ② 整页表单表格 ctrl:'link' 的链接可写 icon（与弹窗表格同一写法，写了出图标、悬停显示文字，不写照旧）；③ 列表筛选区 v-for 的 key 带页面 id（切页时单选下拉不再被当成多选复用，修 s.selected.slice 报错）；
@@ -1557,6 +1559,10 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
   /* §卡片式表格(cardMeta·2026-08-06)：真系统订单管理一条订单=一张卡（卡头通栏/异常条/明细行/卡尾备注） */
   .ord-cards{width:100%;overflow-x:auto;}
   .ord-cards .oc-row{display:flex;align-items:flex-start;}
+  /* §v8.87 表头行 / 每张卡片宽度跟内容撑开：外框横向滚动时，表头底色、卡头底色和边框铺满整行，不再滚过可见宽度就变成空白（2026-12-07 用户截图：采购单待审核横滚后左侧一块灰、表格像丢了）。不横滚时 min-width 不起作用，显示不变。 出处：规范§4.1 表格 */
+  .ord-cards > .oc-row, .ord-cards > .oc-card{min-width:max-content;}
+  /* §v8.87 卡头（单号 / 供应商）横滚时固定在左边，随时看得到是哪张单 出处：规范§4.1 表格 */
+  .ord-cards .oc-head-in{position:sticky;left:12px;display:inline-flex;align-items:center;gap:22px;}
   .ord-cards .oc-thead{height:40px;align-items:center;background:#F5F7FA;color:#909399;font-size:14px;font-weight:700;border-bottom:1px solid #EBEEF5;}
   .ord-cards .oc-sel{width:44px;flex:none;display:flex;align-items:center;justify-content:center;padding-top:2px;}
   .ord-cards .oc-cell{flex:none;padding:0 12px;font-size:14px;line-height:23px;color:#333;word-break:break-word;}
@@ -2533,6 +2539,11 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
   .po-nf-hh{font-size:13px;color:#303133;margin-bottom:8px;}
   /* §v8.9 行内按钮 lock：置灰不可点 */
   .act-lock{color:#c0c4cc;cursor:not-allowed;margin-right:8px;font-size:14px;vertical-align:middle;}
+  /* §v8.86 默认规范行操作文字 + 【更多 ▾】（system-design-spec §2.0⑧ 2026-12-07 改）：主色文字 14px，两项间距 16px */
+  .row-act-txt{margin-right:16px;vertical-align:middle;font-size:14px;}  /* 出处：规范§2.0⑧ */
+  .row-act-more{vertical-align:middle;}  /* 出处：规范§2.0⑧ */
+  .row-act-more-t{color:#3363FF;cursor:pointer;font-size:14px;white-space:nowrap;outline:none;}  /* 出处：规范§2.0⑧ */
+  .row-act-caret{font-size:10px;margin-left:2px;}  /* 出处：规范§2.0⑧ */
   /* §v8.7 posOrder.nfTable → 单据信息表格（本单所有单据一行一张） */
   .po-nft{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed;}
   .po-nft th{background:#f7f8fa;color:#999;font-weight:600;text-align:left;padding:8px 10px;border-bottom:1px solid #ebeef5;white-space:nowrap;}
@@ -3974,7 +3985,22 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
                    §行内操作可按行隐藏：动作写 {hideIf:'终态'} → 该行任一单元格文本含「终态」标记时不显示
                    （真系统「交易未完成 (Não Realizada)」是终态，不能再声明）-->
               <template #default="{row}">
-                <template v-for="(a,ai) in curActions" :key="ai">
+                <!-- §v8.86 选了默认 UI 规范：行操作一律文字；这一行可见的不超过 2 个全显示，超过 2 个只显示第 1 个 + 【更多 ▾】下拉放其余（按配置顺序；a.menu 的项展开参与计数）。
+                     页面写 rowActStyle:'icon' 可退回图标写法；没选默认规范的原型不受影响。 -->
+                <template v-if="actTextMode"><template v-for="(ra,rk) in [rowActs(row)]" :key="'ra'+rk">
+                  <template v-for="(a,ai) in (ra.length>2 ? ra.slice(0,1) : ra)" :key="'rt'+ai">
+                    <el-tooltip v-if="actLock(a,row)" placement="top" effect="dark" popper-class="th-tip-wide">
+                      <template #content><div style="white-space:pre-line;max-width:440px;line-height:1.7">{{ actLock(a,row) }}</div></template>
+                      <span class="act-lock">{{ btnLabel(a) }}</span>
+                    </el-tooltip>
+                    <el-link v-else type="primary" :underline="false" class="row-act-txt" @click="fireBtn(a,row)">{{ btnLabel(a) }}</el-link>
+                  </template>
+                  <el-dropdown v-if="ra.length>2" trigger="click" class="row-act-more" @command="i=>fireBtn(ra[i+1],row)">
+                    <span class="row-act-more-t">{{ T('more') }}<span class="row-act-caret">▾</span></span>
+                    <template #dropdown><el-dropdown-menu><el-dropdown-item v-for="(m,mi) in ra.slice(1)" :key="mi" :command="mi" :disabled="!!actLock(m,row)">{{ btnLabel(m) }}</el-dropdown-item></el-dropdown-menu></template>
+                  </el-dropdown>
+                </template></template>
+                <template v-else><template v-for="(a,ai) in curActions" :key="ai">
                 <template v-if="!actHidden(a,row) && !(a.menu && a.menu.every(m=>actHidden(m,row)))">
                   <!-- §a.menu：真系统行内「更多 ▾」下拉（生成采购单 / 开冲销单 / 导出），项走 fireBtn(项,row)（blockIf 照常生效） -->
                   <el-dropdown v-if="a.menu" trigger="click" style="margin-right:8px;vertical-align:middle" @command="i=>fireBtn(a.menu[i],row)">
@@ -3992,7 +4018,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
                   </el-tooltip>
                   <el-link v-else type="primary" :underline="false" style="margin-right:8px;vertical-align:middle" @click="fireBtn(a,row)">{{ btnLabel(a) }}</el-link>
                 </template>
-                </template>
+                </template></template>
               </template>
             </el-table-column>
           </el-table>
@@ -4007,16 +4033,27 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
               <span v-if="curActions && curActions.length" class="oc-cell oc-ops" :style="{width:curActionsWidth+'px'}">{{ T('ops') }}</span>
             </div>
             <div v-for="(row,ri) in curRows" :key="ri" class="oc-card" :data-annotation="ak(T('ops'))">
-              <div v-if="cardMetaOf(ri).head" class="oc-head">
+              <div v-if="cardMetaOf(ri).head" class="oc-head"><span class="oc-head-in">
                 <el-checkbox v-if="curSelectable" v-model="cardSel[ri]"><span></span></el-checkbox>
                 <span v-for="(h,hi) in cardMetaOf(ri).head" :key="hi" class="oc-h" v-html="cell(h)"></span>
-              </div>
+              </span></div>
               <div v-if="cardMetaOf(ri).alert" class="oc-alert" v-html="cell(cardMetaOf(ri).alert)"></div>
               <div class="oc-row oc-body" @click="onCellAct">
                 <span v-if="curSelectable" class="oc-sel"></span>
                 <span v-for="(g,gi) in colTree" :key="gi" class="oc-cell" :style="{width:g.width+'px'}" v-html="cell(row[g.idx])"></span>
                 <span v-if="curActions && curActions.length" class="oc-cell oc-ops" :style="{width:curActionsWidth+'px'}">
-                  <template v-for="(a,ai) in curActions" :key="ai">
+                  <!-- §v8.86 卡片式表格同列表：默认规范下文字 + 超过 2 个收进【更多 ▾】 -->
+                  <template v-if="actTextMode"><template v-for="(ra,rk) in [rowActs(row)]" :key="'ra'+rk">
+                    <template v-for="(a,ai) in (ra.length>2 ? ra.slice(0,1) : ra)" :key="'rt'+ai">
+                      <span v-if="actLock(a,row)" class="act-lock" :title="actLock(a,row)">{{ btnLabel(a) }}</span>
+                      <el-link v-else type="primary" :underline="false" class="row-act-txt" @click="fireBtn(a,row)">{{ btnLabel(a) }}</el-link>
+                    </template>
+                    <el-dropdown v-if="ra.length>2" trigger="click" class="row-act-more" @command="i=>fireBtn(ra[i+1],row)">
+                      <span class="row-act-more-t">{{ T('more') }}<span class="row-act-caret">▾</span></span>
+                      <template #dropdown><el-dropdown-menu><el-dropdown-item v-for="(m,mi) in ra.slice(1)" :key="mi" :command="mi" :disabled="!!actLock(m,row)">{{ btnLabel(m) }}</el-dropdown-item></el-dropdown-menu></template>
+                    </el-dropdown>
+                  </template></template>
+                  <template v-else><template v-for="(a,ai) in curActions" :key="ai">
                     <template v-if="!actHidden(a,row)">
                       <el-tooltip v-if="actIcon(a)" :content="btnLabel(a)" placement="top">
                         <!-- actIcon 返回的是 SVG 字符串，必须 v-html；文本插值会把 SVG 源码当字打印出来
@@ -4025,7 +4062,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
                       </el-tooltip>
                       <el-link v-else type="primary" :underline="false" style="margin-right:8px" @click="fireBtn(a,row)">{{ btnLabel(a) }}</el-link>
                     </template>
-                  </template>
+                  </template></template>
                 </span>
               </div>
               <div v-if="cardMetaOf(ri).foot" class="oc-foot" v-html="cell(cardMetaOf(ri).foot)"></div>
@@ -11420,11 +11457,26 @@ function initAnnotationLayer() {   /* ← 在宿主 onMounted 里调用一次 */
       const HINT_COLORS={red:'#d93026',orange:'#E6912B',blue:'#3363FF',green:'#3f8f2f',gray:'#909399'};
       function hintColor(c){ return HINT_COLORS[c]||'#66778d'; }
       /* 操作列宽度：按动作数量给（文字链接比图标占宽），否则多个动作会被挤掉 */
+      /* §v8.86 行操作文字模式（选了默认 UI 规范时默认开启；页面 rowActStyle:'icon' 退回图标）。
+         rowActs(row)：这一行实际可见的动作，按配置顺序；a.menu 的下拉项展开后逐个参与（隐藏的不算） */
+      const actTextMode = computed(()=> _STRICT && pick2('rowActStyle')!=='icon');
+      function rowActs(row){ const out=[]; (curActions.value||[]).forEach(x=>{ if(!x || actHidden(x,row)) return;
+        if(x.menu){ x.menu.forEach(m=>{ if(m && !actHidden(m,row)) out.push(m); }); } else out.push(x); }); return out; }
       const curActionsWidth = computed(()=>{
         /* §显式列宽(v1.6)：cfg.actionsWidth（或 byStatus 分支里的同名键）→ 直接用实测值，
            不写才走下面的估算。用于「视觉与真实系统逐像素一致」的拷贝场景。 */
-        const fixed = pick2('actionsWidth'); if (fixed) return fixed;
         const a = curActions.value; if(!a || !a.length) return 120;
+        /* §v8.86 默认规范文字模式：一行最多露 2 个字（≤2 个时）或 1 个字 + 【更多 ▾】，按最长文案估宽；页面写的 actionsWidth 是按图标量的，文字模式不用 */
+        if (actTextMode.value) {
+          const flat = []; a.forEach(x=>{ if(!x) return; if(x.menu) x.menu.forEach(m=>m&&flat.push(m)); else flat.push(x); });
+          const w = x=>{ const s=String(btnLabel(x)||''); let n=0; for(const ch of s) n += /[\u0000-ÿ]/.test(ch) ? 8 : 14; return n; };
+          const ws = flat.map(w).sort((p,q)=>q-p);
+          const maxRow = (()=>{ let m=0; ((curRows.value)||[]).forEach(r=>{ try{ m=Math.max(m, rowActs(r).length); }catch(e){} }); return m || Math.min(flat.length, 3); })();
+          const more = w({label:T('more')}) + 12;
+          const need = maxRow > 2 ? (ws[0]||28) + 16 + more : (ws[0]||28) + (maxRow > 1 ? 16 + (ws[1]||28) : 0);
+          return Math.max(90, need + 32);
+        }
+        const fixed = pick2('actionsWidth'); if (fixed) return fixed;
         /* showIf/hideIf 的动作是「按行互斥」的：同一行最多显示一部分，不该按全量算宽（否则操作列虚胖）。
            取「可能同时出现的最大条数」= 无 showIf/hideIf 的常显项 + 各分支里最多的一支。近似：减去被 showIf 排他的条数。2026-08-19 */
         const always = a.filter(x=>!(x&&(x.showIf||x.hideIf)));
@@ -15228,7 +15280,7 @@ function initAnnotationLayer() {   /* ← 在宿主 onMounted 里调用一次 */
         colsDlgOpen,hiddenCols,colsDlgList,colsAllState,colsToggle,colsToggleAll,colsReset,colTreeShown,
         strictSpec,strictVals,rngSep,pfTxt,pfErr,pfFooter,pfDateFmt,nfOf,doCopy,reviewItems,reviewTotal,curSumRow,sumRowMethod,tbLabel,autoRecalc,pnClosed,qrPick,qrKey,cmpOn,cmpKind,pgSize,curListTools,curFilterRightBtn,curFilterBtnRight,cellPopShow,cellPopHide,curMoreFilter,mfRefEl,setMfRef,comboMatch,mfOpen,mfDraft,mfToggle,mfReset,mfOk,curTotalsPos,curToolsPos,curSortBtn,curTotalsBtn,curHideListTitle,curPrimaryBtn,curPrimaryBtnTop,curListHelp,curSelectable,failMap,bandLv,bandCellStyle,canFire,setFlagSw,flagOff,pfLocked,pfTblRows,pfLookup,pfFv,pfFiltOpts,pfFiltGo,pfFiltReset,pfTblAll,pfOrdOn,pfOrd,pfSideOn,pfSideCur,pfSideGo,pfSideNavStyle,pfSideCls,bandWayOk,doGoto,doDownload,doTransition,dvSearchField,dvHeadState,dvHeadToggle,cbAllState,cbAllToggle,curNoPager,curPageForm,curCustom,curFlowSteps,curEmptyState,curPageBack,curNote,dlgInfoOpen,dlgInfoFoldable,showSelToolbar,msOpen,msKw,msDraft,msVisible,msToggle,msPick,msAllChecked,msSetAll,msSave,msCancel,msSummary,dlgFilterModel,dlgRadio,dlgTables,secTab,secIsTabs,secPanes,secTabsBind,secPaneBind,curQuickFilters,qfOn,qfPick,curListTotals,curColumns,colTree,b64page,goTopItem,pageIn,curActions,curLinkCols,curSelActions,curStatusTabs,curListTitle,curFilters,curAlert,curAlertTitle,
         dvSearch,dvVisRows,bulkEdit,recalcReturn,dlgOk,dlgClose,dlgCancel,dlgBeforeClose,
-        actHidden,curActionsWidth,fdShow,hintColor,dtShortcuts,optDisabledReason,onCellAct,dvMergeFirst,loading,doSearch,comboPaste,goPanel,panelCountOf,navCount,qfCount,goTab,stCount,curSubTabs,subLine,activeSub,goSub,subCount,curHidePanel,tblSpan,renderRows,rowSpan,rowSelectable,rowClass,curFails };
+        actHidden,actTextMode,rowActs,curActionsWidth,fdShow,hintColor,dtShortcuts,optDisabledReason,onCellAct,dvMergeFirst,loading,doSearch,comboPaste,goPanel,panelCountOf,navCount,qfCount,goTab,stCount,curSubTabs,subLine,activeSub,goSub,subCount,curHidePanel,tblSpan,renderRows,rowSpan,rowSelectable,rowClass,curFails };
     }
   }).use(ElementPlus).mount('#app');
 })();
