@@ -1,5 +1,6 @@
 <!-- ╔══════════════════════════════════════════════════════════════════════╗
      原型骨架（装配器结构唯一源）· prototype-skeleton · v8.11 （2026-11-10）
+     v8.85（2026-12-07）：弹窗 editFrom 回显修正（“--”带成空、DD/MM/YYYY 日期不再日月颠倒）推广到所有原型，原来只对选了默认 UI 规范的原型生效。
      v8.84（2026-12-07）：① 选了默认 UI 规范的原型：整页表单表格 ctrl:'del'、弹窗表格 del:true、弹窗表格 ctrl:'del' 的“删除这一行”按规范 §2.0⑧ 出细线图标（没选 = 照旧文字 / 🗑）；
             ② 整页表单表格 ctrl:'link' 的链接可写 icon（与弹窗表格同一写法，写了出图标、悬停显示文字，不写照旧）；③ 列表筛选区 v-for 的 key 带页面 id（切页时单选下拉不再被当成多选复用，修 s.selected.slice 报错）；
             ④ 选了默认 UI 规范的原型：弹窗 editFrom 回显时，列表空值“--”带进来为空，日期“DD/MM/YYYY”按日/月转成日期框能读的 YYYY-MM-DD（原来 01/10 被读成 1 月 10 日）。
@@ -10354,7 +10355,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
           fl.forEach(f=>{ if(f && f.editFrom!=null){ const v=(row[f.editFrom]==null||row[f.editFrom]==='') && f.editDefault!=null ? f.editDefault : row[f.editFrom]; f.value = v==null ? '' : (typeof v==='object' ? (v.__hidden ? v.value : (v.t!=null ? L(v.t) : L(v))) : v); if(typeof f.value==='string') f.value=f.value.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim(); if(f.editRe && typeof f.value==='string'){ try{ const _m=f.value.match(new RegExp(f.editRe)); if(_m) f.value=_m[1]!=null?_m[1]:_m[0]; }catch(e){} } f._err=''; } }); }   /* §2375 fd.editRe:'正则' → 带出的值再按正则取第 1 组（原订单号格是“单号 + 类型”，只取单号）；不配不生效 */
         /* §v8.84 回显修正：①列表里的空值占位“--”带进弹窗是空，不是“--”；②日期字段带出“DD/MM/YYYY”（项目日期格式不是 MM 开头时）转成 YYYY-MM-DD 再给日期框，
            否则日期框按月/日读，01/10/2026（10 月 1 日）会变成 1 月 10 日 */
-        if(row && _STRICT){ const d7=cfg.value.dialogs[name];   /* 暂只对选了默认 UI 规范的原型生效（改共用件只动点名位置；推广到全部原型等用户定） */ [].concat(...(d7.sections||[]).map(s=>(s&&s.fields)||[]), d7.fields||[]).forEach(f=>{ if(!f || f.editFrom==null || typeof f.value!=='string') return;
+        if(row){ const d7=cfg.value.dialogs[name];   /* v8.85（2026-12-07 用户确认推广）：所有原型都生效，不再只限选了默认 UI 规范的原型 */ [].concat(...(d7.sections||[]).map(s=>(s&&s.fields)||[]), d7.fields||[]).forEach(f=>{ if(!f || f.editFrom==null || typeof f.value!=='string') return;
             if(f.value==='--') { f.value=''; return; }
             if(f.type==='date' && !f.range){ const m=f.value.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/); if(m){ const mmFirst=/^MM/i.test(String((typeof DATE_FMT!=='undefined'&&DATE_FMT)||'')); const dd=mmFirst?m[2]:m[1], mo=mmFirst?m[1]:m[2]; f.value=m[3]+'-'+String(mo).padStart(2,'0')+'-'+String(dd).padStart(2,'0'); } } }); }
         if(row){ const d6=cfg.value.dialogs[name]; [].concat(...(d6.sections||[]).map(s=>(s&&s.fields)||[]), d6.fields||[]).forEach(f=>dlgEditPost(f,row)); }   /* §v8.63（2402）editAlt / lookup / showRe */

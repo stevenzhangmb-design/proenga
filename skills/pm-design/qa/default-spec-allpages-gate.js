@@ -388,6 +388,19 @@ async function audit(deliv, opts) {
   return { findings, visited, notes };
 }
 
+/* 用户确认过的例外（project-data 顶层 "_specExceptions":[{"page":"<页id>","rule":"<规则号>","reason":"<用户确认的理由>"}]）：
+   页 id + 规则号 + 理由三样齐全才认，命中的偏离不判红、单独列出；理由空 / 页或规则对不上一律照常判红。只作用于写了它的那份原型。 */
+function applyExceptions(findings, pd) {
+  const ex = (pd && Array.isArray(pd._specExceptions) ? pd._specExceptions : []).filter(e => e && e.page && e.rule && String(e.reason || '').trim());
+  const kept = [], waived = [];
+  for (const f of findings) {
+    const pid = String(f.page).split('（')[0];
+    const hit = ex.find(e => e.page === pid && e.rule === f.rule);
+    (hit ? waived : kept).push(hit ? Object.assign({ reason: hit.reason }, f) : f);
+  }
+  return { kept, waived };
+}
+
 function report(res, label) {
   const { findings, visited, notes } = res;
   const byPage = new Map();
@@ -485,6 +498,11 @@ async function selfTest() {
     try { fs.rmSync(strictF, { force: true }); } catch (_) {}
   } else { red++; console.log('  ✗ ⑤ 随包样例里没找到装配器注入的 STRICT_SPEC 常量（装配器没升级？）'); }
   try { fs.rmSync(broken, { force: true }); } catch (_) {}
+  /* ⑥ 用户确认的例外：页 + 规则 + 理由齐全才放行，缺理由 / 规则不符照样红 */
+  { const fd = [{ page: 'p1（扫描）', rule: 'W1', where: '整页表单', msg: 'x' }, { page: 'p1（扫描）', rule: 'T1', where: '表格', msg: 'y' }, { page: 'p2', rule: 'W1', where: '整页表单', msg: 'z' }];
+    const a = applyExceptions(fd, { _specExceptions: [{ page: 'p1', rule: 'W1', reason: '用户确认' }, { page: 'p2', rule: 'W1', reason: ' ' }] });
+    const ok6 = a.waived.length === 1 && a.waived[0].page === 'p1（扫描）' && a.kept.length === 2 && applyExceptions(fd, null).kept.length === 3;
+    if (!ok6) { red++; console.log('  ✗ ⑥ 例外写法判错：' + JSON.stringify(a)); } else console.log('  ⑥ 用户确认的例外（页+规则+理由齐全才不判红） ✓'); }
   console.log(red ? '  ❌ 自测未过（' + red + ' 项）' : '  ✅ 自测通过');
   process.exit(red ? 1 : 0);
 }
@@ -510,7 +528,10 @@ async function selfTest() {
   const pages = flag('--pages') ? flag('--pages').split(',').map(s => s.trim()).filter(Boolean) : null;
   const t0 = Date.now();
   const res = await audit(deliv, { pages, noDialogs: argv.includes('--no-dialogs') });
+  const exr = applyExceptions(res.findings, pd);
+  res.findings = exr.kept;
   report(res);
+  if (exr.waived.length) { console.log('  ⓘ 用户确认的例外 ' + exr.waived.length + ' 处（_specExceptions，不判红）：'); const sx = new Set(); exr.waived.forEach(f => { const l = '      · ' + f.page + ' [' + f.rule + '] ' + f.where + '：' + f.msg + ' —— 理由：' + f.reason; if (!sx.has(l)) { sx.add(l); console.log(l); } }); }
   console.log('  （耗时 ' + ((Date.now() - t0) / 1000).toFixed(1) + ' 秒）');
   if (!res.visited.length) { console.log('  ❌ 一页都没验到，不算通过'); process.exit(warnOnly ? 0 : 1); }
   if (res.findings.length) {

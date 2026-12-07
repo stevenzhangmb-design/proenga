@@ -71,6 +71,22 @@ if ($Quick) {
   }
   Remove-Item $tmp -ErrorAction SilentlyContinue
   Write-Output ("✅ 交付件已更新（快速模式 {0:N1} 秒，从脚本启动算起）：{1}" -f $swAll.Elapsed.TotalSeconds, $Out)
+  # §2026-12-07 用户明令「改一处就只扫那个改动点」：没手动指定范围时，自己算出改了哪几页。
+  #   算法在 qa/changed-pages.js（源数据和它旁边的改前基线逐页比，48MB 的项目实测 0.9 秒）。
+  #   只有明确算出「就这几页」才用；没有基线、全局配置变了、算不出来，一律留空 = 走全量，宁可多验不少验。
+  #   注意：后台那次仍是全量，那是有意的兜底（报告里的 PASS 代表全量通过），不是漏改。
+  if ([string]::IsNullOrEmpty($Pages)) {
+    $cp = Join-Path $here "qa\changed-pages.js"
+    if (Test-Path $cp) {
+      $auto = (node $cp $ProjectData 2>$null | Select-Object -First 1)
+      if ($auto -and $auto -ne "ALL" -and $auto -ne "NONE") {
+        $Pages = $auto
+        Write-Output "   自己算出这次改了这几页：$Pages（只验这几页；后台仍跑全量兜底）"
+      } elseif ($auto -eq "NONE") {
+        Write-Output "   和改前基线比对：页内容一个都没变（只验全量兜底那一次）"
+      }
+    }
+  }
   # 只验改动涉及的页（可选，~3 秒/页），同步跑，红了立刻知道
   if (-not [string]::IsNullOrEmpty($Pages)) {
     node (Join-Path $here "qa\deliverable-verify-gate.js") $Out $ProjectData --pages $Pages | Select-Object -Last 2

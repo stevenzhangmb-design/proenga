@@ -22,8 +22,15 @@
    ════════════════════════════════════════════════════════════════════════ */
 'use strict';
 try { require('../../_shared/qa/_tmp-sandbox'); } catch (_) {}
+/* §2026-12-07 提速：原来对每个文件 fork 一次 `node --check`，几百个文件 = 几百次进程启动，
+   实测 10.6 秒里几乎全是进程开销，和文件大小基本无关。
+   改成在本进程里用 vm.Script 逐份编译——编译器是同一个，语法错一个不少地照样抓到，
+   只是省掉了反复起进程。判定逻辑一个字没变：编译不过 = 红。
+   （仍保留 `node --check` 作为兜底：vm 对少数语法（顶层 await 之类）的报错位置不如它清楚，
+     所以编译失败时再 fork 一次拿更准的报错文本，反正这条路只在真有错时才走。） */
 const fs = require('fs');
 const path = require('path');
+const vm = require('vm');
 const { execFileSync } = require('child_process');
 
 const dirs = [
@@ -37,14 +44,30 @@ dirs.forEach(d => {
   if (!fs.existsSync(d)) return;
   fs.readdirSync(d).filter(f => /\.js$/.test(f)).forEach(f => {
     const p = path.join(d, f);
-    try { fs.statSync(p).isFile(); } catch (_) { return; }
+    try { if (!fs.statSync(p).isFile()) return; } catch (_) { return; }
     checked++;
+    let src;
+    try { src = fs.readFileSync(p, 'utf8'); } catch (_) { return; }
     try {
-      execFileSync(process.execPath, ['--check', p], { stdio: ['ignore', 'ignore', 'pipe'] });
+      /* 两处必须跟 node 加载时保持一致，否则会把好文件判成语法错：
+         ① 开头的 #!/usr/bin/env node 要剥掉——node 自己会剥，vm 不会，不剥的话 123 个文件里有 89 个
+            会报「Invalid or unexpected token」，然后全部退回去 fork，等于白改（2026-12-07 当场踩到）。
+            换成 // 而不是删掉，是为了让报错行号还对得上原文件。
+         ② CommonJS 模块体外面本来就裹着一层函数，按函数体编译才和实际加载一致
+            （否则文件里顶层的 return 会被判成语法错）。 */
+      const body = src.replace(/^#![^\n]*/, '//');
+      new vm.Script('(function(exports,require,module,__filename,__dirname){' + body + '\n})', { filename: p });
     } catch (e) {
-      const msg = String(e.stderr || e.message).split('\n')
-        .filter(l => /SyntaxError|^\s*\^|:\d+$/.test(l)).slice(0, 3).join(' / ');
-      bad.push({ 文件: path.relative(path.resolve(__dirname, '../../..'), p), 错: msg || '语法错' });
+      /* 真有错时再 fork 一次，拿 node 自己那份更清楚的报错位置 */
+      let msg = '';
+      try {
+        execFileSync(process.execPath, ['--check', p], { stdio: ['ignore', 'ignore', 'pipe'] });
+        return;                              // node 说没问题就以它为准（极少数包裹方式差异）
+      } catch (e2) {
+        msg = String(e2.stderr || e2.message).split('\n')
+          .filter(l => /SyntaxError|^\s*\^|:\d+$/.test(l)).slice(0, 3).join(' / ');
+      }
+      bad.push({ 文件: path.relative(path.resolve(__dirname, '../../..'), p), 错: msg || String(e.message).slice(0, 120) || '语法错' });
     }
   });
 });

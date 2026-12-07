@@ -22,6 +22,8 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
+/* 只取顶层一个字段的单遍字节扫描，别为一个字段解析整份几十 MB 的数据（见下方 srcs 处注释） */
+const { readTopField } = require('../../pm-design/qa/pd-top-field');
 
 let input = '';
 process.stdin.on('data', c => { input += c; });
@@ -40,12 +42,18 @@ process.stdin.on('end', () => {
   for (const d of dirs) {
     let files = [];
     try { files = fs.readdirSync(d); } catch (_) { continue; }
-    const srcs = files.filter(f => /project-data.*\.json$/i.test(f) && !/\.bak[-.]/i.test(f));
+    /* §2026-12-07 这里原来对每个匹配到的文件做完整 JSON.parse，只为读一个 _deliverable 字段。
+       实测匹配到 11 个文件共 174.3MB，其中 86MB 是 .audit-base（改前基线，压根不该读）。
+       这是每轮收工都要交的固定税，而且随项目长大线性变慢。
+       改两处：① 把基线、标注、映射、备份这几类排除掉（口径跟 _stop-hook-prototype-check.js 对齐）；
+              ② 改用单遍字节扫描只取顶层字段，40MB 文件实测 256ms → 67ms，取到的值一致。 */
+    const srcs = files.filter(f => /project-data.*\.json$/i.test(f)
+      && !/\.bak[-.]/i.test(f)
+      && !/\.(audit-base|annotations|anno-map)\./i.test(f));
     for (const s of srcs) {
       const sp = path.join(d, s);
-      let data = null;
-      try { data = JSON.parse(fs.readFileSync(sp, 'utf8')); } catch (_) { continue; }
-      const deliv = data && data._deliverable;
+      let deliv = null;
+      try { deliv = readTopField(sp, '_deliverable'); } catch (_) { continue; }
       if (!deliv || !fs.existsSync(deliv)) continue;
       const st = fs.statSync(sp).mtimeMs, dt = fs.statSync(deliv).mtimeMs;
       if (st > dt + 2000) stale.push({ src: sp, out: deliv, lag: Math.round((st - dt) / 1000) });
@@ -59,6 +67,9 @@ process.stdin.on('end', () => {
   if (process.platform === 'win32' && fs.existsSync(ps)) {
     for (const o of stale) {
       try {
+        /* §2026-12-07「改一处就只扫那个改动点」：这里不自己算范围，交给 rebuild-deliverable.ps1——
+           它在快速模式下没收到范围时会调 qa/changed-pages.js 自己算（源数据与改前基线逐页比）。
+           放在脚本那一边，是为了让手动重建和自动重建走同一套判定，不出现两处逻辑分叉。 */
         execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ps,
           '-ProjectData', o.src, '-Quick'], { timeout: 120000, stdio: 'ignore' });
         // 复核：重建后交付件必须真的变新了，否则算失败（防止脚本静默跳过）

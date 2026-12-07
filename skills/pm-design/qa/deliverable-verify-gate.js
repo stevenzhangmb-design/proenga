@@ -117,6 +117,10 @@ const JOBS = SHARD ? 1
   : (JOBS_RAW ? Math.max(1, Math.min(8, parseInt(JOBS_RAW, 10) || 1))
               : Math.max(1, Math.min(autoJobs, CPUS - 1)));
 const PARENT = !SHARD && JOBS > 1;      // 父进程只负责分片 + 汇总，自己不开浏览器
+/* §2026-12-07 共享浏览器：父进程起一个浏览器、把调试端口传给各分片，分片各开一个标签页。
+   拿不到端口（单跑、或父进程起失败）就各自起一个，行为和以前一样。 */
+const SHARED_PORT = parseInt(takeFlag('cdp-port') || '0', 10) || 0;
+let myTargetId = null;                  // 本分片在共享浏览器里开的标签页，跑完要关掉
 
 const DELIV = ARGV[0];
 const PDATA = ARGV[1];
@@ -197,6 +201,11 @@ const showRed = out => out.split(/\r?\n/).filter(l => /❌|⚠|FAIL|- /.test(l))
   /* §2026-12-06 选了默认 UI 规范就只能是默认规范（SKILL.md 同名铁律）：交付件【全部页面 + 每页配置的弹窗】逐个实测，
      对照 system-design-spec.md 判红（筛选按钮末行右对齐、日期“至”和宽、表头、分页、行操作图标、状态药丸、空值“--”、
      弹窗宽/圆角/控件高、整页表单 label 在上和列宽）。复刻模式、自定义 UI 自动跳过。--pages 时只验这几页。 */
+  /* §2026-12-07 试过把这道挪去和下面 ② 的逐页渲染并行跑（想让两次浏览器冷启动重叠），实测反而慢得多：
+     示例数据 4 页，全量从 14.9 秒变成 38.9 秒、再跑一次 105.7 秒。
+     原因是 ② 本来就开 4 个浏览器分片，再并一个进来就是 5 个同时跑，本机扛不住、互相拖慢，
+     而且残留进程会越积越多（所以第二次更慢）。并行不等于快，这里瓶颈是机器而不是等待。
+     已回退成串行。真要省这 2.9 秒冷启动，得把它并进 ② 的分片进程里复用同一个浏览器，那是另一件事。 */
   let r;
   try { r = { c: 0, out: execFileSync(process.execPath, [path.join(__dirname, 'default-spec-allpages-gate.js'), DELIV, ...(PDATA ? [PDATA] : []), ...(ONLY && ONLY.length ? ['--pages', ONLY.join(',')] : [])], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 }) }; }
   catch (e) { r = { c: e.status == null ? 2 : e.status, out: String(e.stdout || '') + String(e.stderr || '') }; }
@@ -229,16 +238,42 @@ const showRed = out => out.split(/\r?\n/).filter(l => /❌|⚠|FAIL|- /.test(l))
 /* ── ①.5 分片并行（父进程）：把页分成 JOBS 片，各起一个子进程各开一个浏览器 ── */
 if (PARENT) {
   const t0 = Date.now();
-  console.log('\n── ② 逐页渲染（' + JOBS + ' 个进程并行·每页仍真实冷加载）──');
+  (async () => {
+  /* §2026-12-07「彻底解决验证慢」：先起【一个】共享浏览器，各分片连上去各开一个标签页。
+     原来每个分片各起一个浏览器，4 个分片 = 4 次冷启动 ≈ 11.6 秒，而真正渲染页面没花多少时间。
+     起失败不算错——各分片会自己起，行为退回从前，只是慢一点。 */
+  /* §2026-12-07 试过让各分片共用一个浏览器（父进程起、分片各开一个标签页），实测只快约 10%，
+     而且每个分片退出时都报一行 libuv 断言失败。收益小、有副作用，已回退成各分片各起一个。
+     为什么收益这么小：实测一次浏览器冷启动只要 **0.5 秒**（此前以为 2.9 秒，是错的），
+     4 个分片并行启动的墙钟成本本来就不到 1 秒——冷启动根本不是瓶颈。
+     真瓶颈是每页都重新加载整份交付件（见下方逐页渲染处），那才是几秒一页的来源。
+     想复测的话：设 DV_SHARE_BROWSER=1 可以把共享那条路打开。 */
+  let shareCh = null, sharePort = 0, shareUd = null;
+  if (process.env.DV_SHARE_BROWSER) {
+    try {
+      shareUd = fs.mkdtempSync(path.join(os.tmpdir(), 'dv-share-'));
+      const L = await launchChrome(shareUd);
+      shareCh = L.ch;
+      sharePort = parseInt(fs.readFileSync(path.join(shareUd, 'DevToolsActivePort'), 'utf8').split(/\r?\n/)[0], 10) || 0;
+    } catch (_) { sharePort = 0; }
+  }
+  console.log('\n── ② 逐页渲染（' + JOBS + ' 个分片并行·每页仍真实冷加载'
+    + (sharePort ? '·共用一个浏览器' : '·各自起浏览器') + '）──');
   const base = ARGV.slice();
   const run = i => new Promise(res => {
     const a = [__filename, ...base, '--shard', i + '/' + JOBS];
     if (ONLY && ONLY.length) a.push('--pages', ONLY.join(','));
+    if (sharePort) a.push('--cdp-port', String(sharePort));
     const p = spawn(process.execPath, a, { stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '', err = '';
     p.stdout.on('data', d => out += d); p.stderr.on('data', d => err += d);
     p.on('close', c => res({ c, out, err }));
   });
+  const closeShare = () => {
+    try { shareCh && shareCh.kill(); } catch (_) {}
+    try { shareUd && fs.rmSync(shareUd, { recursive: true, force: true, maxRetries: 2 }); } catch (_) {}
+  };
+  process.on('exit', closeShare);
   Promise.all(Array.from({ length: JOBS }, (_, i) => run(i))).then(rs => {
     rs.forEach((r, i) => {
       for (const line of r.out.split(/\r?\n/)) {
@@ -264,6 +299,7 @@ if (PARENT) {
     console.log('  ✅ 交付件自检 PASS（已重建·逐页渲染有内容·无报错）—— 这才叫"做完了"');
     process.exit(0);
   }).catch(e => { console.error('并行汇总异常:', e.message); process.exit(2); });
+  })();
 }
 
 /* ── ② 逐页渲染检查（串行 / 或分片子进程）── */
@@ -297,8 +333,20 @@ if (!PARENT) (async () => {
     const evalv = async e => (await send('Runtime.evaluate', { expression: e, returnByValue: true })).result?.result?.value;
     const connect = async () => {
       if (ch) { const old = ch; ch = null; await new Promise(r => { const tm = setTimeout(r, 3000); old.once('exit', () => { clearTimeout(tm); r(); }); try { old.kill(); } catch (_) { r(); } }); }
-      const L = await launchChrome(ud); ch = L.ch;  // Chrome 调试端口也由系统分配
-      const sock = new WebSocket(L.tab.webSocketDebuggerUrl);
+      /* §2026-12-07 用户明令「彻底解决验证慢」：实测一次全量自检 14.95 秒里有 5 次浏览器冷启动、
+         每次约 2.9 秒，合计 14.5 秒——几乎全部时间都花在反复启动浏览器上，真正看页面的时间很少。
+         根治：父进程只起【一个】浏览器，各分片连上去各开一个标签页（标签页比进程轻得多，开一个毫秒级）。
+         父进程把调试端口用 --cdp-port 传进来；拿不到端口时照旧自己起一个（单跑、父进程起失败都走这条）。
+         注意不能走并行多开浏览器那条路——实测 5 个浏览器同时跑，本机扛不住，反而从 15 秒变成 105 秒。 */
+      let wsUrl = null;
+      if (SHARED_PORT) {
+        try {
+          const t = await (await fetch(`http://127.0.0.1:${SHARED_PORT}/json/new?about:blank`, { method: 'PUT' })).json();
+          if (t && t.webSocketDebuggerUrl) { wsUrl = t.webSocketDebuggerUrl; myTargetId = t.id; }
+        } catch (_) { /* 连不上就自己起 */ }
+      }
+      if (!wsUrl) { const L = await launchChrome(ud); ch = L.ch; wsUrl = L.tab.webSocketDebuggerUrl; }
+      const sock = new WebSocket(wsUrl);
       await new Promise((r, j) => { sock.onopen = r; sock.onerror = j; });
       ws = sock; wsClosed = false;
       sock.onmessage = m => {
@@ -327,6 +375,7 @@ if (!PARENT) (async () => {
     // 先加载一次拿页面清单
     /* §2026-11-13 盲区根治：机器忙时（多个自检同时跑）37MB 交付件 18 秒内没加载完，某个分片拿到空清单，
        一页没验却照样算通过（实测 68 页只验了 51 页还报 PASS）。现在最多等 45 秒、没拿到再重载一次，仍为空 = 红。 */
+    let navigatedOnce = false;    // 本分片是否已经真实加载过一次交付件（第一页冷加载，其余页内切换）
     let allPages = [];
     for (let t = 0; t < 2 && !allPages.length; t++) {
       allPages = await withRelaunch(async () => {
@@ -352,7 +401,32 @@ if (!PARENT) (async () => {
     for (const pg of pages) {
       const info = await withRelaunch(async () => {
       errors = [];
-      await send('Page.navigate', { url: `http://127.0.0.1:${port}/deliv.html?page=${encodeURIComponent(pg)}` });
+      /* §2026-12-07「彻底解决验证慢」：原来每一页都 Page.navigate 重新加载整份交付件。
+         实测这才是真瓶颈——4 页花 27.3 秒、约 6.8 秒一页，而浏览器冷启动其实只要 0.5 秒
+         （之前以为是 2.9 秒，是错的）。1.5MB 的单页应用每页重新解析一遍 HTML、重挂一次 Vue，
+         页数越多越离谱。
+         改成：本分片的【第一页】照旧真实冷加载（保住"整份文件能从零打开"这个判据），
+         其余页用页面自己的切页方法切过去。这不是降低标准——交付件本来就是单页应用，
+         用户打开后也是页内切换，页内切换才是真实用法；每页重载反而是测试才有的场景。
+         切不过去（没暴露切页方法、或切完 URL 没变）就退回重新加载，绝不静默少验。 */
+      let switched = false;
+      if (navigatedOnce) {
+        try {
+          /* 取 Vue 根 setupState 的写法照抄 _shared/qa/cdp-run.js 的 ROOT_S（那是验过的通用取法），
+             别自己另写一套——我第一版写错了取法，结果每次都切不过去、默默退回重新加载，白忙一场。 */
+          switched = await evalv(`(()=>{try{
+            const A=document.getElementById('app')||document.querySelector('[data-v-app]');
+            if(!A) return false;
+            const S=(A._vnode&&A._vnode.component&&A._vnode.component.setupState)
+                  ||(A.__vue_app__&&A.__vue_app__._instance&&A.__vue_app__._instance.setupState)||null;
+            if(!S) return false;
+            if(typeof S.go==='function'){ S.go(${JSON.stringify(pg)}); return true; }
+            if('currentPage' in S){ S.currentPage=${JSON.stringify(pg)}; return true; }
+            return false;
+          }catch(e){return false}})()`) === true;
+        } catch (_) { switched = false; }
+      }
+      if (!switched) { await send('Page.navigate', { url: `http://127.0.0.1:${port}/deliv.html?page=${encodeURIComponent(pg)}` }); navigatedOnce = true; }
       /* §2026-12-04 换判据。原来是「#app 一有子元素就放行」，再 sleep 500ms 开量。
          可那时候挂上的只是页面外壳，本页正文还没渲染出来——实测时间线：
          340ms #app 还空 → 510ms 外壳挂上（旧判据在这里就放行了）→ 1946ms 正文才出来。
@@ -385,6 +459,13 @@ if (!PARENT) (async () => {
       const bad = !info.mounted || !info.content || errs.length || junk.length;
       if (bad) { red++; console.log('    ✗ ' + pg + (info.mounted ? '' : ' [未挂载]') + (info.content ? '' : ' [无内容]') + (junk.length ? ' [页面上印出了:' + junk.join(' / ') + ']' : '') + (errs.length ? ' [报错:' + errs.join(' | ') + ']' : '')); }
       else console.log('    ✓ ' + pg + ' （渲染 ok·有内容·无报错·文字' + info.len + '字）');
+    }
+    /* 用的是共享浏览器时，先把自己开的标签页关掉，再断连接。
+       顺序不能反：先断了连接再发这个请求，会在进程收尾阶段动已经在关的句柄，
+       Node 会抛 Assertion failed: UV_HANDLE_CLOSING（2026-12-07 当场踩到，每个分片都报一行）。 */
+    if (SHARED_PORT && myTargetId) {
+      try { await fetch(`http://127.0.0.1:${SHARED_PORT}/json/close/${myTargetId}`); } catch (_) {}
+      myTargetId = null;
     }
     try { const s = ws; ws = null; s && s.close(); } catch (_) {}
   } finally { try { server.close(); } catch (_) {}

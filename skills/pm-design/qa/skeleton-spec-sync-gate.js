@@ -163,8 +163,8 @@ const checks = [
     () => /ctrl==='del' && strictSpec" class="row-ic"/.test(sk) && /row\[ci\]\.del&&strictSpec" class="row-ic"/.test(sk)],
   ['骨架 列表筛选区 v-for key 带页面 id（切页单选/多选下拉不串·修 s.selected.slice 报错）',
     () => /v-for="\(f,i\) in curFilters" :key="currentPage\+'#'\+i"/.test(sk)],
-  ['骨架 弹窗 editFrom 回显：“--”转空、DD/MM/YYYY 日期按日/月转换',
-    () => /if\(f\.value==='--'\) \{ f\.value=''; return; \}/.test(sk) && /mmFirst=\/\^MM\/i/.test(sk)],
+  ['骨架 弹窗 editFrom 回显：“--”转空、DD/MM/YYYY 日期按日/月转换（v8.85 起所有原型生效，不许再限 _STRICT）',
+    () => /if\(f\.value==='--'\) \{ f\.value=''; return; \}/.test(sk) && /mmFirst=\/\^MM\/i/.test(sk) && /if\(row\)\{ const d7=/.test(sk) && !/if\(row && _STRICT\)\{ const d7=/.test(sk)],
 ];
 
 console.log('骨架↔规范同步闸 · 断言「规范写死的实现值，骨架里必须真有」');
