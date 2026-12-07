@@ -1,6 +1,6 @@
 {
  "_说明": "本文件由发布脚本自动生成，不要手工改。update-proenga.ps1 / update-proenga.sh 用它核对新版是否完整、判断哪些旧文件可以删除。",
- "version": "2026.12.07.13",
+ "version": "2026.12.08.1",
  "files": {
   ".agents/skills/dev-codegen/SKILL.md": "4ecaea1fd3899373f76ecd2cf6f84b03b13386ba",
   ".agents/skills/dev-prompts/SKILL.md": "624f7c3c3da8cc69e5a19863bb1d51c66ad93279",
@@ -53,12 +53,12 @@
   ".gitignore": "4c79d5bcfe93dbe43aa70c1ed11649d9d713fee9",
   ".mcp.json.example": "166f13e31ffc38be1a73b7ac9cb898f2ec19605d",
   "AGENTS.md": "9c2a615f73563232fcca450d1c05b9fc118b53fb",
-  "CHANGELOG.md": "a585936c3dbf3dda22d0e07cd12235bfda309237",
+  "CHANGELOG.md": "12ab8e67d64226c622112410530a8f075f15331a",
   "CLAUDE.md": "f9c5ecb6a4ca50b4d6b80b5754d52405c4f4e07b",
   "INSTALL.md": "ff7da8ec32ac5e79af4478ba485cd0f0e94f88d4",
   "LICENSE": "af7501a71a5774098519eee4324ab75cc73d9a4a",
   "README.md": "677446ee2ab8fcb97416b9c4e17342df59f25f89",
-  "VERSION": "9c1e15b83063bee82e1f1b3bf520d17cd32277ee",
+  "VERSION": "40db69b8304a0c4780f5bc9786e48a600309cbf0",
   "anno-server/anno-config.example.json": "53f8a23cf9689de61d17667d2dac99bc0cc64b9f",
   "anno-server/assemble-once.js": "9df4eb3cde539a64cdb92deb723283ad82ffa5c4",
   "anno-server/build-shared-generator.js": "14d491f41d75ed20df4f0e88a34eefa83915b639",
@@ -126,7 +126,7 @@
   "skills/pm-design/components/annotation-layer.html": "ab0ff7b134260ce2a0c094ed2862a42e4c49e758",
   "skills/pm-design/components/host-shell.html": "acd5ff6f9442c671ac28300abacfb1d2da1f6f18",
   "skills/pm-design/components/page-renderer.html": "26f6b8ecde893828746e3aa4580eb4d8e5705329",
-  "skills/pm-design/components/prototype-skeleton.html": "3f07a2a4e45ab75b21a0767a59324d4d7423c643",
+  "skills/pm-design/components/prototype-skeleton.html": "bf00e9297a85a90d55d61ea481d527168809027c",
   "skills/pm-design/examples/capture-mode-retail-product-management.md": "dcd7502db7fbcf9b0e526c91ef57ec5a8ce408e3",
   "skills/pm-design/examples/project-data.sample.json": "f4e74b564b66664abb132f0cce30f4c748dbd434",
   "skills/pm-design/i18n-compact.js": "7c19f2194a4253fabae88cd25751493fcedf0ca2",
@@ -153,7 +153,7 @@
   "skills/pm-design/prd-data-schema.md": "f9da5016d8b7a1921792047b3b236ff1d2237c12",
   "skills/pm-design/prototype-prd-prompt-template.md": "8332bb704b9a997b29944dcd7d58c9f2cf680248",
   "skills/pm-design/prototype-template.md": "16939430dcd2338d94d61ca2cf046ca0a30b1b1b",
-  "skills/pm-design/qa/.fixture-proto-cache/407e2d95384fbe40.html": "492827b6d43ac05a9160d135dbda2d6572c2d7cb",
+  "skills/pm-design/qa/.fixture-proto-cache/a928daa5e6dca203.html": "66e01bda9c7d9be4acb21b7bcae347d50f8b954b",
   "skills/pm-design/qa/.fixture-proto-cache/aa107bbd4f5af256.html": "987cde9781d7a8b80400db1ffe982d6c74f04731",
   "skills/pm-design/qa/.fixture-proto-cache/be315042746d87c3.html": "710155e89164a962ef6e42a1d8d4acce6e36089c",
   "skills/pm-design/qa/_anno-isolate.js": "a0054582ee277b0a3473a0a29e9693c17d4ab834",
@@ -438,6 +438,7 @@
    "9f55304bf7748ecf20b1616367a903a3690eb6e4",
    "a312943e7db9169bc9502315db18ea8475743ca3",
    "a4e95af4f3131dd05970b1af020e48067b086bd5",
+   "a585936c3dbf3dda22d0e07cd12235bfda309237",
    "a5c721a5bbb31cad91cf63bd5ed1dd7c0e370a3e",
    "b0f3ac0d2551369936c1152a7f641c1b36c4a1b7",
    "b27b532c4eea9ed6ad5920898d9294a0fb993d8a",
@@ -648,6 +649,7 @@
    "2afddf1edf44ba41e3968fc1c2f945075f7a913a",
    "387fca29005cac66c676655fc3c12884a55b79d2",
    "3e55f1a0ce41ba958ee5b869726c766da86e3330",
+   "3f07a2a4e45ab75b21a0767a59324d4d7423c643",
    "4024ec2c077e2889c8517532cb7d5e3c6d140eae",
    "40878edda7530a89b0c8fc01c7b1833190ed2298",
    "47e0bd974770b00f7c11b7809fb910fb192ac234",
@@ -739,6 +741,9 @@
   "skills/pm-design/qa/.fixture-proto-cache/325948cb84e26242.html": [
    "611fb15b0c3507398fc06955dd05b47f31b35ebb"
   ],
+  "skills/pm-design/qa/.fixture-proto-cache/407e2d95384fbe40.html": [
+   "492827b6d43ac05a9160d135dbda2d6572c2d7cb"
+  ],
   "skills/pm-design/qa/.fixture-proto-cache/904fae5cd69a0907.html": [
    "74b1cafad47d6bf54627f7dbc128ffbefc5260ed"
   ],
@@ -772,6 +777,7 @@
    "c057551908fff7bafcdd2e74e784283309dc9137",
    "c4cee37680c3229551de3b46d14cdc7d093152dd",
    "c786af43cf6eb219bbde24a19b992ee9a381b52d",
+   "e6d66c1f257e0039a4fa6b5eda63367dc62ef223",
    "e8417c11ae8ca81e7815a0c76f80b05f8ce9655d",
    "eb16fefd4722897a3a418e87ab053c6289f45e6e",
    "f506813d79eeffb23e0d22c4ad3956528b7304fa",

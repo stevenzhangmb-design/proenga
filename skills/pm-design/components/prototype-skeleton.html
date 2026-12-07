@@ -1,5 +1,6 @@
 <!-- ╔══════════════════════════════════════════════════════════════════════╗
      原型骨架（装配器结构唯一源）· prototype-skeleton · v8.11 （2026-11-10）
+     v8.89（2026-12-08）：菜单项（nav 叶子第 3 位写 {phase:2}）或菜单分组（写 phase:2）可标“后续版本规划”：名字后显示灰色时钟线条图标、悬停提示，顶部下拉菜单和左侧菜单都支持；不写的菜单不变。
      v8.88（2026-12-07）：选择弹窗（picker）可选配置 lockIf:{col, has:[…], tip}：某列含指定字的候选行锁定（勾选框禁用、【选择】变灰、悬停显示 tip，全选跳过）；不写 lockIf 的弹窗不变。
      v8.87（2026-12-07）：卡片式表格（cardMeta）横向滚动时，表头行和每张卡片宽度跟内容撑开，表头底色、卡头底色、边框铺满整行（原来滚过可见宽度后变空白），卡头的单号 / 供应商固定在左边不随滚动；不横滚时显示不变。
      v8.86（2026-12-07）：选了默认 UI 规范的原型，列表和卡片式表格的行操作改为文字：一行可见的不超过 2 个全显示，超过 2 个只显示第 1 个 + 【更多 ▾】下拉放其余（按配置顺序）；页面 rowActStyle:'icon' 可退回图标；没选默认规范的原型不变。
@@ -1907,6 +1908,8 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
   .sel-toolbar .unit-seg-btn.on{background:#3363ff;color:#fff;}
   .sel-toolbar .sel-count{font-size:12px;color:#909399;margin-right:2px;}
   /* 菜单角标（如「新」）：淡橙、细边、小圆角——克制，不抢主色 */
+  /* §v8.89 菜单“后续版本规划”标识：nav 项第 3 位 {phase:2} 或分组 {phase:2} → 名字后一个灰色时钟线条图标，悬停提示；不写不显示 出处：规范§3 导航 */
+  .nav-phase{display:inline-flex;vertical-align:-2px;margin-left:5px;color:#909399;font-style:normal;}
   .menu-badge{display:inline-block;margin-left:6px;font-size:10px;line-height:15px;padding:0 5px;border-radius:9px;
               background:#FFF3E6;color:#E6912B;border:1px solid #FFE1BF;vertical-align:middle;font-weight:600;letter-spacing:.2px;}
   /* §标题旁帮助图标：常驻长文收进 hover（页面干净·文案不丢） */
@@ -2616,8 +2619,8 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
             <template v-for="sub in it.items">
               <!-- 组里还可以再套一层组（三级：模块 ▸ 分组 ▸ 子分组 ▸ 页）。2026-09-20 修：原来只展开一层，
                    再套一层的 group 对象被当成叶子渲染成【空白菜单项】，里面的页从导航点不进去。 -->
-              <div v-if="sub && sub.group" class="tn-col"><div class="tn-col-title">{{ L(sub.group) }}</div><template v-for="leaf in sub.items"><template v-if="leaf && leaf.group"><div class="tn-col-title tn-col-title-sub" :key="'g'+L(leaf.group)">{{ L(leaf.group) }}</div><div v-for="lf in leaf.items" :key="lf[0]" class="tn-sub" :class="{on:currentPage===lf[0]}" @click="go(lf[0])">{{ L(lf[1]) }}</div></template><div v-else :key="leaf[0]" class="tn-sub" :class="{on:currentPage===leaf[0]}" @click="go(leaf[0])">{{ L(leaf[1]) }}</div></template></div>
-              <div v-else :key="sub[0]" class="tn-sub" :class="{on:currentPage===sub[0]}" @click="go(sub[0])">{{ L(sub[1]) }}</div>
+              <div v-if="sub && sub.group" class="tn-col"><div class="tn-col-title">{{ L(sub.group) }}<i v-if="sub.phase" class="nav-phase" title="后续版本规划"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.4 1.6"/></svg></i></div><template v-for="leaf in sub.items"><template v-if="leaf && leaf.group"><div class="tn-col-title tn-col-title-sub" :key="'g'+L(leaf.group)">{{ L(leaf.group) }}<i v-if="leaf.phase" class="nav-phase" title="后续版本规划"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.4 1.6"/></svg></i></div><div v-for="lf in leaf.items" :key="lf[0]" class="tn-sub" :class="{on:currentPage===lf[0]}" @click="go(lf[0])">{{ L(lf[1]) }}<i v-if="(lf[2]&&lf[2].phase)||leaf.phase" class="nav-phase" title="后续版本规划"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.4 1.6"/></svg></i></div></template><div v-else :key="leaf[0]" class="tn-sub" :class="{on:currentPage===leaf[0]}" @click="go(leaf[0])">{{ L(leaf[1]) }}<i v-if="(leaf[2]&&leaf[2].phase)||sub.phase" class="nav-phase" title="后续版本规划"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.4 1.6"/></svg></i></div></template></div>
+              <div v-else :key="sub[0]" class="tn-sub" :class="{on:currentPage===sub[0]}" @click="go(sub[0])">{{ L(sub[1]) }}<i v-if="sub[2]&&sub[2].phase" class="nav-phase" title="后续版本规划"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.4 1.6"/></svg></i></div>
             </template>
           </div>
         </div>
@@ -2839,12 +2842,12 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
                 <template v-for="leaf in sub.items">
                   <el-sub-menu v-if="leaf && leaf.group" :key="K(leaf.group)" :index="'g:'+K(it.group)+'/'+K(sub.group)+'/'+K(leaf.group)">
                     <template #title>{{ L(leaf.group) }}</template>
-                    <el-menu-item v-for="lf in leaf.items" :key="lf[0]" :index="lf[0]">{{ L(lf[1]) }}<span v-if="navCount(lf[0],lf[2])!=null" class="menu-count">{{ navCount(lf[0],lf[2]) }}</span></el-menu-item>
+                    <el-menu-item v-for="lf in leaf.items" :key="lf[0]" :index="lf[0]">{{ L(lf[1]) }}<i v-if="(lf[2]&&lf[2].phase)||leaf.phase" class="nav-phase" title="后续版本规划"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.4 1.6"/></svg></i><span v-if="navCount(lf[0],lf[2])!=null" class="menu-count">{{ navCount(lf[0],lf[2]) }}</span></el-menu-item>
                   </el-sub-menu>
-                  <el-menu-item v-else :key="leaf[0]" :index="leaf[0]">{{ L(leaf[1]) }}<span v-if="leaf[2]&&leaf[2].badge" class="menu-badge">{{ L(leaf[2].badge) }}</span><span v-if="navCount(leaf[0],leaf[2])!=null" class="menu-count">{{ navCount(leaf[0],leaf[2]) }}</span></el-menu-item>
+                  <el-menu-item v-else :key="leaf[0]" :index="leaf[0]">{{ L(leaf[1]) }}<i v-if="leaf[2]&&leaf[2].phase" class="nav-phase" title="后续版本规划"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.4 1.6"/></svg></i><span v-if="leaf[2]&&leaf[2].badge" class="menu-badge">{{ L(leaf[2].badge) }}</span><span v-if="navCount(leaf[0],leaf[2])!=null" class="menu-count">{{ navCount(leaf[0],leaf[2]) }}</span></el-menu-item>
                 </template>
               </el-sub-menu>
-              <el-menu-item v-else :key="sub[0]" :index="sub[0]">{{ L(sub[1]) }}<span v-if="sub[2]&&sub[2].badge" class="menu-badge">{{ L(sub[2].badge) }}</span></el-menu-item>
+              <el-menu-item v-else :key="sub[0]" :index="sub[0]">{{ L(sub[1]) }}<i v-if="sub[2]&&sub[2].phase" class="nav-phase" title="后续版本规划"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.4 1.6"/></svg></i><span v-if="sub[2]&&sub[2].badge" class="menu-badge">{{ L(sub[2].badge) }}</span></el-menu-item>
             </template>
           </el-sub-menu>
         </template>

@@ -1,8 +1,8 @@
 {
  "_说明": "出厂基线：本工具包各标准件的内容哈希，由发布脚本自动生成，不要手工改。收工检查用它判断标准件有没有被改过（比对内容，不看文件时间）。",
- "at": "2026-12-07T13:30:41.091Z",
+ "at": "2026-12-07T16:41:01.432Z",
  "files": {
-  "prototype-skeleton.html": "37d5295c3348b49f524c2a3661301aa03a7ef78f",
+  "prototype-skeleton.html": "cb097149161e1e1ec05818302f9fbbee6e68cdca",
   "annotation-layer.html": "277a42d603598076afc927911f13be4a91c08364",
   "host-shell.html": "85409f85c4b5ec6ebf87be6e88860da5d8907b65",
   "page-renderer.html": "81b13c9751dc8fd97edba6a73349f1fe26751081",

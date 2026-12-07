@@ -1,5 +1,8 @@
 <!-- ╔══════════════════════════════════════════════════════════════════════╗
      原型骨架（装配器结构唯一源）· prototype-skeleton · v8.11 （2026-11-10）
+     v8.89（2026-12-08）：菜单项（nav 叶子第 3 位写 {phase:2}）或菜单分组（写 phase:2）可标“后续版本规划”：名字后显示灰色时钟线条图标、悬停提示，顶部下拉菜单和左侧菜单都支持；不写的菜单不变。
+     v8.88（2026-12-07）：选择弹窗（picker）可选配置 lockIf:{col, has:[…], tip}：某列含指定字的候选行锁定（勾选框禁用、【选择】变灰、悬停显示 tip，全选跳过）；不写 lockIf 的弹窗不变。
+     v8.87（2026-12-07）：卡片式表格（cardMeta）横向滚动时，表头行和每张卡片宽度跟内容撑开，表头底色、卡头底色、边框铺满整行（原来滚过可见宽度后变空白），卡头的单号 / 供应商固定在左边不随滚动；不横滚时显示不变。
      v8.86（2026-12-07）：选了默认 UI 规范的原型，列表和卡片式表格的行操作改为文字：一行可见的不超过 2 个全显示，超过 2 个只显示第 1 个 + 【更多 ▾】下拉放其余（按配置顺序）；页面 rowActStyle:'icon' 可退回图标；没选默认规范的原型不变。
      v8.85（2026-12-07）：弹窗 editFrom 回显修正（“--”带成空、DD/MM/YYYY 日期不再日月颠倒）推广到所有原型，原来只对选了默认 UI 规范的原型生效。
      v8.84（2026-12-07）：① 选了默认 UI 规范的原型：整页表单表格 ctrl:'del'、弹窗表格 del:true、弹窗表格 ctrl:'del' 的“删除这一行”按规范 §2.0⑧ 出细线图标（没选 = 照旧文字 / 🗑）；
@@ -1558,6 +1561,10 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
   /* §卡片式表格(cardMeta·2026-08-06)：真系统订单管理一条订单=一张卡（卡头通栏/异常条/明细行/卡尾备注） */
   .ord-cards{width:100%;overflow-x:auto;}
   .ord-cards .oc-row{display:flex;align-items:flex-start;}
+  /* §v8.87 表头行 / 每张卡片宽度跟内容撑开：外框横向滚动时，表头底色、卡头底色和边框铺满整行，不再滚过可见宽度就变成空白（2026-12-07 用户截图：采购单待审核横滚后左侧一块灰、表格像丢了）。不横滚时 min-width 不起作用，显示不变。 出处：规范§4.1 表格 */
+  .ord-cards > .oc-row, .ord-cards > .oc-card{min-width:max-content;}
+  /* §v8.87 卡头（单号 / 供应商）横滚时固定在左边，随时看得到是哪张单 出处：规范§4.1 表格 */
+  .ord-cards .oc-head-in{position:sticky;left:12px;display:inline-flex;align-items:center;gap:22px;}
   .ord-cards .oc-thead{height:40px;align-items:center;background:#F5F7FA;color:#909399;font-size:14px;font-weight:700;border-bottom:1px solid #EBEEF5;}
   .ord-cards .oc-sel{width:44px;flex:none;display:flex;align-items:center;justify-content:center;padding-top:2px;}
   .ord-cards .oc-cell{flex:none;padding:0 12px;font-size:14px;line-height:23px;color:#333;word-break:break-word;}
@@ -1901,6 +1908,8 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
   .sel-toolbar .unit-seg-btn.on{background:#3363ff;color:#fff;}
   .sel-toolbar .sel-count{font-size:12px;color:#909399;margin-right:2px;}
   /* 菜单角标（如「新」）：淡橙、细边、小圆角——克制，不抢主色 */
+  /* §v8.89 菜单“后续版本规划”标识：nav 项第 3 位 {phase:2} 或分组 {phase:2} → 名字后一个灰色时钟线条图标，悬停提示；不写不显示 出处：规范§3 导航 */
+  .nav-phase{display:inline-flex;vertical-align:-2px;margin-left:5px;color:#909399;font-style:normal;}
   .menu-badge{display:inline-block;margin-left:6px;font-size:10px;line-height:15px;padding:0 5px;border-radius:9px;
               background:#FFF3E6;color:#E6912B;border:1px solid #FFE1BF;vertical-align:middle;font-weight:600;letter-spacing:.2px;}
   /* §标题旁帮助图标：常驻长文收进 hover（页面干净·文案不丢） */
@@ -2610,8 +2619,8 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
             <template v-for="sub in it.items">
               <!-- 组里还可以再套一层组（三级：模块 ▸ 分组 ▸ 子分组 ▸ 页）。2026-09-20 修：原来只展开一层，
                    再套一层的 group 对象被当成叶子渲染成【空白菜单项】，里面的页从导航点不进去。 -->
-              <div v-if="sub && sub.group" class="tn-col"><div class="tn-col-title">{{ L(sub.group) }}</div><template v-for="leaf in sub.items"><template v-if="leaf && leaf.group"><div class="tn-col-title tn-col-title-sub" :key="'g'+L(leaf.group)">{{ L(leaf.group) }}</div><div v-for="lf in leaf.items" :key="lf[0]" class="tn-sub" :class="{on:currentPage===lf[0]}" @click="go(lf[0])">{{ L(lf[1]) }}</div></template><div v-else :key="leaf[0]" class="tn-sub" :class="{on:currentPage===leaf[0]}" @click="go(leaf[0])">{{ L(leaf[1]) }}</div></template></div>
-              <div v-else :key="sub[0]" class="tn-sub" :class="{on:currentPage===sub[0]}" @click="go(sub[0])">{{ L(sub[1]) }}</div>
+              <div v-if="sub && sub.group" class="tn-col"><div class="tn-col-title">{{ L(sub.group) }}<i v-if="sub.phase" class="nav-phase" title="后续版本规划"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.4 1.6"/></svg></i></div><template v-for="leaf in sub.items"><template v-if="leaf && leaf.group"><div class="tn-col-title tn-col-title-sub" :key="'g'+L(leaf.group)">{{ L(leaf.group) }}<i v-if="leaf.phase" class="nav-phase" title="后续版本规划"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.4 1.6"/></svg></i></div><div v-for="lf in leaf.items" :key="lf[0]" class="tn-sub" :class="{on:currentPage===lf[0]}" @click="go(lf[0])">{{ L(lf[1]) }}<i v-if="(lf[2]&&lf[2].phase)||leaf.phase" class="nav-phase" title="后续版本规划"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.4 1.6"/></svg></i></div></template><div v-else :key="leaf[0]" class="tn-sub" :class="{on:currentPage===leaf[0]}" @click="go(leaf[0])">{{ L(leaf[1]) }}<i v-if="(leaf[2]&&leaf[2].phase)||sub.phase" class="nav-phase" title="后续版本规划"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.4 1.6"/></svg></i></div></template></div>
+              <div v-else :key="sub[0]" class="tn-sub" :class="{on:currentPage===sub[0]}" @click="go(sub[0])">{{ L(sub[1]) }}<i v-if="sub[2]&&sub[2].phase" class="nav-phase" title="后续版本规划"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.4 1.6"/></svg></i></div>
             </template>
           </div>
         </div>
@@ -2833,12 +2842,12 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
                 <template v-for="leaf in sub.items">
                   <el-sub-menu v-if="leaf && leaf.group" :key="K(leaf.group)" :index="'g:'+K(it.group)+'/'+K(sub.group)+'/'+K(leaf.group)">
                     <template #title>{{ L(leaf.group) }}</template>
-                    <el-menu-item v-for="lf in leaf.items" :key="lf[0]" :index="lf[0]">{{ L(lf[1]) }}<span v-if="navCount(lf[0],lf[2])!=null" class="menu-count">{{ navCount(lf[0],lf[2]) }}</span></el-menu-item>
+                    <el-menu-item v-for="lf in leaf.items" :key="lf[0]" :index="lf[0]">{{ L(lf[1]) }}<i v-if="(lf[2]&&lf[2].phase)||leaf.phase" class="nav-phase" title="后续版本规划"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.4 1.6"/></svg></i><span v-if="navCount(lf[0],lf[2])!=null" class="menu-count">{{ navCount(lf[0],lf[2]) }}</span></el-menu-item>
                   </el-sub-menu>
-                  <el-menu-item v-else :key="leaf[0]" :index="leaf[0]">{{ L(leaf[1]) }}<span v-if="leaf[2]&&leaf[2].badge" class="menu-badge">{{ L(leaf[2].badge) }}</span><span v-if="navCount(leaf[0],leaf[2])!=null" class="menu-count">{{ navCount(leaf[0],leaf[2]) }}</span></el-menu-item>
+                  <el-menu-item v-else :key="leaf[0]" :index="leaf[0]">{{ L(leaf[1]) }}<i v-if="leaf[2]&&leaf[2].phase" class="nav-phase" title="后续版本规划"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.4 1.6"/></svg></i><span v-if="leaf[2]&&leaf[2].badge" class="menu-badge">{{ L(leaf[2].badge) }}</span><span v-if="navCount(leaf[0],leaf[2])!=null" class="menu-count">{{ navCount(leaf[0],leaf[2]) }}</span></el-menu-item>
                 </template>
               </el-sub-menu>
-              <el-menu-item v-else :key="sub[0]" :index="sub[0]">{{ L(sub[1]) }}<span v-if="sub[2]&&sub[2].badge" class="menu-badge">{{ L(sub[2].badge) }}</span></el-menu-item>
+              <el-menu-item v-else :key="sub[0]" :index="sub[0]">{{ L(sub[1]) }}<i v-if="sub[2]&&sub[2].phase" class="nav-phase" title="后续版本规划"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.4 1.6"/></svg></i><span v-if="sub[2]&&sub[2].badge" class="menu-badge">{{ L(sub[2].badge) }}</span></el-menu-item>
             </template>
           </el-sub-menu>
         </template>
@@ -4028,10 +4037,10 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
               <span v-if="curActions && curActions.length" class="oc-cell oc-ops" :style="{width:curActionsWidth+'px'}">{{ T('ops') }}</span>
             </div>
             <div v-for="(row,ri) in curRows" :key="ri" class="oc-card" :data-annotation="ak(T('ops'))">
-              <div v-if="cardMetaOf(ri).head" class="oc-head">
+              <div v-if="cardMetaOf(ri).head" class="oc-head"><span class="oc-head-in">
                 <el-checkbox v-if="curSelectable" v-model="cardSel[ri]"><span></span></el-checkbox>
                 <span v-for="(h,hi) in cardMetaOf(ri).head" :key="hi" class="oc-h" v-html="cell(h)"></span>
-              </div>
+              </span></div>
               <div v-if="cardMetaOf(ri).alert" class="oc-alert" v-html="cell(cardMetaOf(ri).alert)"></div>
               <div class="oc-row oc-body" @click="onCellAct">
                 <span v-if="curSelectable" class="oc-sel"></span>
@@ -5695,14 +5704,14 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
         <el-table :data="pkRows()" size="small" max-height="420" :empty-text="T('noData')||'暂无数据'">
           <el-table-column v-if="pkMulti()" width="44">
             <template #header><el-checkbox :indeterminate="pkAllState()==='part'" :model-value="pkAllState()==='all'" @change="pkToggleAll"></el-checkbox></template>
-            <template #default="{row}"><el-checkbox :model-value="pkHas(row)" @change="()=>pkToggle(row)"></el-checkbox></template>
+            <template #default="{row}"><el-tooltip v-if="pkLocked(row)" :content="L(cfg.dialogs[dialogName].picker.lockIf.tip||'')" :disabled="!cfg.dialogs[dialogName].picker.lockIf.tip" placement="top"><el-checkbox :model-value="false" disabled></el-checkbox></el-tooltip><el-checkbox v-else :model-value="pkHas(row)" @change="()=>pkToggle(row)"></el-checkbox></template>
           </el-table-column>
           <el-table-column v-for="(col,ci) in (cfg.dialogs[dialogName].picker.columns||[])" :key="'pc'+ci"
                            :label="L(col.label!=null?col.label:col)" :width="col.width||undefined" :min-width="col.minWidth||undefined">
             <template #default="{row}"><span style="white-space:pre-line">{{ L(row[ci]) }}</span></template>
           </el-table-column>
           <el-table-column v-if="!pkMulti()" :label="T('actions')||'操作'" width="90">
-            <template #default="{row}"><el-link type="primary" :underline="false" @click="pkPick(row)">{{ L(cfg.dialogs[dialogName].picker.pickText||'选择') }}</el-link></template>
+            <template #default="{row}"><span v-if="pkLocked(row)" style="color:#c0c4cc;cursor:not-allowed" :title="L((cfg.dialogs[dialogName].picker.lockIf||{}).tip||'')">{{ L(cfg.dialogs[dialogName].picker.pickText||'选择') }}</span><el-link v-else type="primary" :underline="false" @click="pkPick(row)">{{ L(cfg.dialogs[dialogName].picker.pickText||'选择') }}</el-link></template>
           </el-table-column>
         </el-table>
         <div v-if="pkMulti() && cfg.dialogs[dialogName].picker.pager!==false" class="pagination-container" style="margin-top:10px">
@@ -15099,13 +15108,17 @@ function initAnnotationLayer() {   /* ← 在宿主 onMounted 里调用一次 */
       function pkMulti(){ return !!pkCfg().multi; }
       function pkSelCols(){ const pk=pkCfg(); return pk.selColumns || pk.columns || []; }
       function pkHas(row){ return pkSel.indexOf(row) >= 0; }
-      function pkToggle(row){ const i=pkSel.indexOf(row); if(i>=0) pkSel.splice(i,1); else pkSel.push(row); }
-      function pkAllState(){ const rs=pkRows(); if(!rs.length) return 'none';
+      /* §v8.88 picker.lockIf:{col, has:[…], tip} —— 某列含指定字的候选行锁定：勾选框禁用、【选择】变灰，全选 / 全量选中都跳过它。
+         不写 lockIf 时一律不锁，老原型逐字不变。 */
+      function pkLocked(row){ const lk=pkCfg().lockIf; if(!lk || lk.col==null) return false;
+        const v=zhPlain(row[lk.col]); return (lk.has||[]).some(h=> v.indexOf(String(h && typeof h==='object' ? h.zh : h))>-1); }
+      function pkToggle(row){ if(pkLocked(row)) return; const i=pkSel.indexOf(row); if(i>=0) pkSel.splice(i,1); else pkSel.push(row); }
+      function pkAllState(){ const rs=pkRows().filter(r=>!pkLocked(r)); if(!rs.length) return 'none';
         const n=rs.filter(pkHas).length; return n===0?'none':(n===rs.length?'all':'part'); }
-      function pkToggleAll(v){ const rs=pkRows();
+      function pkToggleAll(v){ const rs=pkRows().filter(r=>!pkLocked(r));
         if(v){ rs.forEach(r=>{ if(!pkHas(r)) pkSel.push(r); }); }
         else { rs.forEach(r=>{ const i=pkSel.indexOf(r); if(i>=0) pkSel.splice(i,1); }); } }
-      function pkSelectAll(){ (pkCfg().rows||[]).forEach(r=>{ if(!pkHas(r)) pkSel.push(r); }); }
+      function pkSelectAll(){ (pkCfg().rows||[]).forEach(r=>{ if(!pkHas(r) && !pkLocked(r)) pkSel.push(r); }); }
       function pkClear(){ pkSel.splice(0); }
       /* §v4.3 按「条」计数（邮箱/编号这类一框填多条的字段）：空格 / 分号 / 逗号 / 换行都算分隔 */
       function itemCount(fd){ const v=String((fd&&fd.value)||'').trim(); if(!v) return 0;
@@ -15267,7 +15280,7 @@ function initAnnotationLayer() {   /* ← 在宿主 onMounted 里调用一次 */
         curAreaChart,areaGeo,chartOn,curHideStats,   /* §v3.98 报表页堆叠面积图 */
         helpHtml,lhMax,lhFit,   /* 说明浮层结构化条目 + 限高 */
         selRows,tblRef,onSelChange,importOpen,importFile,pickImportFile,confirmImport,doSync,
-        delDlgRow,dlgRowCheck,fillDlg,dlgOkDisabled,cellCopy,copyIc,dlgRow,dlgFieldVal,dlgFiltered,roVal,SEARCH_SVG,PEN_SVG,numClean,pkState,pkOpen,pkRows,pkPick,pkSel,pkSizes,pkSize,pkPage,pkMulti,itemCount,normItems,pkSelCols,pkHas,pkToggle,pkAllState,pkToggleAll,pkSelectAll,pkClear,pkReset,
+        delDlgRow,dlgRowCheck,fillDlg,dlgOkDisabled,cellCopy,copyIc,dlgRow,dlgFieldVal,dlgFiltered,roVal,SEARCH_SVG,PEN_SVG,numClean,pkState,pkOpen,pkRows,pkPick,pkSel,pkSizes,pkSize,pkPage,pkMulti,itemCount,normItems,pkSelCols,pkHas,pkLocked,pkToggle,pkAllState,pkToggleAll,pkSelectAll,pkClear,pkReset,
         etCur,etDraft,etRefEl,setEtRef,etOpen,etCancel,etSave,dlgAlertOpen,dlgFixErr,
         pageCount,pageSizes,ltSizeKey,setPageSize,fillList,ltSeg,curToolbarRight,curListHelpPos,dlgBusy,dlgErrMsg,vhHist,vhVal,
         /* §v7.0 列表标配三件套 + 自定义列（模板里用到的每一个都必须在这里 return，漏一个组件就崩） */
