@@ -1,6 +1,6 @@
 {
  "_说明": "本文件由发布脚本自动生成，不要手工改。update-proenga.ps1 / update-proenga.sh 用它核对新版是否完整、判断哪些旧文件可以删除。",
- "version": "2026.12.07.2",
+ "version": "2026.12.07.3",
  "files": {
   ".agents/skills/dev-codegen/SKILL.md": "4ecaea1fd3899373f76ecd2cf6f84b03b13386ba",
   ".agents/skills/dev-prompts/SKILL.md": "624f7c3c3da8cc69e5a19863bb1d51c66ad93279",
@@ -53,12 +53,12 @@
   ".gitignore": "4c79d5bcfe93dbe43aa70c1ed11649d9d713fee9",
   ".mcp.json.example": "166f13e31ffc38be1a73b7ac9cb898f2ec19605d",
   "AGENTS.md": "9c2a615f73563232fcca450d1c05b9fc118b53fb",
-  "CHANGELOG.md": "16672a8a24a3436c6fa2ca4a92335beb7c44e868",
+  "CHANGELOG.md": "74dffb4820914b1158db056dee393f04a41a15d7",
   "CLAUDE.md": "f9c5ecb6a4ca50b4d6b80b5754d52405c4f4e07b",
   "INSTALL.md": "ff7da8ec32ac5e79af4478ba485cd0f0e94f88d4",
   "LICENSE": "af7501a71a5774098519eee4324ab75cc73d9a4a",
   "README.md": "677446ee2ab8fcb97416b9c4e17342df59f25f89",
-  "VERSION": "2eb405682a200505709be3cd16f507e0d0bc2a0a",
+  "VERSION": "181e6273cb3bfd04eef05621de1ad7d50bd260fe",
   "anno-server/anno-config.example.json": "53f8a23cf9689de61d17667d2dac99bc0cc64b9f",
   "anno-server/assemble-once.js": "9df4eb3cde539a64cdb92deb723283ad82ffa5c4",
   "anno-server/build-shared-generator.js": "14d491f41d75ed20df4f0e88a34eefa83915b639",
@@ -126,7 +126,7 @@
   "skills/pm-design/components/annotation-layer.html": "ab0ff7b134260ce2a0c094ed2862a42e4c49e758",
   "skills/pm-design/components/host-shell.html": "acd5ff6f9442c671ac28300abacfb1d2da1f6f18",
   "skills/pm-design/components/page-renderer.html": "26f6b8ecde893828746e3aa4580eb4d8e5705329",
-  "skills/pm-design/components/prototype-skeleton.html": "b8f60e0ce848a8b82b97c8e42b4893c3e55cf2c3",
+  "skills/pm-design/components/prototype-skeleton.html": "49df7d99df6bebb85e64c8cb72c0cde827dc4cf0",
   "skills/pm-design/examples/capture-mode-retail-product-management.md": "dcd7502db7fbcf9b0e526c91ef57ec5a8ce408e3",
   "skills/pm-design/examples/project-data.sample.json": "f4e74b564b66664abb132f0cce30f4c748dbd434",
   "skills/pm-design/i18n-compact.js": "7c19f2194a4253fabae88cd25751493fcedf0ca2",
@@ -342,7 +342,7 @@
   "skills/tech-design/template.md": "4425be73293846f79554de07b925640514dd189a",
   "skills/test-case/SKILL.md": "4705f79f6ed4024d89e39c18029b2280ebfa579b",
   "skills/test-case/template.md": "10deafbffa25725c9bf2f272f2e2d11a037adcb0",
-  "skills/user-manual/SKILL.md": "c71eaee1eee0bb1662b3eabc1d450b92e7e6565d",
+  "skills/user-manual/SKILL.md": "8b4d26f865791a71d8605c38230996c749abd6ff",
   "skills/user-manual/template.md": "8e571ef8f0694a21278adbb1f1b66a1c4bb1a12a",
   "skills/user-manual/生成操作手册的三种模式.docx": "dc01d92b14d5ee7d59621ac6106f2d8d6a290f1a",
   "skills/user-manual/生成操作手册的三种模式.md": "41626cd7a03ea224c1e761a31bc0571ad326c6ad",
@@ -399,6 +399,7 @@
    "08dbacdbb448832f701eae3d8975c9399ffefc18",
    "0f8f327d09d51f96e253f0634fad53d50160e55f",
    "105e737b64823150489c8b5cbf9128fca7910d75",
+   "16672a8a24a3436c6fa2ca4a92335beb7c44e868",
    "1739631625cc85a5fc1f7c6c6b02c370e3d506ee",
    "191544ea4c0c21860ddbfc69a7be79e9c401834f",
    "1ecae679776e621f8ee643928e3f9c639e384203",
@@ -648,6 +649,7 @@
    "9e1c507175854d60f6abf36c5b1b168da3910e87",
    "a5ca9945f838580ff9a44ab64123b6e3de57c0df",
    "acbf4ed2770692f5c22cc46a9bbd503eabc0f65a",
+   "b8f60e0ce848a8b82b97c8e42b4893c3e55cf2c3",
    "c83c75132f5299720fa6c353aba312419ee2a38c",
    "d05e424bbc5d636937e2a4bfe6f06afb4afb5798",
    "dbc9edb4b5383c215e53d6cc5babe56d0369e41c",
@@ -729,6 +731,7 @@
    "a9695bd49e8811a2569c8917a20126f796c152ff",
    "bd75b5103f92313a111e7ed60d0dfbaca6c853b9",
    "c057551908fff7bafcdd2e74e784283309dc9137",
+   "c786af43cf6eb219bbde24a19b992ee9a381b52d",
    "e8417c11ae8ca81e7815a0c76f80b05f8ce9655d",
    "eb16fefd4722897a3a418e87ab053c6289f45e6e",
    "f506813d79eeffb23e0d22c4ad3956528b7304fa",
@@ -1165,7 +1168,8 @@
   "skills/user-manual/SKILL.md": [
    "4f58b18a9716b2754f16f954a2af21bb97b6b19c",
    "929299625cb5523939ab85327f86575424ef084f",
-   "a38e936f66881da55b04a0a40c6fb27ab1edf9fd"
+   "a38e936f66881da55b04a0a40c6fb27ab1edf9fd",
+   "c71eaee1eee0bb1662b3eabc1d450b92e7e6565d"
   ],
   "skills/user-manual/template.md": [
    "2cede92d730916a684e18f71225d6c7ecc057572"

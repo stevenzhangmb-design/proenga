@@ -4136,8 +4136,11 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
                   <template v-if="isCtrl(row[ci])">
                     <el-select v-if="row[ci].ctrl==='select'" v-model="row[ci].value" size="small" style="width:100%"><el-option v-for="o in (row[ci].options||[row[ci].value])" :key="K(o)" :label="L(o)" :value="K(o)" :title="L(o)"></el-option></el-select>
                     <el-checkbox v-else-if="row[ci].ctrl==='checkbox'" v-model="row[ci].value">{{ L(row[ci].text||'') }}</el-checkbox>
+                    <!-- §v8.84 选了默认 UI 规范（strictSpec）：删除这一行按规范 §2.0⑧ 出细线图标；没选默认规范 = 照旧文字 -->
+                    <span v-else-if="row[ci].ctrl==='del' && strictSpec" class="row-ic" :title="L(row[ci].text)||T('del')||'删除'" v-html="actIcon({icon:'delete'})" @click="sec.table.rows.splice($index,1); msg(T('deleted')||'已删除')"></span>
                     <el-link v-else-if="row[ci].ctrl==='del'" type="primary" :underline="false" @click="sec.table.rows.splice($index,1); msg(T('deleted')||'已删除')">{{ L(row[ci].text)||T('del')||'删除' }}</el-link>
-                    <span v-else-if="row[ci].ctrl==='link'"><el-link v-for="(lk,li) in (Array.isArray(row[ci].links)?row[ci].links:[row[ci]])" :key="li" type="primary" :underline="false" style="margin-right:12px" @click="fireBtn(Object.assign({},row[ci],lk,{ctrl:null,links:null}), row)">{{ L(lk.text||lk.label) }}</el-link></span>
+                    <!-- §v8.84 链接可写 icon（与弹窗表格同一写法 links:[{text,icon:'view'|'delete'…}]）：写了 icon 出细线图标、悬停显示文字；不写 = 照旧文字链接 -->
+                    <span v-else-if="row[ci].ctrl==='link'"><template v-for="(lk,li) in (Array.isArray(row[ci].links)?row[ci].links:[row[ci]])" :key="li"><span v-if="lk.icon" class="row-ic" :title="L(lk.text||lk.label||'')" v-html="actIcon({icon:lk.icon})" @click="fireBtn(Object.assign({},row[ci],lk,{ctrl:null,links:null}), row)"></span><el-link v-else type="primary" :underline="false" style="margin-right:12px" @click="fireBtn(Object.assign({},row[ci],lk,{ctrl:null,links:null}), row)">{{ L(lk.text||lk.label) }}</el-link></template></span>
                     <el-input v-else v-model="row[ci].value" size="small" :placeholder="L(row[ci].ph||'')"></el-input>
                   </template>
                   <span v-else-if="row[ci] && typeof row[ci]==='object' && Array.isArray(row[ci].pop)" class="cell-pop-ref" @mouseenter="cellPopShow($event,row[ci])" @mouseleave="cellPopHide">{{ L(row[ci].t) }}</span><span v-else v-html="cell(row[ci])"></span>
@@ -5559,6 +5562,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
               <template v-if="isCtrl(row[ci])">
                 <template v-if="row[ci].ctrl==='select'"><el-select v-model="row[ci].value" size="small" style="width:100%"><el-option v-for="o in (row[ci].options||[])" :key="K(o)" :label="L(o)" :value="K(o)" :title="L(o)"></el-option></el-select><div v-if="row[ci].sub" class="cell-sub">{{ L(row[ci].sub) }}</div></template>
                 <el-checkbox v-else-if="row[ci].ctrl==='checkbox'" v-model="row[ci].value" @change="autoRecalc(pn&&pn.table)">{{ L(row[ci].text||'') }}</el-checkbox>
+                <span v-else-if="row[ci].ctrl==='del'&&strictSpec" class="row-ic" :title="T('del')||'删除'" v-html="actIcon({icon:'delete'})" @click="msg(T('deleted'))"></span><!-- §v8.84 选了默认 UI 规范：细线图标代替 🗑 -->
                 <el-link v-else-if="row[ci].ctrl==='del'" type="danger" :underline="false" @click="msg(T('deleted'))">🗑</el-link>
                 <span v-else-if="row[ci].ctrl==='link'"><template v-for="(lk,li) in (Array.isArray(row[ci].links)?row[ci].links:[{text:row[ci].text}])" :key="li"><!-- §v4.3 链接可以是图标（真系统表格里的「编辑」是细线 SVG 图标，不是文字也不是 emoji） --><span v-if="lk.icon" class="row-ic" :title="L(lk.text||'')" v-html="actIcon({icon:lk.icon})" @click="(canFire(row[ci])||canFire(lk)) ? fireBtn(Object.assign({},row[ci],lk), row) : msg(L(lk.text))"></span><el-link v-else type="primary" :underline="false" style="margin-right:12px" @click="(canFire(row[ci])||canFire(lk)) ? fireBtn(Object.assign({},row[ci],lk), row) : msg(L(lk.text))">{{ L(lk.text) }}</el-link></template></span>
                 <el-input v-else v-model="row[ci].value" size="small" :placeholder="L(row[ci].ph||'')"></el-input>
@@ -5837,6 +5841,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
                     </el-table>
                   </el-popover>
                 </div>
+                <span v-else-if="row[ci]&&row[ci].del&&strictSpec" class="row-ic" :title="L(row[ci].delText)||T('remove')||'移除'" v-html="actIcon({icon:'delete'})" @click="delDlgRow(sec.table,$index)"></span><!-- §v8.84 选了默认 UI 规范：删除行出图标（规范 §2.0⑧）；没选 = 照旧文字 -->
                 <span v-else-if="row[ci]&&row[ci].del" class="row-del" @click="delDlgRow(sec.table,$index)">{{ L(row[ci].delText)||T('remove')||'移除' }}</span>
                 <span v-else-if="row[ci]&&row[ci].icon" class="row-ic" @click="(sec.table&&sec.table.from==='selected') ? delDlgRow(sec.table,$index) : msg(T('deleted')||'已移除该行')">&#128465;</span>
                 <span v-else v-html="fillFail(cell(row[ci]))"></span>
