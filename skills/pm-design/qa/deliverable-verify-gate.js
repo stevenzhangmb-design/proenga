@@ -200,7 +200,9 @@ const showRed = out => out.split(/\r?\n/).filter(l => /❌|⚠|FAIL|- /.test(l))
   let r;
   try { r = { c: 0, out: execFileSync(process.execPath, [path.join(__dirname, 'default-spec-allpages-gate.js'), DELIV, ...(PDATA ? [PDATA] : []), ...(ONLY && ONLY.length ? ['--pages', ONLY.join(',')] : [])], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 }) }; }
   catch (e) { r = { c: e.status == null ? 2 : e.status, out: String(e.stdout || '') + String(e.stderr || '') }; }
-  if (r.c === 0) console.log('    ✓ 默认 UI 规范全页实测通过' + (/⊘/.test(r.out) ? '（' + (r.out.split(/\r?\n/).find(l => /⊘/.test(l)) || '').trim().replace(/^⊘\s*/, '') + '）' : ''));
+  /* §2026-12-06 判红按设计选择：choice.ui 是默认 UI 规范才红；参考/复刻/没记录只提示（闸自己判，退出码 0） */
+  if (r.c === 0 && /未选默认 UI 规范，仅提示（共/.test(r.out)) console.log('    ⓘ 默认 UI 规范全页实测：' + ((r.out.split(/\r?\n/).find(l => /未选默认 UI 规范，仅提示（共/.test(l)) || '').trim().replace(/^ⓘ\s*/, '')) + '（完整清单：node skills/pm-design/qa/default-spec-allpages-gate.js "' + DELIV + '"）');
+  else if (r.c === 0) console.log('    ✓ 默认 UI 规范全页实测通过' + (/⊘/.test(r.out) ? '（' + (r.out.split(/\r?\n/).find(l => /⊘/.test(l)) || '').trim().replace(/^⊘\s*/, '') + '）' : ''));
   else {
     red++;
     console.log('    ✗ 选了默认 UI 规范，有页面或弹窗偏离 system-design-spec.md（default-spec-allpages-gate.js）：');

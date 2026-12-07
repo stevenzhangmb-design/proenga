@@ -100,6 +100,13 @@ validateData(data);
 const theme = data.theme || {};
 // 三语文案对象 {"zh":..,"en":..,"pt":..} 取原始键（title/systemName 等"必须是纯字符串"的位置用）
 const pick = v => (v && typeof v === 'object' && !Array.isArray(v)) ? (v.zh || Object.values(v)[0] || '') : v;
+/* 设计选择 = 默认 UI 规范（四问第①问）才自动按规范出；没记录（没有 choice.ui）不猜、按未选处理，由检查列出提示。复刻判定与 default-spec-allpages-gate.js 同一条正则 */
+function defaultSpecStrict(d) {
+  const c = (d && d.choice && typeof d.choice === 'object') ? d.choice : null;
+  if (!c || c.ui !== 'default') return false;
+  return !/模式\s*A|"mode"\s*:\s*"A"|复刻|replica/i.test(JSON.stringify(c) + String(d._mode || ''));
+}
+const isLocObj = v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length > 0 && Object.keys(v).every(k => ['zh', 'en', 'pt', 'spa'].includes(k));
 const projectDataJs = [
   'const SYSTEM_NAME=' + JSON.stringify(pick(data.systemName) || pick(data.title) || '原型') + ';',
   'const SYSTEMS=' + JSON.stringify(data.systems || []) + ';',
@@ -120,6 +127,17 @@ const projectDataJs = [
   'const POSNAV=' + JSON.stringify(data.posNav || {}) + ';',
   // §v8.67 项目统一日期格式（整套原型共用）：data.dateFmt='DD/MM/YYYY HH:mm:ss' 或 'YYYY-MM-DD HH:mm:ss'；不写 = 骨架各处原来的格式
   'const DATE_FMT=' + JSON.stringify(data.dateFmt || '') + ';',
+  // §v8.83 选了默认 UI 规范就只能是默认规范（2026-12-07 用户铁律）：四问第①问记录为默认 UI 规范（choice.ui==='default'）且不是 1:1 复刻 →
+  // 骨架自动按 system-design-spec.md 的规范值出（STRICT_SPEC=true）；选了参考 / 复刻、或没记录设计选择的原型 = false（画面不变）。规则见 defaultSpecStrict()。
+  'const STRICT_SPEC=' + defaultSpecStrict(data) + ';',
+  // §v8.83 标题 / 系统名三语：title（没写 title 时取 systemName）是 {zh,en,pt} 对象时原样给骨架，按当前语言显示；纯字符串时为 null（行为不变）
+  'const TITLE_I18N=' + JSON.stringify(isLocObj(data.title) ? data.title : (!data.title && isLocObj(data.systemName) ? data.systemName : null)) + ';',
+  // §v8.83 整页表单日期框按地区显示格式：顶层 dateByRegion:true 才生效
+  'const DATE_BY_REGION=' + (data.dateByRegion === true) + ';',
+  // §v8.83 数字格式：顶层 numFmt:'br'|'us'，或 numByRegion:true 按 choice.region（BR=br，其它=us）；都不写 = 空串 = 照旧
+  'const NUM_FMT=' + JSON.stringify((data.numFmt === 'br' || data.numFmt === 'us') ? data.numFmt : (data.numByRegion === true ? (String((data.choice && data.choice.region) || '').toUpperCase() === 'BR' ? 'br' : 'us') : '')) + ';',
+  // §v8.83 【按筛选导出】导出全部符合筛选条件的行：顶层 exportFilterAll:true 才生效（页面也可单独写）
+  'const EXPORT_FILTER_ALL=' + (data.exportFilterAll === true) + ';',
   'const PAGECFG=' + JSON.stringify(data.pagecfg || {}) + ';'
 ].join('\n  ');
 

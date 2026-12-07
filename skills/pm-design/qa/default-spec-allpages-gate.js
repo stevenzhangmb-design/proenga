@@ -12,21 +12,26 @@
      打开交付件，逐页（PAGECFG 里的全部页面）切换，并把每页配置的弹窗逐个打开，
      用浏览器实测值对照 system-design-spec.md 判红：
        F1 筛选区【查询】【重置】在末行、靠右对齐，查询在前；查询蓝底、重置白底   §5.3 / §2.0③
-       F2 日期范围分隔符是“至”（中文界面）；筛选区日期范围宽 427px              §2.0③ / §5.3
+       F2 日期范围分隔符是“至”（中文界面）；筛选区日期范围外框 445px（CSS 宽 425） §2.0③ / §5.3
        T1 表头 底色 #f7f8fa · 文字 #999 · 14px · 字重 600                         §2.0④
        P1 分页 layout = total, sizes, prev, pager, next, jumper                   §4.2 / §5.2b
        P2 分页每页条数 = 10 / 25 / 50 / 100                                       §4.2
        R1 行操作是图标，不是文字链接                                              §2.0⑧ / §5.3j
-       S1 状态列不带底色药丸（纯文字或圆点 + 文字）                               §4.3 状态文字
+       S1 状态列纯文字：不带底色药丸、不带圆点                                     §4.3 状态文字
        E1 空值写“--”，不写“—”                                                    §2.0⑦b / §8.0
-       D1 弹窗宽：不带表格 536 / 580 / 780；带表格另可 1100 / 1200                 §7.9 / §2.0⑪
+       D1 弹窗宽：540 / 580 / 780 / 864 / 1100；带表格另可 1200                     §7.9 / §2.0⑪
        D2 弹窗圆角 4px                                                            §7.9
+       D4 弹窗页脚按钮靠右                                                        §7.9
        D3 弹窗控件外高 32、内高 30                                                §7.9
        W1 整页表单 label 在控件上方、控件宽 400、列步进 448                       §7.8
    用法：
      node default-spec-allpages-gate.js <交付件.html> [project-data.json] [--pages a,b] [--warn-only] [--no-dialogs]
      node default-spec-allpages-gate.js --self-test     用随包样例交付件现装一份，验“不误报 + 每条规则都抓得到”
-   退出码：0 通过 / 不适用（非默认规范）；1 有红；2 闸自身异常。
+   什么时候判红（2026-12-07 用户铁律「选了默认 UI 规范就必须按默认规范，我用和安装包用户用都一样」）：
+     project-data 的设计选择（四问第①问）记录为默认 UI 规范（choice.ui==='default'）且不是 1:1 复刻 → 有偏离就红；
+     没给 project-data 时看交付件里装配器注入的 const STRICT_SPEC=true（装配器按同一条规则算）。
+     没记录设计选择（没有 choice.ui）的原型不猜：照样逐页实测、列出全部偏离，但只提示不判红，报告写“没记录设计选择，仅提示”。
+   退出码：0 通过 / 不适用（非默认规范）/ 没记录设计选择仅提示；1 选了默认规范且有红；2 闸自身异常。
    端口：本地服务 listen(0)、Chrome --remote-debugging-port=0，全部由系统分配，不和其它闸抢端口。
    ════════════════════════════════════════════════════════════════════════ */
 'use strict';
@@ -37,17 +42,21 @@ const { findChrome } = require('./_gate-env');
 const CHROME = process.env.CHROME_PATH || findChrome();
 const sleep = ms => new Promise(z => setTimeout(z, ms));
 
-/* ── 规范值（出处见文件头；改值先改 system-design-spec.md 对应节） ── */
+/* ── 规范值集中在这里（出处见文件头；改值先改 system-design-spec.md 对应节，再同步改骨架的 STRICT_VALS 和 html.strict-spec{--ss-*}）。
+   2026-12-07 按参照系统现网只读复核定值（learned-specs/oms-demo-spec-conflicts-20261206.json 现网复核_live）：
+   日期范围外框 445（CSS 宽 425）、分隔符“至”（用户定）；表单弹窗宽按内容 540/580/780/864/1100、页脚靠右；确认框 480/圆角 8/内边距 20/标题 18px·700；状态列纯文字。 ── */
 const SPEC = {
-  dateSep: '至', dateW: 427,
+  dateSep: '至', dateW: 445,
   th: { bg: 'rgb(247, 248, 250)', color: 'rgb(153, 153, 153)', size: '14px', weight: '600' },
   pgLayout: 'total,sizes,prev,pager,next,jumper', pgSizes: '10,25,50,100',
-  dlgW: [536, 580, 780], dlgWTable: [536, 580, 780, 1100, 1200], dlgRadius: '4px', ctlH: 32, ctlInnerH: 30,
+  dlgW: [540, 580, 780, 864, 1100], dlgWTable: [540, 580, 780, 864, 1100, 1200], dlgRadius: '4px', ctlH: 32, ctlInnerH: 30,
   formW: 400, formStep: 448, tol: 2,
+  /* 确认框（§7.9）：本闸逐页不点删除类按钮，不在这里量；值与骨架 STRICT_VALS.confirmDlg 一致。状态列（§4.3）：纯文字，S1 判药丸和圆点 */
+  confirmDlg: { w: 480, radius: '8px', pad: '20px', titleSize: '18px', titleWeight: '700' }, statusStyle: 'text',
 };
 const RULE = {
   F1: '筛选按钮位置 §5.3', F2: '日期范围 §2.0③/§5.3', T1: '表头 §2.0④', P1: '分页布局 §4.2', P2: '分页条数 §4.2',
-  R1: '行操作图标 §2.0⑧', S1: '状态列药丸 §4.3', E1: '空值写法 §2.0⑦b', D1: '弹窗宽 §7.9', D2: '弹窗圆角 §7.9',
+  R1: '行操作图标 §2.0⑧', S1: '状态列药丸 §4.3', E1: '空值写法 §2.0⑦b', D1: '弹窗宽 §7.9', D2: '弹窗圆角 §7.9', D4: '弹窗页脚靠右 §7.9',
   D3: '弹窗控件高 §7.9', W1: '整页表单 §7.8',
 };
 
@@ -133,18 +142,18 @@ const MEASURE = `(function(SPEC, scopeSel){
         var ks=Object.keys(texts); if(ks.length) add('R1',where+'「'+h+'」列','行操作是文字链接，规范是图标：'+ks.slice(0,8).join(' / '));
       }
       if(/状态|Status|Situação|Estado/i.test(h)){
-        var pills={};
+        var pills={}, dots={};
         tds.forEach(function(td){
           $$(td,'*').filter(vis).forEach(function(e){
             if(e.matches('.cell')) return;
             var cs=getComputedStyle(e), r=e.getBoundingClientRect();
             var bg=cs.backgroundColor; if(!bg||bg==='rgba(0, 0, 0, 0)'||bg==='transparent'||bg==='rgb(255, 255, 255)') return;
-            if(r.width<=14&&r.height<=14) return;   /* 状态前的小圆点不算药丸 */
+            if(r.width<=14&&r.height<=14){ dots[tx(td).slice(0,12)]=1; return; }   /* 状态前的小圆点：§4.3（2026-12-07）也不许有 */
             if(!tx(e)) return;
             pills[tx(e).slice(0,12)]=1;
           });
         });
-        var ps=Object.keys(pills); if(ps.length) add('S1',where+'「'+h+'」列','状态带底色药丸（规范是纯文字或圆点加文字）：'+ps.slice(0,6).join(' / '));
+        var ps=Object.keys(pills); if(ps.length) add('S1',where+'「'+h+'」列','状态带底色药丸（规范是纯文字）：'+ps.slice(0,6).join(' / ')); var dt=Object.keys(dots).filter(Boolean); if(dt.length) add('S1',where+'「'+h+'」列','状态带圆点（规范是纯文字，无圆点）：'+dt.slice(0,6).join(' / '));
       }
     });
   });
@@ -178,10 +187,10 @@ const MEASURE = `(function(SPEC, scopeSel){
         var ks=Object.keys(texts); if(ks.length) add('R1',where+'「'+h+'」列','行操作是文字链接，规范是图标：'+ks.slice(0,8).join(' / '));
       }
       if(/状态|Status|Situação|Estado/i.test(h)){
-        var pills={};
+        var pills={}, dots={};
         tds.forEach(function(td){ $$(td,'*').filter(vis).forEach(function(e){ var cs=getComputedStyle(e), r=e.getBoundingClientRect(), bg=cs.backgroundColor;
-          if(!bg||bg==='rgba(0, 0, 0, 0)'||bg==='rgb(255, 255, 255)') return; if(r.width<=14&&r.height<=14) return; if(!tx(e)) return; pills[tx(e).slice(0,12)]=1; }); });
-        var ps=Object.keys(pills); if(ps.length) add('S1',where+'「'+h+'」列','状态带底色药丸（规范是纯文字或圆点加文字）：'+ps.slice(0,6).join(' / '));
+          if(!bg||bg==='rgba(0, 0, 0, 0)'||bg==='rgb(255, 255, 255)') return; if(r.width<=14&&r.height<=14){ dots[tx(td).slice(0,12)]=1; return; } if(!tx(e)) return; pills[tx(e).slice(0,12)]=1; }); });
+        var ps=Object.keys(pills); if(ps.length) add('S1',where+'「'+h+'」列','状态带底色药丸（规范是纯文字）：'+ps.slice(0,6).join(' / ')); var dt=Object.keys(dots).filter(Boolean); if(dt.length) add('S1',where+'「'+h+'」列','状态带圆点（规范是纯文字，无圆点）：'+dt.slice(0,6).join(' / '));
       }
     });
   });
@@ -232,11 +241,14 @@ const MEASURE = `(function(SPEC, scopeSel){
     var allow=hasTbl?SPEC.dlgWTable:SPEC.dlgW;
     if(!allow.some(function(a){return Math.abs(a-w)<=SPEC.tol;})) add('D1','弹窗','宽 '+w+'px，规范'+(hasTbl?'（带表格）':'')+'是 '+allow.join(' / ')+'px');
     if(cs.borderRadius!==SPEC.dlgRadius) add('D2','弹窗','圆角 '+cs.borderRadius+'，规范是 '+SPEC.dlgRadius);
+    var ft=$$(dg,'.el-dialog__footer')[0]; var fb=ft?$$(ft,'.el-button').filter(vis):[];
+    if(fb.length){ var fr=ft.getBoundingClientRect(), fcs=getComputedStyle(ft), right=fr.right-parseFloat(fcs.paddingRight||0), last=Math.max.apply(null,fb.map(function(b){return b.getBoundingClientRect().right;}));
+      if(right-last>4) add('D4','弹窗页脚','按钮没有靠右（离右边还有 '+Math.round(right-last)+'px），规范是靠右'); }
     var bad={}, badIn={};
     $$(dg,'.el-dialog__body .el-input__wrapper, .el-dialog__body .el-select__wrapper, .el-dialog__body .el-range-editor').filter(vis)
       .filter(function(c){return !c.closest('.el-pagination,.el-table,.el-input-number,.el-textarea');})
       .forEach(function(c){ var h=Math.round(c.getBoundingClientRect().height); if(Math.abs(h-SPEC.ctlH)>1) bad[h]=(bad[h]||0)+1;
-        var inp=c.querySelector('input'); if(inp&&!c.classList.contains('el-range-editor')){ var ih=Math.round(inp.getBoundingClientRect().height); if(Math.abs(ih-SPEC.ctlInnerH)>1) badIn[ih]=(badIn[ih]||0)+1; } });
+        var inp=c.querySelector('input'); /* 下拉框里那个可搜索输入是组件库自带的 24px，规范说的内高 30 指输入框，不量它（2026-12-06 实测误报） */ if(inp&&!c.classList.contains('el-range-editor')&&!c.classList.contains('el-select__wrapper')){ var ih=Math.round(inp.getBoundingClientRect().height); if(Math.abs(ih-SPEC.ctlInnerH)>1) badIn[ih]=(badIn[ih]||0)+1; } });
     var bk=Object.keys(bad); if(bk.length) add('D3','弹窗','控件外高不是 32px：'+bk.map(function(h){return h+'px×'+bad[h];}).join('，'));
     var bi=Object.keys(badIn); if(bi.length) add('D3','弹窗','控件内高不是 30px：'+bi.map(function(h){return h+'px×'+badIn[h];}).join('，'));
   }
@@ -250,6 +262,21 @@ function readChoice(html) {
   const m = /window\.__DESIGN_CHOICE__\s*=\s*(\{[\s\S]*?\});/.exec(html.slice(at, at + 4000));
   if (!m) return null;
   try { return JSON.parse(m[1]); } catch (_) { return null; }
+}
+/* 判红规则（与 assemble-prototype.js 的 defaultSpecStrict 同一条）：有 project-data 时看设计选择 choice.ui==='default' 且不是复刻；
+   没给 project-data 时看交付件里装配器注入的 STRICT_SPEC 常量 */
+function strictOf(html, pd) {
+  if (pd && typeof pd === 'object') {
+    const c = (pd.choice && typeof pd.choice === 'object') ? pd.choice : null;
+    if (!c || c.ui !== 'default') return false;
+    return !/模式\s*A|"mode"\s*:\s*"A"|复刻|replica/i.test(JSON.stringify(c) + String(pd._mode || ''));
+  }
+  return /const STRICT_SPEC=true;/.test(String(html || ''));
+}
+/* 没记录设计选择（没有 choice.ui）：不猜，只提示 */
+function noChoiceRecorded(html, pd) {
+  if (pd && typeof pd === 'object') return !(pd.choice && typeof pd.choice === 'object' && pd.choice.ui);
+  return false;
 }
 function applicability(choice, pd) {
   const c = Object.assign({}, choice || {}, (pd && (pd.__DESIGN_CHOICE__ || pd.choice || pd._choice)) || {});
@@ -408,7 +435,7 @@ async function selfTest() {
   /* 随包样例眼下已知的偏离（不是闸误报，是骨架或样例数据本身没按规范，见 system-design-spec.md 对应节）。
      骨架或样例修好后，这里对应项会提示“已不再出现”，届时从清单删掉；清单外出现任何新红 = 误报或回归 = 自测红。 */
   const KNOWN = {
-    F1: '骨架把【查询】【重置】紧跟在最后一个筛选字段后面，没有靠右（§5.3 末行右对齐）',
+    F1: '随包样例没记录设计选择，骨架按原写法把【查询】【重置】紧跟在最后一个筛选字段后面，没有靠右（§5.3 末行右对齐；设计选择=默认规范时会靠右，见⑤）',
     R1: '随包样例数据的行操作写成纯文字（actions 没带 icon，§2.0⑧）',
   };
   const cleanRules = new Set(clean.findings.map(f => f.rule));
@@ -435,6 +462,26 @@ async function selfTest() {
     if (got2 !== want) { red++; console.log('    ✗ 适用范围判错：' + JSON.stringify(c) + ' ' + JSON.stringify(pd) + ' 应 ' + want + ' 实 ' + got2); }
   }
   console.log('  ③ 适用范围（默认查 / 复刻和自定义不查）' + (red ? '' : ' ✓'));
+  /* ④ 按设计选择判红：choice.ui=default 且不是复刻 = 判红；参考/自定义、复刻、没记录设计选择 = 只提示；没给 project-data 时看交付件的 STRICT_SPEC 常量 */
+  { const sc = [[null, { choice: { ui: 'default' } }, true], [null, {}, false], [null, { choice: { ui: 'custom' } }, false], [null, { choice: { ui: 'reference' } }, false],
+      [null, { choice: { ui: 'default', mode: 'A' } }, false], [null, { choice: { ui: 'default' }, _mode: '模式A·1:1复刻' }, false],
+      [null, { _strictDefaultSpec: true }, false],
+      ['const STRICT_SPEC=true;', null, true], ['const STRICT_SPEC=false;', null, false], ['const STRICT_SPEC=true;', { choice: { ui: 'custom' } }, false]];
+    let bad4 = 0; for (const [h, pd, want] of sc) { const g = strictOf(h, pd); if (g !== want) { bad4++; red++; console.log('    ✗ 设计选择判错：' + JSON.stringify(h) + ' ' + JSON.stringify(pd) + ' 应 ' + want + ' 实 ' + g); } }
+    console.log('  ④ 按设计选择判红（默认规范判红 / 参考、复刻、未记录只提示）' + (bad4 ? '' : ' ✓'));
+    if (strictOf(html, null)) { red++; console.log('    ✗ 随包样例没记录设计选择，交付件里却装配出了 STRICT_SPEC=true'); } }
+  /* ⑤ 设计选择=默认规范时，骨架真的把那几处默认写法收到规范值：同一份样例改成 STRICT_SPEC=true 再量，骨架造成的 F1 必须消失，且不许冒出新红 */
+  if (/const STRICT_SPEC=false;/.test(html)) {
+    const strictF = path.join(path.dirname(sample), '_strict-' + path.basename(sample));
+    fs.writeFileSync(strictF, html.replace('const STRICT_SPEC=false;', 'const STRICT_SPEC=true;'), 'utf8');
+    const st = await audit(strictF, { noDialogs: false });
+    const sr = new Set(st.findings.map(f => f.rule));
+    const left = [...sr].filter(r => r !== 'R1');   /* R1 是样例数据（行操作写成文字），不归骨架管 */
+    if (!st.visited.length) { red++; console.log('  ✗ ⑤ 默认规范样例一页都没验到'); }
+    else if (left.length) { red++; console.log('  ✗ ⑤ 设计选择=默认规范时，骨架默认写法仍偏离规范：' + left.join('、')); report(st); }
+    else console.log('  ⑤ 设计选择=默认规范时骨架默认写法全部符合规范（只剩样例数据的 R1） ✓');
+    try { fs.rmSync(strictF, { force: true }); } catch (_) {}
+  } else { red++; console.log('  ✗ ⑤ 随包样例里没找到装配器注入的 STRICT_SPEC 常量（装配器没升级？）'); }
   try { fs.rmSync(broken, { force: true }); } catch (_) {}
   console.log(red ? '  ❌ 自测未过（' + red + ' 项）' : '  ✅ 自测通过');
   process.exit(red ? 1 : 0);
@@ -447,7 +494,7 @@ async function selfTest() {
   const flag = n => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : null; };
   const deliv = argv.find(a => /\.html?$/i.test(a));
   const pdPath = argv.find(a => /\.json$/i.test(a));
-  const warnOnly = argv.includes('--warn-only');
+  let warnOnly = argv.includes('--warn-only');
   if (!deliv || !fs.existsSync(deliv)) { console.log('❌ 交付件不存在：' + deliv); process.exit(1); }
   let pd = null; if (pdPath && fs.existsSync(pdPath)) { try { pd = JSON.parse(fs.readFileSync(pdPath, 'utf8').replace(/^﻿/, '')); } catch (_) {} }
   console.log('\n════════ 默认规范全页实测闸 default-spec-allpages-gate ════════');
@@ -455,6 +502,8 @@ async function selfTest() {
   const html = fs.readFileSync(deliv, 'utf8');
   const ap = applicability(readChoice(html), pd);
   if (!ap.ok) { console.log('  ⊘ ' + ap.why); process.exit(0); }
+  const strict = strictOf(html, pd);
+  if (!strict) { warnOnly = true; console.log('  ⓘ ' + (noChoiceRecorded(html, pd) ? '没记录设计选择（四问第①问 choice.ui）' : '设计选择不是默认 UI 规范') + '，仅提示：下面列出的偏离不判红'); }
   if (!/^zh/i.test(ap.locale)) { SPEC.dateSep = ''; console.log('  ⚠ 默认语言不是中文（' + ap.locale + '），日期分隔符只在中文界面核对，本次不验'); }
   const pages = flag('--pages') ? flag('--pages').split(',').map(s => s.trim()).filter(Boolean) : null;
   const t0 = Date.now();
@@ -463,6 +512,7 @@ async function selfTest() {
   console.log('  （耗时 ' + ((Date.now() - t0) / 1000).toFixed(1) + ' 秒）');
   if (!res.visited.length) { console.log('  ❌ 一页都没验到，不算通过'); process.exit(warnOnly ? 0 : 1); }
   if (res.findings.length) {
+    if (!strict) { console.log('  ⓘ 未选默认 UI 规范，仅提示（共 ' + res.findings.length + ' 处偏离；设计选择是默认 UI 规范时这些就是红）'); process.exit(0); }
     console.log('  ❌ 选了默认 UI 规范，以上偏离 system-design-spec.md —— 按规范改原型（只改样式，功能不动），改完重跑' + (warnOnly ? '（本次只警告）' : ''));
     process.exit(warnOnly ? 0 : 1);
   }

@@ -90,7 +90,7 @@ const gates = [
   ["54骨架样式出处(新增或改过的CSS规则必须在紧邻注释写 出处：规范§节 或 learned-specs/文件·存量走基线只许减不许增)", "css-provenance-gate.js"],
   /* 58 2026-12-06 加·用户铁律「选了默认 UI 规范，就只能是默认规范」：无参 = 自测（随包样例不误报 + 每条规则都抓得到 + 复刻/自定义不查）；
      当前项目交付件的全页实测见下方 ㊿ 那段按 project-data 的 _deliverable 追加的任务 */
-  ["58默认规范全页实测自测(随包样例无清单外红·人为改坏表头/筛选按钮/空值/手写表格必抓到·复刻和自定义UI不查)", "default-spec-allpages-gate.js"],
+  ["58默认规范全页实测自测(随包样例无清单外红·人为改坏表头/筛选按钮/空值/手写表格必抓到·复刻和自定义UI不查·按设计选择判红·选默认规范后骨架默认写法全合规)", "default-spec-allpages-gate.js"],
 ];
 
 /* ㊵-b 活体杀进程压力闸：会真反复杀 anno-server 5 次（中断服务·测自愈+数据不坏）。
@@ -587,7 +587,7 @@ try {
     /* 58b 2026-12-06：当前项目交付件全部页面 + 弹窗对照默认规范实测（选默认 UI 才查；复刻、自定义自动跳过） */
     let deliv = "";
     try { deliv = JSON.parse(fs.readFileSync(src, "utf8").replace(/^﻿/, ""))._deliverable || ""; } catch (_) {}
-    if (deliv && fs.existsSync(deliv)) addJob("58b默认规范全页实测(交付件每页每弹窗对照system-design-spec·" + path.basename(deliv) + tag + ")", "default-spec-allpages-gate.js", [deliv, src, ...wo]);
+    if (deliv && fs.existsSync(deliv)) addJob("58b默认规范全页实测(交付件每页每弹窗对照system-design-spec·设计选择是默认UI规范才判红·其它仅提示·" + path.basename(deliv) + tag + ")", "default-spec-allpages-gate.js", [deliv, src, ...wo]);
     else console.log("  58b默认规范全页实测 … （project-data 没写 _deliverable 或交付件不存在，跳过）");
   }
   else console.log("  ㊿列表标配 / ⓵渲染保真 … （没找到当前项目的 project-data，跳过——只查显式传入的源）");

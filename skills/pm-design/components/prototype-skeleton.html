@@ -1,5 +1,16 @@
 <!-- ╔══════════════════════════════════════════════════════════════════════╗
      原型骨架（装配器结构唯一源）· prototype-skeleton · v8.11 （2026-11-10）
+     v8.83（2026-12-06）：选了默认 UI 规范的原型自动按规范出 + 6 处可选写法。① 设计选择（四问第①问 choice.ui）是默认 UI 规范且不是复刻 → 装配器注入 STRICT_SPEC=true、页面根加 strict-spec 类，
+            按 system-design-spec.md 收紧骨架默认值：表单弹窗圆角 4px / 标题 16px·600·#303133 / 页脚靠右、分区弹窗控件不用 small 档、没写宽度的弹窗默认 540、确认框 480 / 圆角 8 / 内边距 20 / 标题 18px·700 / 按钮间距 12 靠右、状态圆点改纯文字 #333、筛选区【查询】【重置】在末行靠右、
+            整页表单控件 400 列步进 448、筛选区日期范围外框 445（CSS 宽 425）且分隔符“至/to/a”（2026-12-07 参照系统现网复核定值）、弹窗内表格和手写表格表头 #f7f8fa/#999/14px/600；选了参考/复刻或没记录设计选择的原型一个像素都不变。
+            ② 整页表单文本框 / 多行文本初值可写三语对象 {zh,en,pt}，按当前界面语言回显；③ 整页表单页脚按钮写 validate:true（或 pageForm.validate:true 让主按钮都校验）→ 先校验必填，
+            空着红字提示、不往下走；④ 整页表单日期框显示格式：fd.format > pageForm.dateFormat > 顶层 dateByRegion:true 时取项目 dateFmt 的日期部分、没有再按地区（BR=DD/MM/YYYY）；
+            ⑤ title / systemName 可写三语对象，顶栏系统名和浏览器标签标题按当前语言显示；⑥ 顶层 exportFilterAll:true（或页面写）→【按筛选导出】导出全部符合筛选条件的行，不只当前页；
+            ⑦ 整页表单多行文本写 max:N → 限 N 个字并在框内右下显示计数（Element Plus show-word-limit 默认样式）。
+            修三处（所有原型）：⑧ 按数据流转、不指定行的按钮带确认框时，确认框按钮文字按界面语言显示（原来葡语等露出 el.messagebox.confirm 键名），并认 okText/cancelText/confirmType/confirmDanger/confirmTitle:false；
+            ⑨ 状态步骤条只有已完成步骤显示 ✓，当前步骤显示序号并高亮；⑩ 两行导航第二行“当前：”英文、葡文用半角冒号。
+            可选（不写不变）：⑪ 数字格式 顶层 numFmt:'br'|'us' 或 numByRegion:true（字段也可写 numFmt）→ 金额输入按格式解析（8.500,00 不再被吃成 8.50）、离开输入框补千分位和小数位；
+            ⑫ 弹窗字段 calc:'[字段A]-[字段B]'（[cN]=打开弹窗那一行第 N 列）随填随算；流转 set / mirror 模板里 {calc:[c5]-[f:字段]|money}、{f:字段|money} 按用户实际填的值算并补千分位。
      v8.82（2026-12-06）：两行导航的原型里，写了 topbar.style:'oms' 的系统，右侧工具所在的第二行也按参考系统顶栏显示（高 50、深蓝底，菜单下拉和侧栏顶部跟着让开）；右侧顺序固定为 下载 → 铃铛 → 语言 → 用户名加头像（本工具的菜单模式切换排在它们前面）。没写的系统和原型不变。出处：learned-specs/oms-demo-topbar-20261205.json。
      v8.81（2026-12-05）：没有 views 的多系统原型也能按系统用 v8.80 的顶栏写法——systems[i].topbar（style/download/bellGoto/notif/user）、systems[i].userMenu、systems[i].topbarHide 只在切到该系统时生效，作用在右侧工具所在的那一行（两行导航时是第二行右侧，行高、底色、布局都不动）；切到没写的系统一切照旧。有 views 时不读系统这一份。样式挂到 .mn-right.tb-oms；两行导航时顶栏本身不再挂 .tb-oms。出处：learned-specs/oms-demo-topbar-20261205.json。
      v8.80（2026-12-05）：顶栏右侧三个可选写法（写在 views[].topbar 或全局 topbar 里），不写就完全不变：① style:'oms' → 照参考系统的紧凑顶栏（高 50、深蓝底、右侧区 32 高距右 24、图标 20、红角标、语言/用户名 14px 白字、头像 24 圆、下拉菜单白底 32 行高悬停蓝字）；② download:{goto:{page,sys}, recent:[{name,type,time,status}], title, footer, tip} → 铃铛左边出下载图标，悬停弹“近期下载记录”浮层，点图标或浮层底部跳任务中心；③ bellGoto:{page,sys} → 点铃铛直接跳页（不弹面板、不提示）。用户下拉仍用 views[].userMenu。出处：learned-specs/oms-demo-topbar-20261205.json。
@@ -1075,6 +1086,44 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
   .el-dialog.fdlg{display:flex;flex-direction:column;max-height:calc(100vh - 48px);margin:24px auto !important;}
   .el-dialog.fdlg > .el-dialog__header,.el-dialog.fdlg > .el-dialog__footer{flex:0 0 auto;}
   .el-dialog.fdlg > .el-dialog__body{flex:1 1 auto;min-height:0;overflow-y:auto;}
+  /* §v8.83 选了默认 UI 规范的原型（设计选择 choice.ui=default 且不是复刻 → 根元素 html 带 strict-spec 类）。
+     下面每条都以 html.strict-spec 开头：没选默认规范的原型根元素没有这个类，一条都不生效，画面不变。 */
+  /* 默认规范的可调尺寸集中在这一行（与脚本里的 STRICT_VALS 一起改；2026-12-07 参照系统现网只读复核定值）：
+     --ss-dlg-radius 表单弹窗圆角、--ss-range-w 筛选区日期范围 CSS 宽（不含左右内边距 10，外框 = 445）、--ss-cfm-* 确认框。出处：规范§7.9 */
+  html.strict-spec{--ss-dlg-radius:4px;--ss-range-w:425px;--ss-cfm-w:480px;--ss-cfm-radius:8px;--ss-cfm-pad:20px;}
+  /* 弹窗圆角（Element Plus 默认 2px）。出处：规范§7.9 */
+  html.strict-spec .el-dialog{--el-dialog-border-radius:var(--ss-dlg-radius);border-radius:var(--ss-dlg-radius);--el-dialog-padding-primary:20px;}
+  /* 表单弹窗标题 16px/600/#303133、页脚靠右（上内边距 16）。出处组：规范§7.9 */
+  html.strict-spec .el-dialog__title{font-size:16px;font-weight:600;color:#303133;}
+  html.strict-spec .el-dialog__footer{text-align:right;padding-top:16px;}
+  /* 出处组完 */
+  /* 确认框（ElMessageBox）：宽 480、圆角 8、内边距 20、标题 18px/700/#303133、按钮 80×32 间距 12 靠右。出处组：规范§7.9 */
+  html.strict-spec .el-message-box{--el-messagebox-width:var(--ss-cfm-w);width:var(--ss-cfm-w);max-width:calc(100vw - 32px);border-radius:var(--ss-cfm-radius);padding:var(--ss-cfm-pad);}
+  html.strict-spec .el-message-box__title{font-size:18px;font-weight:700;color:#303133;}
+  html.strict-spec .el-message-box__btns{justify-content:flex-end;}
+  html.strict-spec .el-message-box__btns .el-button{min-width:80px;height:32px;}
+  html.strict-spec .el-message-box__btns .el-button + .el-button{margin-left:12px;}
+  /* 出处组完 */
+  /* 筛选区【查询】【重置】在最后一行、靠右对齐：表单改成可换行的弹性排布，按钮那一格左侧自动撑开。出处：规范§5.3 */
+  html.strict-spec .search-box > .el-card__body > .el-form{display:flex;flex-wrap:wrap;align-items:flex-start;}
+  /* 出处：规范§5.3 */
+  html.strict-spec .search-box .el-form-item.sb-btns{margin-left:auto;margin-right:0;order:1;}   /* order:1 → 筛选行尾按钮（cfg.toolbar）排到它前面，【查询】【重置】始终是最右两个 */
+  /* 筛选区日期范围宽（值见 --ss-range-w：CSS 宽 425，Element Plus 范围框按内容盒算宽，加左右内边距 10 后外框 445）。出处：规范§5.3 */
+  html.strict-spec .search-box .el-range-editor.el-input__wrapper{box-sizing:content-box;width:var(--ss-range-w);}
+  /* 整页表单：控件 400px 固定、列间距 48px（列步进 448），不用 1fr 流体。只管没有左右布局（aside）的板块。出处组：规范§7.8 */
+  html.strict-spec .page-form .pf-contents > .pf-sec > .pf-grid{column-gap:48px;justify-content:start;}
+  html.strict-spec .page-form .pf-contents > .pf-sec > .pf-grid.cols-1{grid-template-columns:400px;}
+  html.strict-spec .page-form .pf-contents > .pf-sec > .pf-grid.cols-2{grid-template-columns:repeat(2,400px);}
+  html.strict-spec .page-form .pf-contents > .pf-sec > .pf-grid.cols-3{grid-template-columns:repeat(3,400px);}
+  html.strict-spec .page-form .pf-contents > .pf-sec > .pf-grid .el-date-editor.el-input,
+  html.strict-spec .page-form .pf-contents > .pf-sec > .pf-grid .el-date-editor.el-input__wrapper,
+  html.strict-spec .page-form .pf-contents > .pf-sec > .pf-grid .el-input-number{width:100%;box-sizing:border-box;}
+  /* 出处组完 */
+  /* 表头统一 底色 #f7f8fa · 文字 #999 · 14px · 字重 600：弹窗里的小表格、整页表单里的表格、手写的原生表格都一样。出处组：规范§2.0 */
+  html.strict-spec .el-table .el-table__header th.el-table__cell{background:#f7f8fa;color:#999;}
+  html.strict-spec .el-table .el-table__header th.el-table__cell > .cell{font-size:14px;font-weight:600;color:#999;}
+  html.strict-spec :is(#app,.el-overlay) table:not(.el-date-table):not(.el-month-table):not(.el-year-table):not(.el-calendar-table) th:not(.el-table__cell){background:#f7f8fa;color:#999;font-size:14px;font-weight:600;}
+  /* 出处组完 */
   /* 高度 32px，筛选区和弹窗里都一样。出处：system-design-spec.md §5.3、§7.9。
      §2026-08-28：原本弹窗里写死 32px，而同排的 Element Plus 控件因为表单带 size="small" 是 24px，
        两者差 8px 看着没对齐（用户逮到），当时的修法是把这里也跟着降到 24px。
@@ -2843,7 +2892,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
               <div v-if="detailData.statusSteps" class="dv-steps" style="flex:1;border:none;margin:0;padding:0 8px">
                 <template v-for="(st,si) in detailData.statusSteps" :key="si">
                   <div class="dv-step" :class="st.state||'done'">
-                    <div class="dv-step-ic">{{ (st.state==='pending')?(si+1):'✓' }}</div>
+                    <div class="dv-step-ic">{{ (st.state==='done'||!st.state)?'✓':(si+1) }}</div>
                     <div class="dv-step-tx"><div class="dv-step-lb">{{ L(st.label) }}</div><div v-if="st.by" class="dv-step-sub">{{ L(st.by) }}</div><div v-if="st.time" class="dv-step-sub">{{ st.time }}</div></div>
                   </div>
                   <div v-if="si < detailData.statusSteps.length-1" class="dv-step-line" :class="{pending:(detailData.statusSteps[si+1].state==='pending')}"></div>
@@ -3106,7 +3155,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
                   </div>
                   <div v-else-if="detailData.readonly && fd.type!=='button' && fd.type!=='html'" class="fd-ro-v" v-html="cell(roVal(fd))"></div>
                   <el-select v-else-if="fd.type==='select'" v-model="fd.value" :multiple="!!fd.multiple" :filterable="!!fd.filterable" :placeholder="phOf(fd.ph, fd.label, 1, fdDisabled(fd))" :disabled="fdDisabled(fd)" @visible-change="o=>{ if(!o) dvBlur(fd) }" @change="dvBlur(fd)" @visible-change="v=>{ if(!v) dvBlur(fd); }"><el-option v-for="o in (fd.options||[])" :key="K(o)" :label="L(o)" :value="K(o)" :title="L(o)" :disabled="!!optDisabledReason(fd,o)"><span>{{ L(o) }}</span><span v-if="optDisabledReason(fd,o)" class="opt-why">{{ optDisabledReason(fd,o) }}</span></el-option></el-select>
-                  <el-date-picker v-else-if="fd.type==='date'" v-model="fd.value" :type="fd.range?'daterange':(fd.month?'month':'date')" :unlink-panels="!!fd.range" :shortcuts="dtShortcuts(fd)" :start-placeholder="T('startTime')" :end-placeholder="T('endTime')" :placeholder="phOf(fd.ph, fd.label, 1, fdDisabled(fd))" :format="fd.format||undefined" :style="fd.full?'width:100%':''" @blur="dvBlur(fd)" @change="dvBlur(fd)"></el-date-picker>
+                  <el-date-picker :range-separator="strictSpec?rngSep():undefined" v-else-if="fd.type==='date'" v-model="fd.value" :type="fd.range?'daterange':(fd.month?'month':'date')" :unlink-panels="!!fd.range" :shortcuts="dtShortcuts(fd)" :start-placeholder="T('startTime')" :end-placeholder="T('endTime')" :placeholder="phOf(fd.ph, fd.label, 1, fdDisabled(fd))" :format="fd.format||undefined" :style="fd.full?'width:100%':''" @blur="dvBlur(fd)" @change="dvBlur(fd)"></el-date-picker>
                   <template v-else-if="fd.type==='switch'"><el-switch v-model="fd.value"></el-switch><span v-if="fd.desc" class="fd-desc">{{ L(fd.desc) }}</span><div v-if="fd.sub" class="fd-sub">{{ L(fd.sub) }}</div></template>
                   <!-- textarea 支持字数统计（真系统「补充信息(Fisco)」0/200） -->
                   <!-- §v5.0 这几种控件原来没绑 @blur，离开输入框不报错，只有点【提交】才知道错
@@ -3367,7 +3416,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
                     <!-- §v3.17 选项右侧行内控件：o.inline={type:'date'(+month|range|shortcuts)|'select'|'input', ph, value, options}
                          未选中该项时自动置灰（真系统就是两行都在、只有选中那行可填） -->
                     <el-date-picker v-if="o.inline && o.inline.type==='date'" v-model="o.inline.value"
-                      :type="o.inline.range?'daterange':(o.inline.month?'month':'date')" :unlink-panels="!!o.inline.range"
+                      :range-separator="strictSpec?rngSep():undefined" :type="o.inline.range?'daterange':(o.inline.month?'month':'date')" :unlink-panels="!!o.inline.range"
                       :shortcuts="dtShortcuts(o.inline)" :disabled="fd.value!==K(o.label||o)"
                       :placeholder="L(o.inline.ph||'')" :start-placeholder="L(o.inline.ph||T('startTime'))" :end-placeholder="T('endTime')"
                       :popper-class="o.inline.popperClass||''" class="pf-inline-ctrl"></el-date-picker>
@@ -3540,7 +3589,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
                      ⚠️ 别用 fields[0]——那是选项数组的第一个，会让所有状态都显示同一个字段（2026-07-13 截图逮到）
                      §（2261）f.fieldValue：左侧下拉默认【已选中】的选项（不写 = 和原来一样只显示占位字）；点【重置】回到它 -->
                 <el-select :model-value="filterModel['cf'+i]!==undefined?filterModel['cf'+i]:(f.fieldValue!=null?K(f.fieldValue):undefined)" @update:model-value="v=>filterModel['cf'+i]=v" class="combo-left" :placeholder="L(f.label || (f.fields&&f.fields[0]))"><el-option v-for="o in (f.fields||[f.label])" :key="K(o)" :label="L(o)" :value="K(o)"></el-option></el-select>
-                <el-date-picker v-if="f.dateMode" v-model="filterModel[i]" class="combo-dt" type="daterange" unlink-panels :start-placeholder="T('startTime')" :end-placeholder="T('endTime')"></el-date-picker>
+                <el-date-picker :range-separator="strictSpec?rngSep():undefined" v-if="f.dateMode" v-model="filterModel[i]" class="combo-dt" type="daterange" unlink-panels :start-placeholder="T('startTime')" :end-placeholder="T('endTime')"></el-date-picker>
                 <template v-else>
                   <el-input v-model="filterModel[i]" class="combo-mid" :placeholder="f.ph ? L(f.ph) : T('batchPh')" @paste="e=>comboPaste(e,i)"><template #prefix><span class="combo-search-ic">⌕</span></template></el-input>
                   <!-- §v3.63 f.match 必须是数组；写成单个多语对象时，原来会把 zh/en/pt 三个语言当成三个选项（提交中下拉里冒出 Exact） -->
@@ -3583,7 +3632,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
               <!-- §v3.25f 日期区间：支持 f.value 默认值（真系统一进页面就带着日期，不是空框）、分隔符「~」（真系统就是 ~）
                    f.value 写 ['2026-09-01','2026-09-04']，显示按 f.format（默认葡语地区 DD/MM/YYYY） -->
               <el-date-picker v-else-if="f.type==='date'" :model-value="filterModel[i]!==undefined?filterModel[i]:(f.value||null)" @update:model-value="v=>filterModel[i]=v"
-                              type="daterange" unlink-panels value-format="YYYY-MM-DD" :format="f.format||'DD/MM/YYYY'" range-separator="~"
+                              type="daterange" unlink-panels value-format="YYYY-MM-DD" :format="f.format||'DD/MM/YYYY'" :range-separator="strictSpec?rngSep():'~'"
                               :start-placeholder="f.ph?L(f.ph):T('startTime')" :end-placeholder="f.ph?'':T('endTime')"></el-date-picker>
               <!-- §v3.25b type:'dateOne' —— 单日选择器。真系统电子单据报表的时间是【两个独立单日框】
                    「开始时间 📅」~「结束时间 📅」，不是一个 daterange 框（实测截图逐个量的）。 -->
@@ -3598,7 +3647,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
                    （漏斗只能在最后一个查询条件后面、紧挨【查询】【重置】前面）。写了也不再生效，一律按默认位置渲染，不报错。 -->
             </el-form-item>
             <!-- §v3.25 报表页没有查询/重置（改条件即时出数）：写 cfg.noSearchBtn:true 隐藏这一对按钮 -->
-            <el-form-item v-if="!curNoSearchBtn">
+            <el-form-item v-if="!curNoSearchBtn" class="sb-btns"><!-- §v8.83 sb-btns 只给默认规范的样式定位用（末行靠右），没选默认规范时没有样式挂在它上面 -->
               <!-- §v3.57 更多筛选（漏斗）：写 moreFilter={title,width,fields:[{label,type:'range'|'select'|'input',ph,options,value}]}
                    → 查询按钮前出现漏斗图标，点开是「更多筛选」浮层（字段 + 重置/确定）。确定才生效，关掉不点确定不改。 -->
               <!-- §v8.62 漏斗一律渲染在这里（最后一个查询条件后面、【查询】前面）；pos 写什么都不改位置（afterCombo 已作废） -->
@@ -4055,7 +4104,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
             <div v-if="curPageForm.statusSteps" class="dv-steps" style="flex:1;border:none;margin:0;padding:0 8px">
               <template v-for="(st,si) in curPageForm.statusSteps" :key="si">
                 <div class="dv-step" :class="st.state||'done'">
-                  <div class="dv-step-ic">{{ (st.state==='pending')?(si+1):'✓' }}</div>
+                  <div class="dv-step-ic">{{ (st.state==='done'||!st.state)?'✓':(si+1) }}</div>
                   <div class="dv-step-tx"><div class="dv-step-lb">{{ L(st.label) }}</div><div v-if="st.by" class="dv-step-sub">{{ L(st.by) }}</div><div v-if="st.time" class="dv-step-sub">{{ st.time }}</div></div>
                 </div>
                 <div v-if="si < curPageForm.statusSteps.length-1" class="dv-step-line" :class="{pending:(curPageForm.statusSteps[si+1].state==='pending')}"></div>
@@ -4096,17 +4145,17 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
               </el-table-column>
             </el-table>
             <el-form v-else label-position="top" class="form-grid pf-grid" :class="'cols-'+(sec.cols||3)">
-              <el-form-item v-for="(fd,fi) in (sec.fields||[])" :key="fi" :label="L(fd.label)" :required="!!fd.required" :class="{'span-2':fd.span===2,'span-3':fd.span===3}">
+              <el-form-item v-for="(fd,fi) in (sec.fields||[])" :key="fi" :label="L(fd.label)" :required="!!fd.required" :error="pfErr(fd)" :class="{'span-2':fd.span===2,'span-3':fd.span===3}"><!-- §v8.83 pfErr：只在页脚按钮写了 validate 并点过之后才有红字，没点过 / 没写 = undefined（原样） -->
                 <el-select v-if="fd.type==='select'" v-model="fd.value" :disabled="!!fd.disabled" :placeholder="phOf(fd.ph, fd.label, 1)"><el-option v-for="o in (fd.options||[])" :key="K(o)" :label="L(o)" :value="K(o)" :title="L(o)"></el-option></el-select>
-                <el-date-picker v-else-if="fd.type==='date'" v-model="fd.value" :type="fd.range?'daterange':'date'" :placeholder="phOf(fd.ph, fd.label, 1)"></el-date-picker>
-                <el-input v-else-if="fd.type==='textarea'" v-model="fd.value" type="textarea" :rows="2" :placeholder="phOf(fd.ph, fd.label)"></el-input>
+                <el-date-picker :range-separator="strictSpec?rngSep():undefined" v-else-if="fd.type==='date'" v-model="fd.value" :type="fd.range?'daterange':'date'" :format="pfDateFmt(fd)" :placeholder="phOf(fd.ph, fd.label, 1)"></el-date-picker><!-- §v8.83 pfDateFmt：没写任何日期格式开关时返回 undefined = Element Plus 默认格式（原样） -->
+                <el-input v-else-if="fd.type==='textarea'" :model-value="pfTxt(fd)" @update:model-value="v=>fd.value=v" type="textarea" :rows="2" :maxlength="fd.max||undefined" :show-word-limit="!!fd.max" :placeholder="phOf(fd.ph, fd.label)"></el-input><!-- §v8.83 初值可写三语对象（pfTxt 按当前语言回显）；fd.max → 限字数并在框内显示计数 -->
                 <div v-else-if="fd.type==='imgCard'" style="display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap"><div style="width:80px;height:80px;border:1px dashed #dcdfe6;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:26px;color:#8c939d;background:#fff;cursor:pointer" @click="msg('选择图片上传（原型演示）')">＋</div><span v-if="fd.hint" class="pf-hint">{{ L(fd.hint) }}</span></div>
                 <div v-else-if="fd.type==='upload'"><div class="pf-upload"><el-button :type="fd.uploadPrimary?'primary':undefined" @click="msg(L(fd.ph||'点击上传')+'：选择文件（原型演示）')"><span class="btn-ic" v-html="actIcon({icon:fd.uploadPrimary?'cloud':'add'})"></span>{{ L(fd.ph||'点击上传') }}</el-button><span v-if="fd.hint" class="pf-hint">{{ L(fd.hint) }}</span></div><el-table v-if="fd.fileTable" :data="[]" border class="gl-table" style="margin-top:10px"><el-table-column v-for="(col,ci) in (Array.isArray(fd.fileTable)?fd.fileTable:['文件名称','文件大小','上传时间','操作'])" :key="ci" :label="L(colLabel(col))"></el-table-column></el-table></div>
                 <div v-else-if="fd.type==='addbtn'" class="pf-addbtn"><el-button @click="msg(L(fd.ph||'添加')+'：新增一行（原型演示）')"><span class="btn-ic" v-html="actIcon({icon:'add'})"></span>{{ L(fd.ph||'添加') }}</el-button></div>
                 <!-- §查看/详情只读回显(2026-09-17)：type:'readonly' 值#333·空显 --；type:'tag' 浅蓝药丸(如条形码) -->
                 <div v-else-if="fd.type==='readonly'" class="pf-ro" v-html="L(fd.value) ? cell(fd.value) : '--'"></div>
                 <div v-else-if="fd.type==='tag'" class="pf-ro"><span v-if="L(fd.value)" class="pf-tag">{{ L(fd.value) }}</span><span v-else>--</span></div>
-                <el-input v-else v-model="fd.value" :disabled="!!fd.disabled" :placeholder="phOf(fd.ph, fd.label)"><template v-if="fd.append" #append><el-button @click="fd.append.addRowSec!=null ? pfAddRow(fd.append, fd) : fireBtn(fd.append)">{{ btnLabel(fd.append) }}</el-button></template></el-input>
+                <el-input v-else :model-value="pfTxt(fd)" @update:model-value="v=>fd.value=v" :disabled="!!fd.disabled" :placeholder="phOf(fd.ph, fd.label)"><template v-if="fd.append" #append><el-button @click="fd.append.addRowSec!=null ? pfAddRow(fd.append, fd) : fireBtn(fd.append)">{{ btnLabel(fd.append) }}</el-button></template></el-input>
               </el-form-item>
             </el-form>
             <!-- §v8.77 板块底部一排按钮 sec.btnsBottom=[{label,opens|goto|done,primary,block}]（扫码装箱左栏：封箱并开新箱 / 重置） -->
@@ -4115,7 +4164,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
           </div>
           </div>
           <div v-if="(curPageForm.footer||[]).length" class="page-form-footer">
-            <el-button v-for="(b,bi) in curPageForm.footer" :key="bi" :type="b.primary?'primary':undefined" @click="fireBtn(b)">{{ btnLabel(b) }}</el-button>
+            <el-button v-for="(b,bi) in curPageForm.footer" :key="bi" :type="b.primary?'primary':undefined" @click="pfFooter(b)"><!-- §v8.83 pfFooter：按钮写 validate:true（或 pageForm.validate:true 时的主按钮）先校验必填，不写 = 直接 fireBtn（原样） -->{{ btnLabel(b) }}</el-button>
           </div>
         </div>
         <!-- §v4.0 空态引导页 cfg.emptyState：真系统里「还没开始用」「等你确认一件事」「刚办成一件事」这三种页面都是
@@ -5227,7 +5276,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
         <div class="po-foot"><button class="po-btn" @click="dvNfView=null">{{ L(dvNfView.cfg.closeText) }}</button></div>
       </div>
     </div>
-    <el-dialog class="fdlg" v-model="formVisible" v-if="cfg.formDialog" :title="L(cfg.formDialog.title)" :width="cfg.formDialog.width||'760px'" append-to-body :data-annotation="ak('弹窗')">
+    <el-dialog class="fdlg" v-model="formVisible" v-if="cfg.formDialog" :title="L(cfg.formDialog.title)" :width="cfg.formDialog.width||(strictSpec?strictVals.formDlgW:'760px')" append-to-body :data-annotation="ak('弹窗')">
       <el-tabs v-if="cfg.formDialog.tabs" v-model="activeFormTab">
         <el-tab-pane v-for="(tab,ti) in cfg.formDialog.tabs" :key="K(tab.key)" :label="L(tab.label)" :name="K(tab.key)">
           <div v-for="(sec,si) in tab.sections" :key="si" class="form-sec">
@@ -5238,7 +5287,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
             <el-form v-else label-position="top" class="form-grid" :class="'cols-'+(sec.cols||2)">
               <el-form-item v-for="(fd,fi) in sec.fields" :key="fi" :label="L(fd.label)" :class="{'span-2':fd.span===2}">
                 <el-select v-if="fd.type==='select'" v-model="fd.value"><el-option v-for="o in (fd.options||[])" :key="K(o)" :label="L(o)" :value="K(o)" :title="L(o)"></el-option></el-select>
-                <el-date-picker v-else-if="fd.type==='date'" v-model="fd.value" :type="fd.range?'daterange':(fd.month?'month':'date')" :unlink-panels="!!fd.range" :shortcuts="dtShortcuts(fd)" :start-placeholder="T('startTime')" :end-placeholder="T('endTime')" :placeholder="phOf(fd.ph, fd.label, 1)"></el-date-picker>
+                <el-date-picker :range-separator="strictSpec?rngSep():undefined" v-else-if="fd.type==='date'" v-model="fd.value" :type="fd.range?'daterange':(fd.month?'month':'date')" :unlink-panels="!!fd.range" :shortcuts="dtShortcuts(fd)" :start-placeholder="T('startTime')" :end-placeholder="T('endTime')" :placeholder="phOf(fd.ph, fd.label, 1)"></el-date-picker>
                 <el-switch v-else-if="fd.type==='switch'" v-model="fd.value"></el-switch>
                 <el-input v-else-if="fd.type==='textarea'" v-model="fd.value" type="textarea" :rows="2"></el-input>
                 <el-input v-else-if="fd.type==='password'" v-model="fd.value" type="password" show-password></el-input>
@@ -5264,7 +5313,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
         <el-form label-position="top" class="form-grid" :class="'cols-'+(sec.cols||2)">
           <el-form-item v-for="(fd,fi) in sec.fields" :key="fi" :label="L(fd.label)" :class="{'span-2':fd.span===2}">
             <el-select v-if="fd.type==='select'" v-model="fd.value"><el-option v-for="o in (fd.options||[])" :key="K(o)" :label="L(o)" :value="K(o)" :title="L(o)"></el-option></el-select>
-            <el-date-picker v-else-if="fd.type==='date'" v-model="fd.value" :type="fd.range?'daterange':(fd.month?'month':'date')" :unlink-panels="!!fd.range" :shortcuts="dtShortcuts(fd)" :start-placeholder="T('startTime')" :end-placeholder="T('endTime')" :placeholder="phOf(fd.ph, fd.label, 1)"></el-date-picker>
+            <el-date-picker :range-separator="strictSpec?rngSep():undefined" v-else-if="fd.type==='date'" v-model="fd.value" :type="fd.range?'daterange':(fd.month?'month':'date')" :unlink-panels="!!fd.range" :shortcuts="dtShortcuts(fd)" :start-placeholder="T('startTime')" :end-placeholder="T('endTime')" :placeholder="phOf(fd.ph, fd.label, 1)"></el-date-picker>
             <el-switch v-else-if="fd.type==='switch'" v-model="fd.value"></el-switch>
             <el-input v-else-if="fd.type==='textarea'" v-model="fd.value" type="textarea" :rows="2"></el-input>
             <el-input v-else-if="fd.type==='password'" v-model="fd.value" type="password" show-password></el-input>
@@ -5296,7 +5345,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
     <!-- §通用弹窗(缺口D dialogs)：操作按钮 opens=<弹窗名> 打开
          ⚠️ 字段块 与 表格 【可以同时有】——先字段、再表格（真系统「生成采购单」= 仓库/供应商/费用字段 + SKU配对表）。
             旧版写成 v-if 表格 / v-else-if 字段 = 二选一 → 两者都配时字段整块消失（2026-07-14 实测逮到）。 -->
-    <el-dialog :class="['fdlg', cfg.dialogs[dialogName]&&cfg.dialogs[dialogName].noHeader?'no-header':'']" v-if="dialogName && cfg.dialogs && cfg.dialogs[dialogName]" v-model="dlgOpen" :title="L(cfg.dialogs[dialogName].title)" :width="cfg.dialogs[dialogName].width||'620px'" append-to-body :before-close="dlgBeforeClose" :data-annotation="ak('弹窗')">
+    <el-dialog :class="['fdlg', cfg.dialogs[dialogName]&&cfg.dialogs[dialogName].noHeader?'no-header':'']" v-if="dialogName && cfg.dialogs && cfg.dialogs[dialogName]" v-model="dlgOpen" :title="L(cfg.dialogs[dialogName].title)" :width="cfg.dialogs[dialogName].width||(strictSpec?strictVals.dlgW:'620px')" append-to-body :before-close="dlgBeforeClose" :data-annotation="ak('弹窗')">
       <!-- §v7.1 单条提交失败：弹窗不关、已填内容保留，失败原因用红字显示在弹窗顶部（2026-11-06 用户定；原来飘一条几秒就消失的提示） -->
       <el-alert v-if="dlgErrMsg" class="dlg-err" type="error" :title="dlgErrMsg" :closable="false" show-icon style="margin-bottom:12px"></el-alert>
       <!-- §2383 离线开出的票打热敏凭条：顶部提示打两份（一份交顾客、一份留店），份数默认 print.offCopies -->
@@ -5359,7 +5408,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
                 <div class="rr-ctrl" :style="{width:(c.width||200)+'px'}">
                   <span v-if="c.prefix" class="rr-prefix">{{ L(c.prefix) }}</span>
                   <el-date-picker v-if="c.type==='date'" v-model="dlgFilterModel['rr'+fi+'_'+ri+'_'+ci]"
-                                  :type="c.month?'month':(c.range?'daterange':'date')" size="small"
+                                  :range-separator="strictSpec?rngSep():undefined" :type="c.month?'month':(c.range?'daterange':'date')" size="small"
                                   :disabled="K(fd.value)!==K(rw.label)"
                                   :placeholder="L(c.ph||'')" :start-placeholder="L(c.startPh||c.ph||'')" :end-placeholder="L(c.endPh||'')"
                                   :format="c.month?'YYYY-MM':'DD/MM/YYYY'" style="width:100%"></el-date-picker>
@@ -5421,14 +5470,14 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
           </el-popover>
           <div v-else-if="fd.type==='combo'" class="combo-filter" :class="{'combo-2':!fd.match&&!fd.dateMode,'combo-date':fd.dateMode}">
             <el-select v-model="dlgFilterModel['cf'+fi]" class="combo-left" :placeholder="L(fd.label || (fd.fields&&fd.fields[0]))"><el-option v-for="o in (fd.fields||[fd.label])" :key="K(o)" :label="L(o)" :value="K(o)"></el-option></el-select>
-            <el-date-picker v-if="fd.dateMode" v-model="dlgFilterModel[fi]" class="combo-dt" type="daterange" unlink-panels :start-placeholder="T('startTime')" :end-placeholder="T('endTime')"></el-date-picker>
+            <el-date-picker :range-separator="strictSpec?rngSep():undefined" v-if="fd.dateMode" v-model="dlgFilterModel[fi]" class="combo-dt" type="daterange" unlink-panels :start-placeholder="T('startTime')" :end-placeholder="T('endTime')"></el-date-picker>
             <template v-else>
               <el-input v-model="dlgFilterModel[fi]" class="combo-mid" :placeholder="fd.ph ? L(fd.ph) : T('batchPh')"><template #prefix><span class="combo-search-ic">⌕</span></template></el-input>
               <el-select v-if="fd.match!==null && fd.match!==false" v-model="dlgFilterModel['cm'+fi]" class="combo-right" :placeholder="L((fd.match&&fd.match[0])||'精确搜索')"><el-option v-for="o in (fd.match||['精确搜索','模糊搜索'])" :key="K(o)" :label="L(o)" :value="K(o)"></el-option></el-select>
             </template>
           </div>
           <el-select v-else-if="fd.type==='select'" v-model="fd.value" :multiple="!!fd.multiple" :placeholder="phOf(fd.ph, fd.label, 1, fd.disabled)" :disabled="!!fd.disabled"><el-option v-for="o in (fd.options||[])" :key="K(o)" :label="L(o)" :value="K(o)" :title="L(o)" :disabled="!!optDisabledReason(fd,o)"><span>{{ L(o) }}</span><span v-if="optDisabledReason(fd,o)" class="opt-why">{{ optDisabledReason(fd,o) }}</span></el-option></el-select>
-          <el-date-picker v-else-if="fd.type==='date'" v-model="fd.value" :type="fd.range?'daterange':(fd.month?'month':'date')" :unlink-panels="!!fd.range" :shortcuts="dtShortcuts(fd)" :start-placeholder="T('startTime')" :end-placeholder="T('endTime')" :placeholder="phOf(fd.ph, fd.label, 1)"></el-date-picker>
+          <el-date-picker :range-separator="strictSpec?rngSep():undefined" v-else-if="fd.type==='date'" v-model="fd.value" :type="fd.range?'daterange':(fd.month?'month':'date')" :unlink-panels="!!fd.range" :shortcuts="dtShortcuts(fd)" :start-placeholder="T('startTime')" :end-placeholder="T('endTime')" :placeholder="phOf(fd.ph, fd.label, 1)"></el-date-picker>
           <el-switch v-else-if="fd.type==='switch'" v-model="fd.value"></el-switch>
           <!-- §v8.64（2423）不分区弹窗的文本域也显示占位文字 fd.ph（原来没传 placeholder） -->
           <el-input v-else-if="fd.type==='textarea' && !(fd.maxSoft && fd.max)" v-model="fd.value" type="textarea" :rows="2" :placeholder="phOf(fd.ph, fd.label, 0, 0)" :maxlength="fd.max" :show-word-limit="!!fd.max" @blur="fd.blurCheck && dlgBlur(fd)" @input="fd.blurCheck && fd._err && dlgBlur(fd)"></el-input>
@@ -5445,7 +5494,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
                     <!-- §v3.17 选项右侧行内控件：o.inline={type:'date'(+month|range|shortcuts)|'select'|'input', ph, value, options}
                          未选中该项时自动置灰（真系统就是两行都在、只有选中那行可填） -->
                     <el-date-picker v-if="o.inline && o.inline.type==='date'" v-model="o.inline.value"
-                      :type="o.inline.range?'daterange':(o.inline.month?'month':'date')" :unlink-panels="!!o.inline.range"
+                      :range-separator="strictSpec?rngSep():undefined" :type="o.inline.range?'daterange':(o.inline.month?'month':'date')" :unlink-panels="!!o.inline.range"
                       :shortcuts="dtShortcuts(o.inline)" :disabled="fd.value!==K(o.label||o)"
                       :placeholder="L(o.inline.ph||'')" :start-placeholder="L(o.inline.ph||T('startTime'))" :end-placeholder="T('endTime')"
                       :popper-class="o.inline.popperClass||''" class="pf-inline-ctrl" @change="()=>{ if(o.inline.required && fd._err) fd._err=''; }"></el-date-picker><!-- §v8.79 行内必填控件填了就清掉红字 -->
@@ -5487,7 +5536,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
                        @click="msg(L(b.done)||(L(b.label)+'（原型演示）'))">{{ L(b.label) }}</el-button>
           </div>
           <!-- §v8.57 不分区弹窗的输入框 fd.maxSoft:true → 不截断，超过 max 红字（离开即校验），右侧仍显示 n / max；fd.blurCheck:true → 离开输入框即按字段规则校验（原来只在点确定时校验） -->
-          <el-input v-else v-model="fd.value" :placeholder="phOf(fd.ph, fd.label, 0, fd.disabled)" :disabled="!!fd.disabled" :maxlength="fd.maxSoft?undefined:fd.max" :show-word-limit="!!fd.max && !fd.maxSoft" @blur="(fd.maxSoft || fd.blurCheck) && dlgBlur(fd)" @input="(fd.maxSoft || fd.blurCheck) && (fd._err || (fd.maxSoft && String(fd.value||'').length>fd.max)) && dlgBlur(fd)">
+          <el-input v-else v-model="fd.value" :placeholder="phOf(fd.ph, fd.label, 0, fd.disabled)" :disabled="!!fd.disabled" :maxlength="fd.maxSoft?undefined:fd.max" :show-word-limit="!!fd.max && !fd.maxSoft" @blur="(fd.maxSoft || fd.blurCheck || (fd.numeric && nfOf(fd))) && dlgBlur(fd)" @input="(fd.numeric && nfOf(fd)) && numClean(fd,fd.value); (fd.maxSoft || fd.blurCheck) && (fd._err || (fd.maxSoft && String(fd.value||'').length>fd.max)) && dlgBlur(fd)">
             <template v-if="fd.prefix" #prepend>{{ L(fd.prefix) }}</template>
             <template v-if="fd.maxSoft && fd.max" #suffix><span class="el-input__count" :style="String(fd.value||'').length>fd.max?{color:'#f56c6c'}:null"><span class="el-input__count-inner">{{ String(fd.value||'').length }} / {{ fd.max }}</span></span></template>
           </el-input>
@@ -5658,7 +5707,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
                fd.tip → 标签后 ⓘ 悬停提示；fd.fromRow:{col} → 只读值取【当前行】；
                fd.type:'valueHistory' → 值 + 「历史记录 ∨」下拉表格；textarea 支持 rows / max(0/N 计数) / min(提交校验) -->
           <el-form v-if="sec.fields" v-show="!sec.collapse || secOpen(si,sec)" :label-position="sec.labelPos||'top'" :label-width="sec.labelPos==='left' ? (sec.labelWidth||'180px') : ''"
-                   size="small" :class="sec.labelPos==='left' ? 'dlg-lform' : ['form-grid','cols-'+(sec.cols||2)]"
+                   :size="strictSpec?'default':'small'" :class="sec.labelPos==='left' ? 'dlg-lform' : ['form-grid','cols-'+(sec.cols||2)]"
                    :require-asterisk-position="(cfg.dialogs[dialogName]||{}).reqStarAfter===false?'left':'right'"><!-- §v8.64（2423）规范 §7.2：分区弹窗的必填星号同样在字段名右侧 -->
             <el-form-item v-for="(fd,fi) in sec.fields" :key="fi" :required="!!fd.required || fdReqField(fd)" :class="{'is-error':!!fd._err,'span-2':fd.span===2}" :error="fd._err||undefined">
               <template #label><span>{{ L(fd.label) }}</span><el-tooltip v-if="fd.tip" effect="dark" placement="bottom" :content="L(fd.tip)" popper-class="th-tip-wide fd-tip-pre"><span class="fd-tip-ic">?</span></el-tooltip></template>
@@ -6093,6 +6142,8 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
       /* 状态值：圆点+彩色文字（规范§4.3「状态文字非标签」·不加边框/底色）；数据写 {"t":"已授权","c":"green","dot":true} */
       /* §v4.3 文字色实测修正：真系统（OMS test1 单据主体「● 已授权」）是【彩色圆点 + 深色文字 #444】，
          文字并不跟着状态变色。原来点和字同色，比真系统花。要整条变色的写 {t,c} 不带 dot（药丸）或自己写 HTML。 */
+      /* §v8.83 选了默认 UI 规范：状态值按纯文字显示（无圆点、#333、14px/400，规范§4.3·2026-12-07 现网实测）；没选默认规范照旧 */
+      if(v.dot && typeof _STRICT!=="undefined" && _STRICT){ return '<span style="color:'+STRICT_VALS.statusColor+';font-size:14px;font-weight:400">'+L(v.t)+'</span>'; }
       if(v.dot){ const dc={green:'#67C23A',orange:'#F2AC3A',red:'#F56C6C',blue:'#3363FF',gray:'#909399',purple:'#6e56c7'}[c]||'#3363FF'; return '<span style="display:inline-flex;align-items:center;gap:5px;color:#444;font-size:14px"><i style="width:6px;height:6px;border-radius:50%;background:'+dc+';flex-shrink:0"></i>'+L(v.t)+'</span>'; }
       /* 可点/可编辑单元格：蓝色链接（+可选行内铅笔✎）；数据写 {"t":"多个(2)","link":true,"edit":true} */
       if(v.link){ return '<span style="display:inline-flex;align-items:center;gap:4px;color:#3363FF;font-size:14px;cursor:pointer">'+L(v.t)+(v.edit?'<i style="font-style:normal;font-size:12px;opacity:.7">✎</i>':'')+'</span>'; }
@@ -6153,6 +6204,23 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
   const colWidth = (c,i) => (c && typeof c==='object' && c.width) ? c.width : (i===0?140:100);
   /* ===== 项目数据（装配器注入·唯一允许 AI 产出的部分·纯 JSON）===== */
   @@PROJECT_DATA_JS@@
+  /* §v8.83 设计选择是默认 UI 规范（装配器按 choice.ui 判，注入 STRICT_SPEC=true）：根元素加 strict-spec 类，下文带 .strict-spec 前缀的样式和 strictSpec 分支才生效；
+     没选默认规范 = 根元素没有这个类、strictSpec=false，画面与 v8.82 一致。typeof 兜底：别的装配器没注入这些常量时不报错。 */
+  const _STRICT = (typeof STRICT_SPEC!=='undefined' && STRICT_SPEC===true);
+  /* §v8.83 默认规范要取的值【集中在这一处】（CSS 那边集中在 html.strict-spec{--ss-*} 一行）。2026-12-07 按参照系统现网只读复核定值，改值只改这里和那一行 CSS 变量：
+       dlgW / formDlgW 没写宽度的表单弹窗默认宽（出处：规范§7.9，宽度按内容，常用 540 / 580 / 780 / 864 / 1100，默认取 540）；
+       rangeSep 日期范围分隔符（出处：规范§2.0 ③ / §5.3：中文“至”、英文 to、葡语 a，2026-12-07 用户已定）；
+       confirmDlg 确认框（出处：规范§7.9：宽 480 / 圆角 8 / 内边距 20 / 标题 18px·700·#303133 / 按钮间距 12 靠右，CSS 见 --ss-cfm-*）；
+       statusStyle / statusColor 列表状态列（出处：规范§4.3：纯文字、无圆点无底色、单据类 #333；数据写 {t,c,dot:true} 的状态在默认规范下按纯文字 #333 显示）。 */
+  const STRICT_VALS = { dlgW:'540px', formDlgW:'540px', rangeSep:{zh:'至', en:'to', pt:'a', spa:'a'},
+                        confirmDlg:{ width:'480px', radius:'8px', padding:'20px', titleSize:'18px', titleWeight:700, titleColor:'#303133', btnGap:'12px', align:'right' },
+                        statusStyle:'text', statusColor:'#333' };
+  if(_STRICT){ try{ document.documentElement.classList.add('strict-spec'); }catch(_){} }
+  const _TITLE_I18N = (typeof TITLE_I18N!=='undefined') ? TITLE_I18N : null;
+  const _DATE_BY_REGION = (typeof DATE_BY_REGION!=='undefined' && DATE_BY_REGION===true);
+  /* §v8.83 数字格式：project-data 顶层 numFmt:'br'|'us'，或 numByRegion:true 按地区（BR=br：千分位“.”小数“,”；其它=us：千分位“,”小数“.”）。不写 = 空串 = 一切照旧 */
+  const _NUM_FMT = (typeof NUM_FMT!=='undefined' && NUM_FMT) ? String(NUM_FMT) : '';
+  const _EXPORT_FILTER_ALL = (typeof EXPORT_FILTER_ALL!=='undefined' && EXPORT_FILTER_ALL===true);
   /* 暴露给标注层(另一 <script>·IIFE 外看不到函数内 const)：导出对接料/一键生成代码 没 PRD 时的兜底数据源(2026-09-09 解耦) */
   try { window.PAGECFG = PAGECFG; } catch(_){}
   createApp({
@@ -6170,7 +6238,13 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
       const curView = ref((_qView && _VW.find(v=>v.key===_qView)) ? _qView : (_defView ? _defView.key : ''));
       const viewOf = k => _VW.find(v=>v.key===k) || null;
       const viewLabel = k => { const v=viewOf(k); return v ? L(v.label) : ''; };
-      const brandName  = computed(()=>{ const v=viewOf(curView.value); return (v && v.brand) ? L(v.brand) : '@@TITLE@@'; });
+      /* §v8.83 title / systemName 写成三语对象时（TITLE_I18N），顶栏系统名和浏览器标签标题按当前语言显示；纯字符串时 _TITLE_I18N=null，与原来一致 */
+      const brandName  = computed(()=>{ const v=viewOf(curView.value); return (v && v.brand) ? L(v.brand) : (_TITLE_I18N ? L(_TITLE_I18N) : '@@TITLE@@'); });
+      /* §v8.83 默认规范给模板用：strictSpec（布尔）、strictVals（集中常量，见 STRICT_VALS）、rngSep()（日期范围分隔符） */
+      const strictSpec = _STRICT;
+      const strictVals = STRICT_VALS;
+      const rngSep = () => L(STRICT_VALS.rangeSep);
+      if(_TITLE_I18N) watch(()=>lang.value, ()=>{ try{ document.title = L(_TITLE_I18N) + ' · 原型'; }catch(_){} }, { immediate:true });
       const brandBadge = computed(()=>{ const v=viewOf(curView.value); return (v && v.badge) ? L(v.badge) : ''; });
       const brandLogo  = computed(()=>{ const v=viewOf(curView.value); return (v && v.logo) ? L(v.logo) : '@@LOGO@@'; });
       /* §v4.2 顶栏右侧那几个工具按视图裁剪：views[].topbarHide=['lang','menuMode','bell','user']
@@ -6647,6 +6721,10 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
         const leaves = [];
         (function walk(gs){ gs.forEach(g=> g.leaf ? leaves.push(g) : walk(g.children||[])); })(colTreeShown.value||[]);
         let rows = byFilter ? (renderRows.value||[]) : (selRows.value && selRows.value.length ? selRows.value : (renderRows.value||[]));
+        /* §v8.83【按筛选导出】导出全部符合筛选条件的行（不只当前这一页）：顶层 exportFilterAll:true 或页面写 exportFilterAll:true 才生效；
+           页面写 false 可单独关掉。curRows = 筛选后、分页前的全部行（不含失败提示带）。不写 = 原来的当前页。 */
+        { const pv = pick2('exportFilterAll'); const on = (pv===true) || (pv!==false && _EXPORT_FILTER_ALL);
+          if(byFilter && on) rows = (curRows.value||[]).filter(r=> !(r && typeof r==='object' && !Array.isArray(r) && r.__band)); }
         /* §v8.64（2423）没勾选：提示取页面配置 needSelMsg，默认“请至少勾选一项。”（pickOne），黄色提示 */
         if(!byFilter && !(selRows.value||[]).length){ ElementPlus.ElMessage({message:L(cfg.value.needSelMsg)||T('pickOne'), type:'warning'}); return; }
         /* ⚠️ 单元格的值有好几种形态，都得取到**人看得懂的文字**，不能直接 String()：
@@ -8648,8 +8726,9 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
       function vMsg(key, lab, n, x, y){ return String(T(key)||'').replace('{f}', L(lab)||'').replace('{n}', n==null?'':n).replace('{x}', x==null?'':x).replace('{y}', y==null?'':y).trim(); }
       function vEmptyMsg(fd, lab){ const t=String((fd&&fd.type)||''); return /^(select|date|datetime|daterange|cascader|radio|radios|checkbox|checkboxGroup|multiSelect|switch)$/.test(t) ? vMsg('vSelect',lab) : (/upload|file/i.test(t) ? vMsg('vUpload',lab) : vMsg('vEnter',lab)); }
       function vNumMsg(fd, lab, v){
-        const nv = Number(v.replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'));
-        const dec = (v.replace(/\.(?=\d{3}(\D|$))/g,'').split(/[.,]/)[1]||'').length;
+        const _nf = nfOf(fd);   /* §v8.83 写了数字格式就按格式解析（br：8.500,00；us：8,500.00）；没写照旧 */
+        const nv = _nf ? (/^-?[\d.,]+$/.test(String(v).trim()) ? numParse(v,_nf) : NaN) : Number(v.replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'));
+        const dec = _nf ? ((String(v).split(_nf==='br'?',':'.')[1]||'').length) : (v.replace(/\.(?=\d{3}(\D|$))/g,'').split(/[.,]/)[1]||'').length;
         /* §v6.11 写了 minVal（如 minVal:0 的「其他费用金额」）就按下限判，0 是合法值；没写才要求 >0 */
         if(isNaN(nv)) return L(fd.invalidMsg) || vMsg('vFormat',lab);
         if(fd.minVal==null && !(nv>0)) return L(fd.invalidMsg) || vMsg('vGt',lab,0);
@@ -8707,7 +8786,10 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
       function dvBlur(fd){ if(!dvOnBlur() || !fd) return; fd._err = dvCheckField(fd); dvTick.value++; }
       /* §v5.0 弹窗字段「离开输入框即校验」—— 和整页同一套规则（dvCheckField），
          不用等点确定。空值时只有必填才报错，免得一打开弹窗满屏红。 */
-      function dlgBlur(fd){ if(!fd) return; fd._err = dvCheckField(fd);
+      function dlgBlur(fd){ if(!fd) return;
+        /* §v8.83 写了数字格式（字段 numFmt 或全局 numFmt/numByRegion）的金额字段：离开输入框时按格式补千分位和小数位（8500 → 8.500,00）；不写不生效 */
+        if(fd.numeric && nfOf(fd) && String(fd.value==null?'':fd.value).trim()!==''){ const n=numParse(fd.value, nfOf(fd)); if(!isNaN(n)) fd.value=numOut(n, nfOf(fd), fd.decimals!=null?fd.decimals:2); }
+        fd._err = dvCheckField(fd);
         if(fd.failGroup) dvFailSibs(fd).forEach(g=>{ if(g!==fd && g._err) g._err = dvCheckField(g); });   /* §v8.54（BA） */
         dvTick.value++; }
       /* 单元格：列上的规则说了算；没碰过、也没全量校验过的单元格不报错（一进页面不该满屏红） */
@@ -9286,7 +9368,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
       Vue.watch(curPageSize, n=>{ pageSize.value = n; pageNo.value = 1; }, {immediate:true});
       Vue.watch(()=> currentPage.value+'@'+activePanel.value+'@'+activeStatus.value, ()=>{ pageNo.value = 1; });
       Vue.watch(()=> (curRows.value||[]).length, ()=>{ if(pageNo.value > pageCount.value) pageNo.value = 1; });
-      const flowTip = computed(()=>{ const s=SYSTEMS.find(x=>x.key===currentSystem.value); return s? (T('current')+'：'+L(s.label)) : ''; });
+      const flowTip = computed(()=>{ const s=SYSTEMS.find(x=>x.key===currentSystem.value); return s? (T('current')+(/^zh/.test(lang.value)?'：':': ')+L(s.label)) : ''; });   /* §v8.83 中文全角冒号，英葡半角冒号加空格 */
       /* 递归查任意层级菜单树，取页签标签（嵌套组 分销>库存分配>分配单 也能取到；2026-07-27 修：旧版只查2层→深层页签回退成"页面"）*/
       function metaG(id){ /* 先精确匹配；一轮找不到再放宽到 @ 前缀（否则 'issuing' 会抢到第一个 issuing@xxx） */
         const find=(items,loose)=>{ for(const it of (items||[])){ if(!it)continue;
@@ -9903,7 +9985,13 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
         /* {if:c列下标|m:正则}…{/if} → 那一格能匹配上才保留中间这段（退回单据有关联采购退回单才写「采购退回单号：…」那一行） */
         if(typeof o==='string' && o.indexOf('{if:')>-1) o=o.replace(/\{if:c(\d+)\|m:([^}]+)\}([\s\S]*?)\{\/if\}/g,(_,i,re,inner)=> new RegExp(re).test(mirrorTxt(row,Number(i))) ? inner : '');
         /* §v6.27 {f:字段名|swap:A=B} → 取值后把 A 换成 B（整页金额写 BRL、列表写 R$） */
-        if(typeof o==='string' && o.indexOf('{f:')>-1) o=o.replace(/\{f:([^}]+)\}/g,(_,k)=>fvPick(k, _mirrorFV||{}));
+        /* §v8.83 {calc:算式|money} → 用提交时实际填的值现算（[f:字段名] 弹窗字段、[cN] 本行第 N 列；本行金额 = 原值 − 本次填的）；|money 按全局数字格式两位小数，|money:br / |money:us 指定；|num 不补小数 */
+        if(typeof o==='string' && o.indexOf('{calc:')>-1) o=o.replace(/\{calc:([^{}|]+)(\|(?:money|num)(?::(?:br|us))?)?\}/g,(_,ex,fm)=>{
+          const n=calcExpr(ex, k=>{ const m=k.match(/^c(\d+)$/); if(m) return numParse(mirrorTxt(row,+m[1]), _NUM_FMT); if(k.indexOf('f:')===0){ const t=String(fvPick(k.slice(2), _mirrorFV||{})).trim(); return t==='' ? 0 : numParse(t, _NUM_FMT); } return NaN; });
+          if(isNaN(n)) return ''; const ff=(fm&&fm.indexOf(':')>-1) ? fm.split(':')[1] : (_NUM_FMT||'us'); return fm && fm.indexOf('|num')===0 ? numOut(n, ff, (String(n).split('.')[1]||'').length) : numOut(n, ff, 2); });
+        /* §v8.83 {f:字段名|money} → 按数字格式补千分位和两位小数（弹窗填 8500 → 列表 8.500,00）；|money:br / |money:us 指定格式。不写 |money 照旧原样 */
+        if(typeof o==='string' && o.indexOf('{f:')>-1) o=o.replace(/\{f:([^}]+)\}/g,(_,k)=>{ const mm=String(k).match(/\|money(?::(br|us))?$/); if(!mm) return fvPick(k, _mirrorFV||{});
+          const raw=fvPick(k.slice(0,-mm[0].length), _mirrorFV||{}); const ff=mm[1]||_NUM_FMT||'us'; const n=numParse(raw, _NUM_FMT||undefined); return isNaN(n) ? raw : numOut(n, ff, 2); });
         /* §v8.60 {sel:N} → 弹窗区块表格勾上的行第 N 列的第一行文字，用“、”连起来；{sum:N} → 这些行第 N 列金额合计（1.234,56）；{sumq:N} → 数量合计。
            售后只退部分商品时，生成的退回单商品和金额按勾上的算。没有勾选表时为空。 */
         if(typeof o==='string' && /\{(sel|sum|sumq):\d+\}/.test(o)) o=o.replace(/\{(sel|sum|sumq):(\d+)\}/g,(_,k,i)=>{ const rs=_mirrorSel||[], ci=Number(i);
@@ -10061,7 +10149,10 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
         if(tr.noRow){ const go=()=>{ const n = Array.isArray(tr.mirror) ? applyMirror(tr.mirror, row||null) : 0; syncTabCounts(); dialogName.value=''; withLoading(500);
             const txt = (n===0 && tr.doneNone) ? L(tr.doneNone) : (b.done?L(b.done):(L(b.label)+T('executed')));
             setTimeout(()=>msg(txt),500); };
-          if(b&&b.confirm){ ElementPlus.ElMessageBox.confirm(L(b.confirm), L(b.confirmTitle||b.label||''), {type:'warning'}).then(go).catch(()=>{}); return; }
+          /* §v8.83 按钮文字必须显式给（不给时组件库按自带语言包取，葡语等没装语言包的界面会露出 el.messagebox.confirm 这类键名） */
+          if(b&&b.confirm){ const _o={type:b.confirmType||'warning', confirmButtonText:b.okText?L(b.okText):T('confirm'), cancelButtonText:b.cancelText?L(b.cancelText):T('cancel')};
+            if(b.confirmDanger) _o.confirmButtonClass='el-button--danger';
+            ElementPlus.ElMessageBox.confirm(L(b.confirm), (b.confirmTitle===false?'':L(b.confirmTitle||b.label||'')), _o).then(go).catch(()=>{}); return; }
           go(); return; }
         /* 「全部」页签里看到的是汇总行，真正要改的是它背后的那一行 */
         let targets = (row ? [row] : (Array.isArray(b && b.onlyRows) ? b.onlyRows.slice() : (selRows.value||[]).slice())).map(r=> (r && r.__src) || r);   /* §v8.79 b.onlyRows = 批量弹窗已筛掉不能处理的行（见 batchTransition） */
@@ -10855,6 +10946,35 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
       function pfSecVisible(sec){ const w=sec&&sec.showWhenField; if(!w) return true; const pf=curPageForm.value||{};
         const valOf=lbl=>{ let v=null, got=false; (pf.sections||[]).forEach(s=>((s&&s.fields)||[]).forEach(f=>{ if(!got && f && lblIs(f.label,lbl)){ v=f.value; got=true; } })); return String(L(v)||''); };
         return [].concat(w).every(c=>{ const t=valOf(c.label); if(c.eq!=null) return t===L(c.eq) || t===K(c.eq); if(c.notHas!=null) return t.indexOf(c.notHas)<0; if(c.has!=null) return t.indexOf(c.has)>-1; return !!t; }); }
+      /* §v8.83 整页表单的 4 个可选写法（都不写 = 与 v8.82 逐字一致）：
+         pfTxt     文本框 / 多行文本初值写成三语对象 {zh,en,pt} 时按当前界面语言回显；用户一改就存成字符串。
+         pfErr     页脚按钮点过校验（_pfChk）之后才实时给红字；没点过一律 undefined（不挂 error）。
+         pfFooter  页脚按钮写 validate:true，或 pageForm.validate:true 且是主按钮（validate:false 可单独关掉）→ 先校验本页所有可见板块的字段，
+                   有错就红字提示、不往下走（不弹成功）；校验规则与弹窗字段同一个函数 dvCheckField（必填 / 条件必填 / rules / 字数）。
+         pfDateFmt 日期框显示格式：fd.format > pageForm.dateFormat > 顶层 dateByRegion:true 时先取项目 dateFmt 的日期部分、没有再按地区（BR=DD/MM/YYYY，其它 YYYY-MM-DD）；都没写 = undefined。 */
+      function pfTxt(fd){ return (fd && isI18n(fd.value)) ? L(fd.value) : (fd ? fd.value : ''); }
+      function pfErr(fd){ if(!fd || !fd._pfChk) return undefined; return dvCheckField(fd) || undefined; }
+      function pfFooter(b){
+        const pf = curPageForm.value || {};
+        const need = (b && typeof b==='object') && (b.validate===true || (pf.validate===true && b.primary && b.validate!==false));
+        if(need){
+          let bad = 0;
+          (pf.sections||[]).filter(pfSecVisible).forEach(sec=>((sec&&sec.fields)||[]).forEach(fd=>{
+            if(!fd || typeof fd!=='object') return; fd._pfChk = true; if(dvCheckField(fd)) bad++; }));
+          if(bad){ setTimeout(()=>{ try{ const e=document.querySelector('.page-form .el-form-item.is-error'); if(e) e.scrollIntoView({block:'center'}); }catch(_){} }, 30); return; }
+        }
+        return fireBtn(b);
+      }
+      function pfDateFmt(fd){
+        if(fd && fd.format) return fd.format;
+        const pf = curPageForm.value || {};
+        if(pf.dateFormat) return pf.dateFormat;
+        if(!_DATE_BY_REGION) return undefined;
+        const df = (typeof DATE_FMT!=='undefined' && DATE_FMT) ? String(DATE_FMT).split(' ')[0] : '';
+        if(df) return df;
+        { const rg = String((window.__DESIGN_CHOICE__||{}).region||'').toUpperCase(); return rg==='BR' ? 'DD/MM/YYYY' : 'YYYY-MM-DD'; }
+        return undefined;
+      }
       function secVisible(sec,si){ if(!sec||(!sec.showWhenField && !sec.showWhenAny && !sec.rowNot)) return true;
         /* §v8.1 showWhenField 可写成数组 = 几个条件都满足才显示（开单弹窗：单据类型选了电子单据 55，并且买家类型是企业 / 个人） */
         const ws=[].concat(sec.showWhenField); const d=(cfg.value.dialogs||{})[dialogName.value]||{};
@@ -11923,7 +12043,35 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
       Vue.watch(dialogName, ()=>{ pkSel.splice(0); });
       /* §v3.90 金额类输入即时过滤：fd.numeric 的字段只留数字和一个小数点（逗号或点都行），小数位不超过 fd.decimals。
          提交时再校验大小与上下限——输入时就挡住明显错的，不用等点了按钮才报错。 */
+      /* §v8.83 数字按格式解析 / 输出（可选写法，只在写了 numFmt / numByRegion / 字段 numFmt / calc / {f:字段|money} / {calc:…} 时用到）：
+         f='br' → 8.500,00；f='us' → 8,500.00；不给 f 时按字面猜（两种分隔符都有取靠后的为小数点；只有一种且像千分位分组就当千分位）。 */
+      function nfOf(fd){ return (fd && fd.numFmt) || _NUM_FMT || ''; }
+      function numParse(v, f){ let t=String(v==null?'':(typeof v==='object'?L(v):v)).replace(/<[^>]*>/g,'').replace(/[^\d.,\-]/g,''); if(!/\d/.test(t)) return NaN;
+        if(!f){ const lc=t.lastIndexOf(','), ld=t.lastIndexOf('.');
+          if(lc>-1 && ld>-1) f = lc>ld ? 'br' : 'us';
+          else if(lc>-1) f = /^-?\d{1,3}(,\d{3})+$/.test(t) ? 'us' : 'br';
+          else f = ((t.match(/\./g)||[]).length>1 && /^-?\d{1,3}(\.\d{3})+$/.test(t)) ? 'br' : 'us'; }
+        t = f==='br' ? t.replace(/\./g,'').replace(',','.') : t.replace(/,/g,'');
+        const n=parseFloat(t); return isNaN(n) ? NaN : n; }
+      function numOut(n, f, dec){ if(n==null || isNaN(n)) return ''; const d=(dec==null?2:dec); const neg=n<0; const p=Math.abs(n).toFixed(d).split('.');
+        return (neg?'-':'') + p[0].replace(/\B(?=(\d{3})+(?!\d))/g, f==='br'?'.':',') + (d>0 ? (f==='br'?',':'.')+p[1] : ''); }
+      /* 算式：只认 [字段名]（弹窗字段，按名称找）/ [cN]（打开弹窗那一行第 N 列）/ [f:字段名]（提交时的弹窗字段值）、数字和 + - * / ( )；任何一项取不到数就返回 NaN */
+      function calcExpr(expr, get){ let bad=false; const e=String(expr).replace(/\[([^\]]+)\]/g,(m,k)=>{ const n=get(k.trim()); if(n==null || isNaN(n)){ bad=true; return '0'; } return '('+n+')'; });
+        if(bad || !/^[\d.\s+\-*\/()]*$/.test(e)) return NaN; try{ const r=Function('return ('+e+')')(); return (typeof r==='number' && isFinite(r)) ? r : NaN; }catch(_){ return NaN; } }
+      /* §v8.83 弹窗字段 calc:'[应付金额]-[本次抵扣预付]' → 按其它字段现算，随填随变；格式按 nfOf(字段)（没写按字面猜、输出 us），小数位 fd.decimals（默认 2）。不写 calc 的弹窗不受影响 */
+      function dlgCalcRun(d){ if(!d) return; const fl=[].concat(...((d.sections||[]).map(sc=>(sc&&sc.fields)||[])), Array.isArray(d.fields)?d.fields:[]).filter(Boolean);
+        const cs=fl.filter(x=>x.calc); if(!cs.length) return;
+        const get=(fd0)=>k=>{ const m=k.match(/^c(\d+)$/); if(m){ return dlgRow.value ? numParse(mirrorTxt(dlgRow.value, +m[1]), nfOf(fd0)) : NaN; }
+          const x=fl.find(y=>y!==fd0 && y.label!=null && lblIs(y.label,k)); if(!x) return NaN; const raw = x.fromRow ? dlgFieldVal(x) : x.value; const t=String(raw==null?'':(typeof raw==='object'?L(raw):raw)).trim(); return t==='' ? 0 : numParse(t, nfOf(x)); };
+        cs.forEach(fd0=>{ const n=calcExpr(fd0.calc, get(fd0)); const v = isNaN(n) ? '' : numOut(n, nfOf(fd0)||'us', fd0.decimals!=null?fd0.decimals:2); if(fd0.value!==v) fd0.value=v; }); }
+      Vue.watch(()=>{ const d=(cfg.value.dialogs||{})[dialogName.value]; if(!d) return ''; const fl=[].concat(...((d.sections||[]).map(sc=>(sc&&sc.fields)||[])), Array.isArray(d.fields)?d.fields:[]).filter(Boolean);
+          if(!fl.some(x=>x.calc)) return ''; return dialogName.value+'\u0001'+fl.map(x=>x.calc?'':JSON.stringify(x.value==null?'':x.value)).join('\u0001'); },
+        (k)=>{ if(k) dlgCalcRun((cfg.value.dialogs||{})[dialogName.value]); }, {flush:'post'});
       function numClean(fd, v){
+        /* §v8.83 字段（或全局）数字格式是 br：留数字、“.”千分位和一个“,”小数点，小数位不超过 fd.decimals（原来按第一个分隔符当小数点，8.500,00 会被吃成 8.50） */
+        if(fd && fd.numeric && !fd.noClean && nfOf(fd)==='br'){ let t=String(v==null?'':v).replace(/[^\d.,]/g,''); const i=t.indexOf(',');
+          if(i>=0){ t=t.slice(0,i+1)+t.slice(i+1).replace(/[.,]/g,''); if(fd.decimals!=null) t=t.slice(0,i+1+fd.decimals); }
+          if(t!==v) fd.value=t; return; }
         if(!fd || !fd.numeric || fd.noClean) return;   /* §v8.30（S）fd.noClean:true → 不吞负号、不截小数位，交给校验红字提示（不能为负数 / 最多 N 位小数） */
         let s = String(v==null?'':v).replace(/[^\d.,]/g,'');
         const i = s.search(/[.,]/);
@@ -12025,7 +12173,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
         /* §v7.0 列表标配三件套 + 自定义列（模板里用到的每一个都必须在这里 return，漏一个组件就崩） */
         showListStd,stdExport,stdCols,stdRefresh,stdExportDo,stdRefreshDo,
         colsDlgOpen,hiddenCols,colsDlgList,colsAllState,colsToggle,colsToggleAll,colsReset,colTreeShown,
-        doCopy,reviewItems,reviewTotal,curSumRow,sumRowMethod,tbLabel,autoRecalc,pnClosed,qrPick,qrKey,cmpOn,cmpKind,pgSize,curListTools,curFilterRightBtn,curFilterBtnRight,cellPopShow,cellPopHide,curMoreFilter,mfRefEl,setMfRef,comboMatch,mfOpen,mfDraft,mfToggle,mfReset,mfOk,curTotalsPos,curToolsPos,curSortBtn,curTotalsBtn,curHideListTitle,curPrimaryBtn,curPrimaryBtnTop,curListHelp,curSelectable,failMap,bandLv,bandCellStyle,canFire,setFlagSw,flagOff,pfLocked,pfTblRows,pfLookup,pfFv,pfFiltOpts,pfFiltGo,pfFiltReset,pfTblAll,pfOrdOn,pfOrd,pfSideOn,pfSideCur,pfSideGo,pfSideNavStyle,pfSideCls,bandWayOk,doGoto,doDownload,doTransition,dvSearchField,dvHeadState,dvHeadToggle,cbAllState,cbAllToggle,curNoPager,curPageForm,curCustom,curFlowSteps,curEmptyState,curPageBack,curNote,dlgInfoOpen,dlgInfoFoldable,showSelToolbar,msOpen,msKw,msDraft,msVisible,msToggle,msPick,msAllChecked,msSetAll,msSave,msCancel,msSummary,dlgFilterModel,dlgRadio,dlgTables,secTab,secIsTabs,secPanes,secTabsBind,secPaneBind,curQuickFilters,qfOn,qfPick,curListTotals,curColumns,colTree,b64page,goTopItem,pageIn,curActions,curLinkCols,curSelActions,curStatusTabs,curListTitle,curFilters,curAlert,curAlertTitle,
+        strictSpec,strictVals,rngSep,pfTxt,pfErr,pfFooter,pfDateFmt,nfOf,doCopy,reviewItems,reviewTotal,curSumRow,sumRowMethod,tbLabel,autoRecalc,pnClosed,qrPick,qrKey,cmpOn,cmpKind,pgSize,curListTools,curFilterRightBtn,curFilterBtnRight,cellPopShow,cellPopHide,curMoreFilter,mfRefEl,setMfRef,comboMatch,mfOpen,mfDraft,mfToggle,mfReset,mfOk,curTotalsPos,curToolsPos,curSortBtn,curTotalsBtn,curHideListTitle,curPrimaryBtn,curPrimaryBtnTop,curListHelp,curSelectable,failMap,bandLv,bandCellStyle,canFire,setFlagSw,flagOff,pfLocked,pfTblRows,pfLookup,pfFv,pfFiltOpts,pfFiltGo,pfFiltReset,pfTblAll,pfOrdOn,pfOrd,pfSideOn,pfSideCur,pfSideGo,pfSideNavStyle,pfSideCls,bandWayOk,doGoto,doDownload,doTransition,dvSearchField,dvHeadState,dvHeadToggle,cbAllState,cbAllToggle,curNoPager,curPageForm,curCustom,curFlowSteps,curEmptyState,curPageBack,curNote,dlgInfoOpen,dlgInfoFoldable,showSelToolbar,msOpen,msKw,msDraft,msVisible,msToggle,msPick,msAllChecked,msSetAll,msSave,msCancel,msSummary,dlgFilterModel,dlgRadio,dlgTables,secTab,secIsTabs,secPanes,secTabsBind,secPaneBind,curQuickFilters,qfOn,qfPick,curListTotals,curColumns,colTree,b64page,goTopItem,pageIn,curActions,curLinkCols,curSelActions,curStatusTabs,curListTitle,curFilters,curAlert,curAlertTitle,
         dvSearch,dvVisRows,bulkEdit,recalcReturn,dlgOk,dlgClose,dlgCancel,dlgBeforeClose,
         actHidden,curActionsWidth,fdShow,hintColor,dtShortcuts,optDisabledReason,onCellAct,dvMergeFirst,loading,doSearch,comboPaste,goPanel,panelCountOf,navCount,qfCount,goTab,stCount,curSubTabs,subLine,activeSub,goSub,subCount,curHidePanel,tblSpan,renderRows,rowSpan,rowSelectable,rowClass,curFails };
     }
