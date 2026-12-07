@@ -16,7 +16,7 @@
        T1 表头 底色 #f7f8fa · 文字 #999 · 14px · 字重 600                         §2.0④
        P1 分页 layout = total, sizes, prev, pager, next, jumper                   §4.2 / §5.2b
        P2 分页每页条数 = 10 / 25 / 50 / 100                                       §4.2
-       R1 行操作是文字；一行露出不超过 2 个，超过收进【更多 ▾】（2026-12-07 改）     §2.0⑧ / §5.3j
+       R1 列表主表的行操作是文字（表单明细子表、弹窗内表格不管）；一行露出不超过 2 个，超过收进【更多 ▾】（2026-12-07 改）     §2.0⑧ / §5.3j
        S1 状态列纯文字：不带底色药丸、不带圆点                                     §4.3 状态文字
        E1 空值写“--”，不写“—”                                                    §2.0⑦b / §8.0
        D1 弹窗宽：540 / 580 / 780 / 864 / 1100；带表格另可 1200                     §7.9 / §2.0⑪
@@ -128,7 +128,7 @@ const MEASURE = `(function(SPEC, scopeSel){
       var h=tx(th); var col=[].slice.call(th.classList).filter(function(c){return /^el-table_\\d+_column_\\d+$/.test(c);})[0];
       if(!col) return;
       var tds=$$(tb,'.el-table__body td.'+col).filter(vis);
-      if(/^(操作|Operation|Operations|Action|Actions|Ações|Ação|Operação|Operações)$/i.test(h)){
+      if(!inDlg && tb.closest('.el-card.gl-table') && /^(操作|Operation|Operations|Action|Actions|Ações|Ação|Operação|Operações)$/i.test(h)){   /* 12-07 只管列表主表（el-card.gl-table）；表单 / 详情明细子表、弹窗里的表格不在本条范围 */
         /* 2026-12-07 规范改：行操作 = 文字；一格里露出的不超过 2 个，超过的收进【更多 ▾】。判红：格里有图标；或露出的文字操作超过 2 个 */
         var icons={}, many={};
         tds.forEach(function(td){
@@ -177,7 +177,7 @@ const MEASURE = `(function(SPEC, scopeSel){
     var rows=[].slice.call(tb.querySelectorAll('tr')).filter(function(r){return r!==hr&&!r.querySelector('th');});
     heads.forEach(function(th, ci){
       var h=tx(th); var tds=rows.map(function(r){return r.children[ci];}).filter(function(td){return td&&vis(td);});
-      if(/^(操作|Operation|Operations|Action|Actions|Ações|Ação|Operação|Operações)$/i.test(h)){
+      if(!inDlg && tb.closest('.el-card.gl-table') && /^(操作|Operation|Operations|Action|Actions|Ações|Ação|Operação|Operações)$/i.test(h)){   /* 12-07 只管列表主表（el-card.gl-table）；表单 / 详情明细子表、弹窗里的表格不在本条范围 */
         var icons={}, many={};
         tds.forEach(function(td){
           if($$(td,'svg,img,i[class*=icon],.row-ic').filter(vis).length) icons['图标']=1;

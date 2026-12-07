@@ -1,8 +1,8 @@
 {
  "_说明": "出厂基线：本工具包各标准件的内容哈希，由发布脚本自动生成，不要手工改。收工检查用它判断标准件有没有被改过（比对内容，不看文件时间）。",
- "at": "2026-12-07T08:48:09.229Z",
+ "at": "2026-12-07T09:22:18.428Z",
  "files": {
-  "prototype-skeleton.html": "202cf78d8efbd75e0ed5ea9790ee838326327d90",
+  "prototype-skeleton.html": "37632a396ad242461ff0fe67ae1cf5a6f2c56945",
   "annotation-layer.html": "277a42d603598076afc927911f13be4a91c08364",
   "host-shell.html": "85409f85c4b5ec6ebf87be6e88860da5d8907b65",
   "page-renderer.html": "81b13c9751dc8fd97edba6a73349f1fe26751081",
@@ -27,7 +27,7 @@
   "content-scan.js": "49362bbd3271ef8691dbdb31cfc20f2964864893",
   "contract-anno-prototype-test.js": "16ab6ad1d79b5d0b075227493a492ff80d13a206",
   "css-provenance-gate.js": "7437b36a9c33e0a428d9d6633a294205ce95b17d",
-  "default-spec-allpages-gate.js": "ed47d746bcab89cda861c133eebe6240ae7ea250",
+  "default-spec-allpages-gate.js": "1bf38bd294af1d4c722de9b763057e54e022e8a4",
   "delete-sync-isolated-gate.js": "718b1f0d1cebb9a20423a878d16e6297425d9f9f",
   "deliver-gate.js": "5503d1bbaf1dd120f1822c2da3f606b5d7a2936e",
   "deliverable-verify-gate.js": "dc97c200a363f1f58e1f5dc6de3f06bcfd84b3df",
