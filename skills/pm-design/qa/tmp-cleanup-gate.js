@@ -30,6 +30,29 @@ if (bad.length) { bad.forEach(b => console.log('  ✗ ' + b)); console.log('❌ 
 console.log('✅ 代码检查：全部接了沙盒，临时文件进配置的临时根，退出自动删');
 
 /* ──────────────────────────────────────────────────────────────────────
+   第一道之二：禁再替用户挑盘（2026-12-07 用户明令「不要默认」·防复发静态断言）
+   事故：_tmp-root.js 原来首次运行会扫一遍本地硬盘、挑非系统盘里剩余空间最大的那个，
+   自己在人家盘根目录建 proenga-temp。这是替用户决定往哪个盘写东西。
+   现在的规矩：环境变量 > 用户自己写的 .proenga-tmp 第一行 > 操作系统自带临时目录，三者之外不许有别的来源。
+   所以这里卡死两件事：① 不许再出现枚举硬盘的代码；② 兜底必须是 os.tmpdir()。
+   ────────────────────────────────────────────────────────────────────── */
+{
+  const rootFile = path.join(SKILLS, '_shared', 'qa', '_tmp-root.js');
+  const src = fs.readFileSync(rootFile, 'utf8');
+  const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');   // 去注释再判，免得说明文字误伤
+  const sins = [];
+  if (/Win32_LogicalDisk|DriveType|FreeSpace/i.test(code)) sins.push('又出现了枚举本地硬盘的代码（禁替用户挑盘）');
+  if (/function\s+pickDrive|pickDrive\s*\(/.test(code)) sins.push('又出现了 pickDrive（禁替用户挑盘）');
+  if (!/os\.tmpdir\(\)/.test(code)) sins.push('兜底不是 os.tmpdir()（没写配置时必须落操作系统自带临时目录）');
+  if (sins.length) {
+    sins.forEach(s => console.log('  ✗ _shared/qa/_tmp-root.js：' + s));
+    console.log('❌ 临时目录的落点规矩被破坏了');
+    process.exit(1);
+  }
+  console.log('✅ 落点规矩：没写配置就走操作系统自带临时目录，不替用户挑盘');
+}
+
+/* ──────────────────────────────────────────────────────────────────────
    第二道：查【磁盘上实际堆了多少】（2026-12-04 加·用户逮到的盲区）
    为什么补这段：上面那段只是静态扫代码，查「工具有没有接沙盒」。
    可 AI 干活时会直接往临时根写截图、中间 HTML、版本快照，这些不经过沙盒，

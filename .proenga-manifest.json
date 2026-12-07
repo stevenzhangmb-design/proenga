@@ -1,6 +1,6 @@
 {
  "_说明": "本文件由发布脚本自动生成，不要手工改。update-proenga.ps1 / update-proenga.sh 用它核对新版是否完整、判断哪些旧文件可以删除。",
- "version": "2026.12.07.1",
+ "version": "2026.12.07.2",
  "files": {
   ".agents/skills/dev-codegen/SKILL.md": "4ecaea1fd3899373f76ecd2cf6f84b03b13386ba",
   ".agents/skills/dev-prompts/SKILL.md": "624f7c3c3da8cc69e5a19863bb1d51c66ad93279",
@@ -53,12 +53,12 @@
   ".gitignore": "4c79d5bcfe93dbe43aa70c1ed11649d9d713fee9",
   ".mcp.json.example": "166f13e31ffc38be1a73b7ac9cb898f2ec19605d",
   "AGENTS.md": "9c2a615f73563232fcca450d1c05b9fc118b53fb",
-  "CHANGELOG.md": "78f74ab64bc235e7deca8bcaa8be31cae53d20cd",
+  "CHANGELOG.md": "16672a8a24a3436c6fa2ca4a92335beb7c44e868",
   "CLAUDE.md": "f9c5ecb6a4ca50b4d6b80b5754d52405c4f4e07b",
   "INSTALL.md": "ff7da8ec32ac5e79af4478ba485cd0f0e94f88d4",
   "LICENSE": "af7501a71a5774098519eee4324ab75cc73d9a4a",
   "README.md": "677446ee2ab8fcb97416b9c4e17342df59f25f89",
-  "VERSION": "fb77f8ed34c55eefcd2e192d8e69c2984aef3fb7",
+  "VERSION": "2eb405682a200505709be3cd16f507e0d0bc2a0a",
   "anno-server/anno-config.example.json": "53f8a23cf9689de61d17667d2dac99bc0cc64b9f",
   "anno-server/assemble-once.js": "9df4eb3cde539a64cdb92deb723283ad82ffa5c4",
   "anno-server/build-shared-generator.js": "14d491f41d75ed20df4f0e88a34eefa83915b639",
@@ -80,9 +80,9 @@
   "skills/_shared/qa/_no-throwaway-script-hook.js": "1c47a3ab40b998c6cf79e699bb7a947fe7ca540a",
   "skills/_shared/qa/_stop-ledger-check.js": "f03123c70ea4cd2ce262910ac2604927ba22bcb1",
   "skills/_shared/qa/_stop-speed-budget.js": "69977aedd79d2bec4a96d917edfd7e966c652f4b",
-  "skills/_shared/qa/_tmp-reaper.js": "2d9291bafd6c48bbfa68f2fc511a1d0dcb53d9fa",
-  "skills/_shared/qa/_tmp-root.js": "4f3ebfa69336e2ca08d96dabb38d53e7f47b09af",
-  "skills/_shared/qa/_tmp-sandbox.js": "d79bddca8adc677d72df87574166d481e391bb8e",
+  "skills/_shared/qa/_tmp-reaper.js": "68d8860b417000aba9566f607ab668790681205f",
+  "skills/_shared/qa/_tmp-root.js": "5a33219e238615531e774bff8bc29c62d4b60027",
+  "skills/_shared/qa/_tmp-sandbox.js": "6ed0405b4fdb9a8f62a72542c874a1258f1e512d",
   "skills/_shared/qa/_userprompt-ledger-hook.js": "1cf97afa9095286855057661a14dd44c3b54af3c",
   "skills/_shared/qa/cdp-run.js": "9ded70e122de5528164878c6f0704c6900fc3f67",
   "skills/_shared/qa/verify-pages-sync.js": "1d6be8bab51ad88244951e506de75f8584be67a3",
@@ -243,7 +243,7 @@
   "skills/pm-design/qa/sync-integration-test.js": "74484f1665670973f0a4229d30a52e724a0830ca",
   "skills/pm-design/qa/sync-isolated-gate.js": "a619fee18ca76b4fc7d21d199baf48e5b36ac28f",
   "skills/pm-design/qa/three-principles-conformance.js": "b8a6be1e547df7d7a12e7c2471ef95223e90ee9b",
-  "skills/pm-design/qa/tmp-cleanup-gate.js": "9076c8e64b9e9312ee7d24609affdab232042b11",
+  "skills/pm-design/qa/tmp-cleanup-gate.js": "6ad8b0bc5241f98cda4fb9ca21be40f37524c183",
   "skills/pm-design/qa/vendor-shipped-gate.js": "6a385649f3707f32f8379df89d0febe2bf3cde4c",
   "skills/pm-design/qa/verify-gate-health-gate.js": "797c028ff8d2338a809e2f13b6772f3e2b210506",
   "skills/pm-design/qa/visual-truth-gate.js": "b3db2549dfb3f6727f6b522ef142be6e132813f4",
@@ -418,6 +418,7 @@
    "5196a7bb04650d3cef9b589f6be47f5cdf48add4",
    "624843ded4874d2dd2213e7b85bac5ab41180a90",
    "71dd1a0f12175be5f0721a7efff24b992d4bd1c9",
+   "78f74ab64bc235e7deca8bcaa8be31cae53d20cd",
    "7b7d85d1f706cd1b7ae1549946ae55e9c703ce4a",
    "89ca5fb911b19ae334886164eea0607df38d86f3",
    "8a96e55396d4d3ff6d9b30deb70e894908277114",
@@ -523,6 +524,15 @@
   "skills/_shared/qa/_stop-ledger-check.js": [
    "3b6862899850c7b5e74afd52f379799c5c6f9c00",
    "63021ef2affa33f04c8e7f120dcda68606ccff9e"
+  ],
+  "skills/_shared/qa/_tmp-reaper.js": [
+   "2d9291bafd6c48bbfa68f2fc511a1d0dcb53d9fa"
+  ],
+  "skills/_shared/qa/_tmp-root.js": [
+   "4f3ebfa69336e2ca08d96dabb38d53e7f47b09af"
+  ],
+  "skills/_shared/qa/_tmp-sandbox.js": [
+   "d79bddca8adc677d72df87574166d481e391bb8e"
   ],
   "skills/_shared/qa/_userprompt-ledger-hook.js": [
    "ae4b86bb93fccedd5549f01bb8dd436074b9515f"
@@ -707,6 +717,7 @@
    "08b05f214abb01313a48998fb52cd24ce768c9f3",
    "44bd2e4a45fee8d430975ae09a7193a4b1d2e874",
    "475e7397d30d8a85570294efec9191ad0293a339",
+   "4ad72e3921187fc7a65c2d5fa2b1b53a14a5a430",
    "6dc2ad04c34f1e54bb8fe8725bfbc88bf245acbf",
    "71f77d9ccd665b93a49db6666afa6e110cad885c",
    "746671786e13935ea872a7c3b7219d499106da10",
@@ -945,6 +956,7 @@
    "859fc3cd15f5d69abdaf57c9748546005f91f443"
   ],
   "skills/pm-design/qa/tmp-cleanup-gate.js": [
+   "9076c8e64b9e9312ee7d24609affdab232042b11",
    "ed31135cbbf0a3d0e7193a0903acef8351f769cc"
   ],
   "skills/pm-design/rebuild-deliverable.ps1": [

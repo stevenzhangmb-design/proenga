@@ -4,10 +4,15 @@
         → os.tmpdir()、它开的后台浏览器（Chrome 自己的 scoped_dir 等）全落进这里；
      ② 进程退出（含 Ctrl+C）整目录删掉；
      ③ 启动时顺手清掉【进程已不在】的旧 run-* 目录（被超时强杀、文件被浏览器锁住没删成的，下次兜底）。
-   根目录见 _tmp-root.js（本机 = 仓库根 .proenga-tmp 里写的 D 盘路径）。
-   铁律见 skills/_shared/fix-and-upstream-protocol.md「临时文件铁律」。 */
+   根目录见 _tmp-root.js（没写配置 = 工具包自己目录下的 .tmp，不占用户别的盘）。
+   铁律见 skills/_shared/fix-and-upstream-protocol.md「临时文件铁律」。
+
+   §2026-12-07 用户明令「用完第一时间自动删，不能占用户硬盘空间」，这里补三件：
+     ④ 退出时清完自己的目录，顺手再 sweep 一遍（同批并发跑的工具先退的那个帮后退的兜底）；
+     ⑤ 根目录空了连根删掉，不留空壳目录占位；
+     ⑥ 非正常退出（未捕获异常）也走同一套清理，不再只靠 exit 事件。 */
 const fs = require('fs'), path = require('path');
-const { tmpRoot } = require('./_tmp-root');
+const { tmpRoot, dropRootIfEmpty } = require('./_tmp-root');
 
 function alive(pid) {
   try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; }
@@ -31,11 +36,20 @@ function enter() {
   sweep(root);
   dir = fs.mkdtempSync(path.join(root, 'run-' + process.pid + '-'));
   process.env.TEMP = process.env.TMP = process.env.TMPDIR = dir;
-  const clean = () => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 }); } catch (_) {} };
+  let cleaned = false;
+  /* 用完第一时间删：自己的目录 → 顺手兜底别人留下的 → 根目录空了连根删 */
+  const clean = () => {
+    if (cleaned) return; cleaned = true;
+    try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 }); } catch (_) {}
+    try { sweep(root); } catch (_) {}
+    dropRootIfEmpty(root);
+  };
   process.on('exit', clean);
   for (const sig of ['SIGINT', 'SIGTERM', 'SIGBREAK']) {
     try { process.once(sig, () => { clean(); process.exit(130); }); } catch (_) {}
   }
+  /* 崩了也要删（原来只挂 exit，未捕获异常时 Node 先打栈再退，某些路径下清理跑不到） */
+  process.on('uncaughtException', e => { clean(); throw e; });
   return dir;
 }
 

@@ -20,7 +20,15 @@
      同一轮工作里前一步写的图／中间文件，后一步要读。宽限期设 0 等于边写边删，活干不成。
      宽限期的作用不是「留着」，是「别删正在用的」——Stop 钩子每轮收工都跑一次，
      所以机器上任何时刻只会存在最近这点时间的临时文件，不会越积越多，这就是「时刻删除」的工程落法。
-     嫌久可以改小：在仓库根 .proenga-tmp 的第二行写分钟数，例如写 10 就是 10 分钟。
+     嫌久可以改小：在仓库根 .proenga-tmp 的第二行写分钟数，例如写 5 就是 5 分钟。
+
+   §2026-12-07 用户明令「用完第一时间自动删，不能占用户硬盘空间」，这里做了三件：
+     ① 默认宽限期 30 分钟 → 10 分钟（仍够一轮工作里前后两步接得上，又把驻留时间砍掉三分之二）；
+     ② 工具自己的 run-* 目录不受宽限期约束：进程一结束就删，这部分在 _tmp-sandbox.js 里已是「立刻」；
+     ③ 清完若临时根空了，连根目录一起删，不留空壳。
+     真正占空间的大头是下面第 ② 项 RPA 浏览器登录档案（实测一台机器 4.4GB）：它是故意留的，
+     删掉以后每次抓真系统都要重新登录并过验证码。所以只留最近 KEEP_PROFILES 个，不全删；
+     要不要连这个也清光，属于「省空间」和「免重复登录」的取舍，由用户定。
 
    用法：
      node _tmp-reaper.js                 清理（静默，只在真清掉东西时才输出一行）
@@ -30,14 +38,14 @@
    ════════════════════════════════════════════════════════════════════════ */
 'use strict';
 const fs = require('fs'), path = require('path');
-const { tmpRoot } = require('./_tmp-root');
+const { tmpRoot, dropRootIfEmpty } = require('./_tmp-root');
 
 const argv = process.argv.slice(2);
 const REPORT = argv.includes('--report');
 const ALL = argv.includes('--all');
 const KEEP_PROFILES = 3;              // RPA 浏览器档案留最近几个（登录态在里面，不能全删）
 const KEEP_BACKUPS = 1;               // 更新备份留最近几个
-const DEFAULT_MINUTES = 30;
+const DEFAULT_MINUTES = 10;           // §2026-12-07 用户明令「用完第一时间删」：30 → 10
 
 /* 宽限期：命令行 --minutes > .proenga-tmp 第二行 > 默认 30 分钟 */
 function graceMinutes() {
@@ -149,4 +157,5 @@ if (n) {
   if (c.n) bits.push('旧更新备份 ' + c.n + ' 个（留最近 ' + c.kept + ' 个）');
   console.log('🧹 已清理 ' + bits.join('、') + '，释放 ' + MB(freed).toFixed(0) + ' MB');
 }
+dropRootIfEmpty(root);   // §2026-12-07 清完空了连根删，不留空壳目录
 process.exit(0);
