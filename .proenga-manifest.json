@@ -1,6 +1,6 @@
 {
  "_说明": "本文件由发布脚本自动生成，不要手工改。update-proenga.ps1 / update-proenga.sh 用它核对新版是否完整、判断哪些旧文件可以删除。",
- "version": "2026.12.07.7",
+ "version": "2026.12.07.8",
  "files": {
   ".agents/skills/dev-codegen/SKILL.md": "4ecaea1fd3899373f76ecd2cf6f84b03b13386ba",
   ".agents/skills/dev-prompts/SKILL.md": "624f7c3c3da8cc69e5a19863bb1d51c66ad93279",
@@ -53,12 +53,12 @@
   ".gitignore": "4c79d5bcfe93dbe43aa70c1ed11649d9d713fee9",
   ".mcp.json.example": "166f13e31ffc38be1a73b7ac9cb898f2ec19605d",
   "AGENTS.md": "9c2a615f73563232fcca450d1c05b9fc118b53fb",
-  "CHANGELOG.md": "7c79bc3f072879c1cfd34d6dd5879b50ec202165",
+  "CHANGELOG.md": "e8cc12fb9911a7881202f8ada7df9b7f34b3da96",
   "CLAUDE.md": "f9c5ecb6a4ca50b4d6b80b5754d52405c4f4e07b",
   "INSTALL.md": "ff7da8ec32ac5e79af4478ba485cd0f0e94f88d4",
   "LICENSE": "af7501a71a5774098519eee4324ab75cc73d9a4a",
   "README.md": "677446ee2ab8fcb97416b9c4e17342df59f25f89",
-  "VERSION": "6ab11b96e270ef2b58f4137978c921b4cc6c2653",
+  "VERSION": "9eb2e5e923160b43a9df4a2d2bf3b783a34b65dd",
   "anno-server/anno-config.example.json": "53f8a23cf9689de61d17667d2dac99bc0cc64b9f",
   "anno-server/assemble-once.js": "9df4eb3cde539a64cdb92deb723283ad82ffa5c4",
   "anno-server/build-shared-generator.js": "14d491f41d75ed20df4f0e88a34eefa83915b639",
@@ -168,7 +168,7 @@
   "skills/pm-design/qa/added-structure-audit.js": "b701bef71fdabc17f80f4ab6aff9e4f390c00a24",
   "skills/pm-design/qa/anchor-coverage-gate.js": "01a06a8c1295cbd3d55ee3f9651fc909ab11219b",
   "skills/pm-design/qa/anno-fix-guard.js": "5cedf641ac390d10927a97fae0070b387a9a4c7d",
-  "skills/pm-design/qa/anno-functions-e2e-gate.js": "ed6e16bef96d3c31596cea9447a64551b7031392",
+  "skills/pm-design/qa/anno-functions-e2e-gate.js": "86d0a95ec33469c8a95437cedadf7e43b9109a22",
   "skills/pm-design/qa/anno-isolation-gate.js": "0fea591da426654f984b26a16ca49b37109ccec1",
   "skills/pm-design/qa/anno-placement-gate.js": "4ce140a14c023413fa216df6d2fc4f7b284e60ce",
   "skills/pm-design/qa/anno-portability-gate.js": "08f0be443b70767da365ffed35d070f195f1319f",
@@ -426,6 +426,7 @@
    "74dffb4820914b1158db056dee393f04a41a15d7",
    "78f74ab64bc235e7deca8bcaa8be31cae53d20cd",
    "7b7d85d1f706cd1b7ae1549946ae55e9c703ce4a",
+   "7c79bc3f072879c1cfd34d6dd5879b50ec202165",
    "89ca5fb911b19ae334886164eea0607df38d86f3",
    "8a96e55396d4d3ff6d9b30deb70e894908277114",
    "936b531ffb879f15a62483556adcccbc878e7815",
@@ -734,6 +735,7 @@
    "475e7397d30d8a85570294efec9191ad0293a339",
    "4ad72e3921187fc7a65c2d5fa2b1b53a14a5a430",
    "4f20a66288744ee646da0e7086cb0ada477d09a9",
+   "4fdcf7373cfd3c48f7b8dfddd5f9e80bf21e694a",
    "6dc2ad04c34f1e54bb8fe8725bfbc88bf245acbf",
    "71f77d9ccd665b93a49db6666afa6e110cad885c",
    "746671786e13935ea872a7c3b7219d499106da10",
@@ -777,7 +779,8 @@
   ],
   "skills/pm-design/qa/anno-functions-e2e-gate.js": [
    "1c4522e82f22f5faaebea67005f75d7525cbb688",
-   "48df5eeaa6f4d48286e107517db58ee143cbcda7"
+   "48df5eeaa6f4d48286e107517db58ee143cbcda7",
+   "ed6e16bef96d3c31596cea9447a64551b7031392"
   ],
   "skills/pm-design/qa/anno-placement-gate.js": [
    "82ff339be3093c4633d111db65b73c907d0714ee",

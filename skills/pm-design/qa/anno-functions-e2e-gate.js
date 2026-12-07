@@ -73,7 +73,9 @@ async function cdp() {
   const ASM = path.join(QA, 'assemble-prototype.js'), DATA = path.join(QA, 'fixtures', 'roundtrip-data.json');
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'annofn-'));
   const out = path.join(tmpDir, 'p.html');
-  try { execFileSync('node', [ASM, DATA, out], { stdio: 'pipe', timeout: 120000 }); } catch (e) { console.log('✗ 现装原型失败:', String(e.message || e).split('\n')[0]); process.exit(1); }
+  /* §2026-12-07 这一族 9 道检查都在装同一份测试原型，实测每次 3.2 秒、产物字节完全相同。
+     改走装配缓存：指纹（数据+装配器+骨架+标注层）没变就直接拷，变了就重装。装出来的东西一模一样。 */
+  try { require('./_fixture-proto').fixtureProto(DATA, out); } catch (e) { console.log('✗ 现装原型失败:', String(e.message || e).split('\n')[0]); process.exit(1); }
   // CDN 加载 916KB EP 在 headless 里慢/被限速 → 本地化到 vendor 缓存秒加载（缓存全则用之·失败则回退 CDN）
   try { const _v = await ensureVendor(); if (_v.ok) { fs.writeFileSync(out, localize(fs.readFileSync(out, 'utf8')), 'utf8'); copyVendorInto(tmpDir); } } catch (e) {}
   const server = await serve(tmpDir); const c = await cdp(); let exitCode = 1;

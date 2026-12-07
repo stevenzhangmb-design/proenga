@@ -1,6 +1,6 @@
 {
  "_说明": "出厂基线：本工具包各标准件的内容哈希，由发布脚本自动生成，不要手工改。收工检查用它判断标准件有没有被改过（比对内容，不看文件时间）。",
- "at": "2026-12-07T07:32:57.484Z",
+ "at": "2026-12-07T07:39:21.921Z",
  "files": {
   "prototype-skeleton.html": "b8a2b0ca9219be33777f9692cb11e4f480c37614",
   "annotation-layer.html": "277a42d603598076afc927911f13be4a91c08364",
@@ -11,7 +11,7 @@
   "added-structure-audit.js": "2f9029d8a70e123c08263c4d2e995a46b7346e16",
   "anchor-coverage-gate.js": "f36894864791c6f5116f6d962d4f24d50613c431",
   "anno-fix-guard.js": "351eb7f54a3ac20c6fbc1b62b8d3eb0d1f71a1c4",
-  "anno-functions-e2e-gate.js": "d212fe8849a611a2f1bb503ea706cf59b297bb57",
+  "anno-functions-e2e-gate.js": "ad0717b5d15bad59dee92ae7a58e6655b0fac7c5",
   "anno-isolation-gate.js": "1c8f9d5cd66b05b1ac887f99c1b8ea791b70cb5c",
   "anno-placement-gate.js": "634d4b1b4e4ff0e13e222fe11441e1dc9b83bc57",
   "anno-portability-gate.js": "f396e7dd5f0cc6c7db3e239dfb8e8ae755c2957d",
