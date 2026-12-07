@@ -1,5 +1,7 @@
 <!-- ╔══════════════════════════════════════════════════════════════════════╗
      原型骨架（装配器结构唯一源）· prototype-skeleton · v8.11 （2026-11-10）
+     v8.88（2026-12-07）：选择弹窗（picker）可选配置 lockIf:{col, has:[…], tip}：某列含指定字的候选行锁定（勾选框禁用、【选择】变灰、悬停显示 tip，全选跳过）；不写 lockIf 的弹窗不变。
+     v8.87（2026-12-07）：卡片式表格（cardMeta）横向滚动时，表头行和每张卡片宽度跟内容撑开，表头底色、卡头底色、边框铺满整行（原来滚过可见宽度后变空白），卡头的单号 / 供应商固定在左边不随滚动；不横滚时显示不变。
      v8.86（2026-12-07）：选了默认 UI 规范的原型，列表和卡片式表格的行操作改为文字：一行可见的不超过 2 个全显示，超过 2 个只显示第 1 个 + 【更多 ▾】下拉放其余（按配置顺序）；页面 rowActStyle:'icon' 可退回图标；没选默认规范的原型不变。
      v8.85（2026-12-07）：弹窗 editFrom 回显修正（“--”带成空、DD/MM/YYYY 日期不再日月颠倒）推广到所有原型，原来只对选了默认 UI 规范的原型生效。
      v8.84（2026-12-07）：① 选了默认 UI 规范的原型：整页表单表格 ctrl:'del'、弹窗表格 del:true、弹窗表格 ctrl:'del' 的“删除这一行”按规范 §2.0⑧ 出细线图标（没选 = 照旧文字 / 🗑）；
@@ -1558,6 +1560,10 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
   /* §卡片式表格(cardMeta·2026-08-06)：真系统订单管理一条订单=一张卡（卡头通栏/异常条/明细行/卡尾备注） */
   .ord-cards{width:100%;overflow-x:auto;}
   .ord-cards .oc-row{display:flex;align-items:flex-start;}
+  /* §v8.87 表头行 / 每张卡片宽度跟内容撑开：外框横向滚动时，表头底色、卡头底色和边框铺满整行，不再滚过可见宽度就变成空白（2026-12-07 用户截图：采购单待审核横滚后左侧一块灰、表格像丢了）。不横滚时 min-width 不起作用，显示不变。 出处：规范§4.1 表格 */
+  .ord-cards > .oc-row, .ord-cards > .oc-card{min-width:max-content;}
+  /* §v8.87 卡头（单号 / 供应商）横滚时固定在左边，随时看得到是哪张单 出处：规范§4.1 表格 */
+  .ord-cards .oc-head-in{position:sticky;left:12px;display:inline-flex;align-items:center;gap:22px;}
   .ord-cards .oc-thead{height:40px;align-items:center;background:#F5F7FA;color:#909399;font-size:14px;font-weight:700;border-bottom:1px solid #EBEEF5;}
   .ord-cards .oc-sel{width:44px;flex:none;display:flex;align-items:center;justify-content:center;padding-top:2px;}
   .ord-cards .oc-cell{flex:none;padding:0 12px;font-size:14px;line-height:23px;color:#333;word-break:break-word;}
@@ -2535,10 +2541,10 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
   /* §v8.9 行内按钮 lock：置灰不可点 */
   .act-lock{color:#c0c4cc;cursor:not-allowed;margin-right:8px;font-size:14px;vertical-align:middle;}
   /* §v8.86 默认规范行操作文字 + 【更多 ▾】（system-design-spec §2.0⑧ 2026-12-07 改）：主色文字 14px，两项间距 16px */
-  .row-act-txt{margin-right:16px;vertical-align:middle;font-size:14px;}
-  .row-act-more{vertical-align:middle;}
-  .row-act-more-t{color:#3363FF;cursor:pointer;font-size:14px;white-space:nowrap;outline:none;}
-  .row-act-caret{font-size:10px;margin-left:2px;}
+  .row-act-txt{margin-right:16px;vertical-align:middle;font-size:14px;}  /* 出处：规范§2.0⑧ */
+  .row-act-more{vertical-align:middle;}  /* 出处：规范§2.0⑧ */
+  .row-act-more-t{color:#3363FF;cursor:pointer;font-size:14px;white-space:nowrap;outline:none;}  /* 出处：规范§2.0⑧ */
+  .row-act-caret{font-size:10px;margin-left:2px;}  /* 出处：规范§2.0⑧ */
   /* §v8.7 posOrder.nfTable → 单据信息表格（本单所有单据一行一张） */
   .po-nft{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed;}
   .po-nft th{background:#f7f8fa;color:#999;font-weight:600;text-align:left;padding:8px 10px;border-bottom:1px solid #ebeef5;white-space:nowrap;}
@@ -4028,10 +4034,10 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
               <span v-if="curActions && curActions.length" class="oc-cell oc-ops" :style="{width:curActionsWidth+'px'}">{{ T('ops') }}</span>
             </div>
             <div v-for="(row,ri) in curRows" :key="ri" class="oc-card" :data-annotation="ak(T('ops'))">
-              <div v-if="cardMetaOf(ri).head" class="oc-head">
+              <div v-if="cardMetaOf(ri).head" class="oc-head"><span class="oc-head-in">
                 <el-checkbox v-if="curSelectable" v-model="cardSel[ri]"><span></span></el-checkbox>
                 <span v-for="(h,hi) in cardMetaOf(ri).head" :key="hi" class="oc-h" v-html="cell(h)"></span>
-              </div>
+              </span></div>
               <div v-if="cardMetaOf(ri).alert" class="oc-alert" v-html="cell(cardMetaOf(ri).alert)"></div>
               <div class="oc-row oc-body" @click="onCellAct">
                 <span v-if="curSelectable" class="oc-sel"></span>
@@ -5695,14 +5701,14 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
         <el-table :data="pkRows()" size="small" max-height="420" :empty-text="T('noData')||'暂无数据'">
           <el-table-column v-if="pkMulti()" width="44">
             <template #header><el-checkbox :indeterminate="pkAllState()==='part'" :model-value="pkAllState()==='all'" @change="pkToggleAll"></el-checkbox></template>
-            <template #default="{row}"><el-checkbox :model-value="pkHas(row)" @change="()=>pkToggle(row)"></el-checkbox></template>
+            <template #default="{row}"><el-tooltip v-if="pkLocked(row)" :content="L(cfg.dialogs[dialogName].picker.lockIf.tip||'')" :disabled="!cfg.dialogs[dialogName].picker.lockIf.tip" placement="top"><el-checkbox :model-value="false" disabled></el-checkbox></el-tooltip><el-checkbox v-else :model-value="pkHas(row)" @change="()=>pkToggle(row)"></el-checkbox></template>
           </el-table-column>
           <el-table-column v-for="(col,ci) in (cfg.dialogs[dialogName].picker.columns||[])" :key="'pc'+ci"
                            :label="L(col.label!=null?col.label:col)" :width="col.width||undefined" :min-width="col.minWidth||undefined">
             <template #default="{row}"><span style="white-space:pre-line">{{ L(row[ci]) }}</span></template>
           </el-table-column>
           <el-table-column v-if="!pkMulti()" :label="T('actions')||'操作'" width="90">
-            <template #default="{row}"><el-link type="primary" :underline="false" @click="pkPick(row)">{{ L(cfg.dialogs[dialogName].picker.pickText||'选择') }}</el-link></template>
+            <template #default="{row}"><span v-if="pkLocked(row)" style="color:#c0c4cc;cursor:not-allowed" :title="L((cfg.dialogs[dialogName].picker.lockIf||{}).tip||'')">{{ L(cfg.dialogs[dialogName].picker.pickText||'选择') }}</span><el-link v-else type="primary" :underline="false" @click="pkPick(row)">{{ L(cfg.dialogs[dialogName].picker.pickText||'选择') }}</el-link></template>
           </el-table-column>
         </el-table>
         <div v-if="pkMulti() && cfg.dialogs[dialogName].picker.pager!==false" class="pagination-container" style="margin-top:10px">
@@ -15099,13 +15105,17 @@ function initAnnotationLayer() {   /* ← 在宿主 onMounted 里调用一次 */
       function pkMulti(){ return !!pkCfg().multi; }
       function pkSelCols(){ const pk=pkCfg(); return pk.selColumns || pk.columns || []; }
       function pkHas(row){ return pkSel.indexOf(row) >= 0; }
-      function pkToggle(row){ const i=pkSel.indexOf(row); if(i>=0) pkSel.splice(i,1); else pkSel.push(row); }
-      function pkAllState(){ const rs=pkRows(); if(!rs.length) return 'none';
+      /* §v8.88 picker.lockIf:{col, has:[…], tip} —— 某列含指定字的候选行锁定：勾选框禁用、【选择】变灰，全选 / 全量选中都跳过它。
+         不写 lockIf 时一律不锁，老原型逐字不变。 */
+      function pkLocked(row){ const lk=pkCfg().lockIf; if(!lk || lk.col==null) return false;
+        const v=zhPlain(row[lk.col]); return (lk.has||[]).some(h=> v.indexOf(String(h && typeof h==='object' ? h.zh : h))>-1); }
+      function pkToggle(row){ if(pkLocked(row)) return; const i=pkSel.indexOf(row); if(i>=0) pkSel.splice(i,1); else pkSel.push(row); }
+      function pkAllState(){ const rs=pkRows().filter(r=>!pkLocked(r)); if(!rs.length) return 'none';
         const n=rs.filter(pkHas).length; return n===0?'none':(n===rs.length?'all':'part'); }
-      function pkToggleAll(v){ const rs=pkRows();
+      function pkToggleAll(v){ const rs=pkRows().filter(r=>!pkLocked(r));
         if(v){ rs.forEach(r=>{ if(!pkHas(r)) pkSel.push(r); }); }
         else { rs.forEach(r=>{ const i=pkSel.indexOf(r); if(i>=0) pkSel.splice(i,1); }); } }
-      function pkSelectAll(){ (pkCfg().rows||[]).forEach(r=>{ if(!pkHas(r)) pkSel.push(r); }); }
+      function pkSelectAll(){ (pkCfg().rows||[]).forEach(r=>{ if(!pkHas(r) && !pkLocked(r)) pkSel.push(r); }); }
       function pkClear(){ pkSel.splice(0); }
       /* §v4.3 按「条」计数（邮箱/编号这类一框填多条的字段）：空格 / 分号 / 逗号 / 换行都算分隔 */
       function itemCount(fd){ const v=String((fd&&fd.value)||'').trim(); if(!v) return 0;
@@ -15267,7 +15277,7 @@ function initAnnotationLayer() {   /* ← 在宿主 onMounted 里调用一次 */
         curAreaChart,areaGeo,chartOn,curHideStats,   /* §v3.98 报表页堆叠面积图 */
         helpHtml,lhMax,lhFit,   /* 说明浮层结构化条目 + 限高 */
         selRows,tblRef,onSelChange,importOpen,importFile,pickImportFile,confirmImport,doSync,
-        delDlgRow,dlgRowCheck,fillDlg,dlgOkDisabled,cellCopy,copyIc,dlgRow,dlgFieldVal,dlgFiltered,roVal,SEARCH_SVG,PEN_SVG,numClean,pkState,pkOpen,pkRows,pkPick,pkSel,pkSizes,pkSize,pkPage,pkMulti,itemCount,normItems,pkSelCols,pkHas,pkToggle,pkAllState,pkToggleAll,pkSelectAll,pkClear,pkReset,
+        delDlgRow,dlgRowCheck,fillDlg,dlgOkDisabled,cellCopy,copyIc,dlgRow,dlgFieldVal,dlgFiltered,roVal,SEARCH_SVG,PEN_SVG,numClean,pkState,pkOpen,pkRows,pkPick,pkSel,pkSizes,pkSize,pkPage,pkMulti,itemCount,normItems,pkSelCols,pkHas,pkLocked,pkToggle,pkAllState,pkToggleAll,pkSelectAll,pkClear,pkReset,
         etCur,etDraft,etRefEl,setEtRef,etOpen,etCancel,etSave,dlgAlertOpen,dlgFixErr,
         pageCount,pageSizes,ltSizeKey,setPageSize,fillList,ltSeg,curToolbarRight,curListHelpPos,dlgBusy,dlgErrMsg,vhHist,vhVal,
         /* §v7.0 列表标配三件套 + 自定义列（模板里用到的每一个都必须在这里 return，漏一个组件就崩） */

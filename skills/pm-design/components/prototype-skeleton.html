@@ -1,5 +1,6 @@
 <!-- ╔══════════════════════════════════════════════════════════════════════╗
      原型骨架（装配器结构唯一源）· prototype-skeleton · v8.11 （2026-11-10）
+     v8.88（2026-12-07）：选择弹窗（picker）可选配置 lockIf:{col, has:[…], tip}：某列含指定字的候选行锁定（勾选框禁用、【选择】变灰、悬停显示 tip，全选跳过）；不写 lockIf 的弹窗不变。
      v8.87（2026-12-07）：卡片式表格（cardMeta）横向滚动时，表头行和每张卡片宽度跟内容撑开，表头底色、卡头底色、边框铺满整行（原来滚过可见宽度后变空白），卡头的单号 / 供应商固定在左边不随滚动；不横滚时显示不变。
      v8.86（2026-12-07）：选了默认 UI 规范的原型，列表和卡片式表格的行操作改为文字：一行可见的不超过 2 个全显示，超过 2 个只显示第 1 个 + 【更多 ▾】下拉放其余（按配置顺序）；页面 rowActStyle:'icon' 可退回图标；没选默认规范的原型不变。
      v8.85（2026-12-07）：弹窗 editFrom 回显修正（“--”带成空、DD/MM/YYYY 日期不再日月颠倒）推广到所有原型，原来只对选了默认 UI 规范的原型生效。
@@ -5700,14 +5701,14 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
         <el-table :data="pkRows()" size="small" max-height="420" :empty-text="T('noData')||'暂无数据'">
           <el-table-column v-if="pkMulti()" width="44">
             <template #header><el-checkbox :indeterminate="pkAllState()==='part'" :model-value="pkAllState()==='all'" @change="pkToggleAll"></el-checkbox></template>
-            <template #default="{row}"><el-checkbox :model-value="pkHas(row)" @change="()=>pkToggle(row)"></el-checkbox></template>
+            <template #default="{row}"><el-tooltip v-if="pkLocked(row)" :content="L(cfg.dialogs[dialogName].picker.lockIf.tip||'')" :disabled="!cfg.dialogs[dialogName].picker.lockIf.tip" placement="top"><el-checkbox :model-value="false" disabled></el-checkbox></el-tooltip><el-checkbox v-else :model-value="pkHas(row)" @change="()=>pkToggle(row)"></el-checkbox></template>
           </el-table-column>
           <el-table-column v-for="(col,ci) in (cfg.dialogs[dialogName].picker.columns||[])" :key="'pc'+ci"
                            :label="L(col.label!=null?col.label:col)" :width="col.width||undefined" :min-width="col.minWidth||undefined">
             <template #default="{row}"><span style="white-space:pre-line">{{ L(row[ci]) }}</span></template>
           </el-table-column>
           <el-table-column v-if="!pkMulti()" :label="T('actions')||'操作'" width="90">
-            <template #default="{row}"><el-link type="primary" :underline="false" @click="pkPick(row)">{{ L(cfg.dialogs[dialogName].picker.pickText||'选择') }}</el-link></template>
+            <template #default="{row}"><span v-if="pkLocked(row)" style="color:#c0c4cc;cursor:not-allowed" :title="L((cfg.dialogs[dialogName].picker.lockIf||{}).tip||'')">{{ L(cfg.dialogs[dialogName].picker.pickText||'选择') }}</span><el-link v-else type="primary" :underline="false" @click="pkPick(row)">{{ L(cfg.dialogs[dialogName].picker.pickText||'选择') }}</el-link></template>
           </el-table-column>
         </el-table>
         <div v-if="pkMulti() && cfg.dialogs[dialogName].picker.pager!==false" class="pagination-container" style="margin-top:10px">
@@ -12065,13 +12066,17 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
       function pkMulti(){ return !!pkCfg().multi; }
       function pkSelCols(){ const pk=pkCfg(); return pk.selColumns || pk.columns || []; }
       function pkHas(row){ return pkSel.indexOf(row) >= 0; }
-      function pkToggle(row){ const i=pkSel.indexOf(row); if(i>=0) pkSel.splice(i,1); else pkSel.push(row); }
-      function pkAllState(){ const rs=pkRows(); if(!rs.length) return 'none';
+      /* §v8.88 picker.lockIf:{col, has:[…], tip} —— 某列含指定字的候选行锁定：勾选框禁用、【选择】变灰，全选 / 全量选中都跳过它。
+         不写 lockIf 时一律不锁，老原型逐字不变。 */
+      function pkLocked(row){ const lk=pkCfg().lockIf; if(!lk || lk.col==null) return false;
+        const v=zhPlain(row[lk.col]); return (lk.has||[]).some(h=> v.indexOf(String(h && typeof h==='object' ? h.zh : h))>-1); }
+      function pkToggle(row){ if(pkLocked(row)) return; const i=pkSel.indexOf(row); if(i>=0) pkSel.splice(i,1); else pkSel.push(row); }
+      function pkAllState(){ const rs=pkRows().filter(r=>!pkLocked(r)); if(!rs.length) return 'none';
         const n=rs.filter(pkHas).length; return n===0?'none':(n===rs.length?'all':'part'); }
-      function pkToggleAll(v){ const rs=pkRows();
+      function pkToggleAll(v){ const rs=pkRows().filter(r=>!pkLocked(r));
         if(v){ rs.forEach(r=>{ if(!pkHas(r)) pkSel.push(r); }); }
         else { rs.forEach(r=>{ const i=pkSel.indexOf(r); if(i>=0) pkSel.splice(i,1); }); } }
-      function pkSelectAll(){ (pkCfg().rows||[]).forEach(r=>{ if(!pkHas(r)) pkSel.push(r); }); }
+      function pkSelectAll(){ (pkCfg().rows||[]).forEach(r=>{ if(!pkHas(r) && !pkLocked(r)) pkSel.push(r); }); }
       function pkClear(){ pkSel.splice(0); }
       /* §v4.3 按「条」计数（邮箱/编号这类一框填多条的字段）：空格 / 分号 / 逗号 / 换行都算分隔 */
       function itemCount(fd){ const v=String((fd&&fd.value)||'').trim(); if(!v) return 0;
@@ -12233,7 +12238,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
         curAreaChart,areaGeo,chartOn,curHideStats,   /* §v3.98 报表页堆叠面积图 */
         helpHtml,lhMax,lhFit,   /* 说明浮层结构化条目 + 限高 */
         selRows,tblRef,onSelChange,importOpen,importFile,pickImportFile,confirmImport,doSync,
-        delDlgRow,dlgRowCheck,fillDlg,dlgOkDisabled,cellCopy,copyIc,dlgRow,dlgFieldVal,dlgFiltered,roVal,SEARCH_SVG,PEN_SVG,numClean,pkState,pkOpen,pkRows,pkPick,pkSel,pkSizes,pkSize,pkPage,pkMulti,itemCount,normItems,pkSelCols,pkHas,pkToggle,pkAllState,pkToggleAll,pkSelectAll,pkClear,pkReset,
+        delDlgRow,dlgRowCheck,fillDlg,dlgOkDisabled,cellCopy,copyIc,dlgRow,dlgFieldVal,dlgFiltered,roVal,SEARCH_SVG,PEN_SVG,numClean,pkState,pkOpen,pkRows,pkPick,pkSel,pkSizes,pkSize,pkPage,pkMulti,itemCount,normItems,pkSelCols,pkHas,pkLocked,pkToggle,pkAllState,pkToggleAll,pkSelectAll,pkClear,pkReset,
         etCur,etDraft,etRefEl,setEtRef,etOpen,etCancel,etSave,dlgAlertOpen,dlgFixErr,
         pageCount,pageSizes,ltSizeKey,setPageSize,fillList,ltSeg,curToolbarRight,curListHelpPos,dlgBusy,dlgErrMsg,vhHist,vhVal,
         /* §v7.0 列表标配三件套 + 自定义列（模板里用到的每一个都必须在这里 return，漏一个组件就崩） */
