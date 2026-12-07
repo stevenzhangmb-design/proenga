@@ -50,7 +50,9 @@ const EDIT_FIELDSPECS = '| 字段名称 | 类型 | 是否必填/必选 | 默认�
   const proto = path.join(tmp, 'p.html');
   let sys = '';
   try {
-    execFileSync('node', [path.join(QA, 'assemble-prototype.js'), path.join(QA, 'fixtures', 'roundtrip-data.json'), proto], { stdio: 'pipe', timeout: 120000 });
+    /* §2026-12-07 这一族 9 道检查都在装同一份测试原型，实测每次 3.2 秒、产物字节完全相同。
+       改走装配缓存：指纹（数据+装配器+骨架+标注层）没变就直接拷，变了就重装。装出来的东西一模一样。 */
+    require('./_fixture-proto').fixtureProto(path.join(QA, 'fixtures', 'roundtrip-data.json'), proto);
     fs.writeFileSync(proto, localize(fs.readFileSync(proto, 'utf8')), 'utf8');  // unpkg CDN → 本地 vendor（headless 秒加载·不依赖网络）
     copyVendorInto(tmp);
     sys = (JSON.parse(fs.readFileSync(path.join(QA, 'fixtures', 'roundtrip-data.json'), 'utf8')).systemName) || '';

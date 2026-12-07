@@ -88,10 +88,34 @@ const gates = [
   ["53原型质量闸自测(来源/禁套模板/样板确认/菜单确认/对照报告/单据明细/演示链·判定逻辑 9 例·无参即自测)", "prototype-quality-gate.js"],
   /* 54～57 2026-12-03 加·用户批准的三条约束办法（样式写出处 / 改共用件全页截图对比 / 动手前写只改不动），每条都由机器卡 */
   ["54骨架样式出处(新增或改过的CSS规则必须在紧邻注释写 出处：规范§节 或 learned-specs/文件·存量走基线只许减不许增)", "css-provenance-gate.js"],
-  /* 58 2026-12-06 加·用户铁律「选了默认 UI 规范，就只能是默认规范」：无参 = 自测（随包样例不误报 + 每条规则都抓得到 + 复刻/自定义不查）；
-     当前项目交付件的全页实测见下方 ㊿ 那段按 project-data 的 _deliverable 追加的任务 */
-  ["58默认规范全页实测自测(随包样例无清单外红·人为改坏表头/筛选按钮/空值/手写表格必抓到·复刻和自定义UI不查·按设计选择判红·选默认规范后骨架默认写法全合规)", "default-spec-allpages-gate.js"],
 ];
+
+/* 58 2026-12-06 加·用户铁律「选了默认 UI 规范，就只能是默认规范」：无参 = 自测（随包样例不误报 + 每条规则都抓得到 + 复刻/自定义不查）；
+   当前项目交付件的全页实测见下方 ㊿ 那段按 project-data 的 _deliverable 追加的任务。
+
+   §2026-12-07 用户明令「不要验证那么久」：这一道是**检查那道检查本身对不对**的自测，实测 18.9 秒。
+   它只有在那道检查自己、或它依赖的规范/骨架被改动时才有意义——平时交付跑它纯属白等。
+   所以改成按需：这三样【比上次总闸跑绿还新】时才跑。
+   判据不能用 git 的未提交状态——工作区常年带着一堆历史未提交改动，那样写等于永远跑、白改
+   （2026-12-07 第一版就是这么写的，当场发现在本机永远不生效）。
+   改用和 _stop-hook-prototype-check.js 一样的判据：文件修改时间 vs 绿标记时间。
+   没有绿标记（从没跑绿过）、读不到时间 —— 一律跑。想强制跑：DELIVER_SELFTEST=1。 */
+{
+  const watch = [
+    path.join(__dirname, "default-spec-allpages-gate.js"),
+    path.resolve(__dirname, "..", "system-design-spec.md"),
+    path.resolve(__dirname, "..", "components", "prototype-skeleton.html"),
+  ];
+  let touched = true;                       // 默认跑；只有明确算出"都比绿标记旧"才跳过
+  if (process.env.DELIVER_SELFTEST !== "1") {
+    try {
+      const green = fs.statSync(path.join(__dirname, ".deliver-gate-green")).mtimeMs;
+      touched = watch.some(f => { try { return fs.statSync(f).mtimeMs > green; } catch (_) { return true; } });
+    } catch (_) { touched = true; }         // 没有绿标记 = 从没跑绿过 = 跑
+  }
+  if (touched) gates.push(["58默认规范全页实测自测(随包样例无清单外红·人为改坏表头/筛选按钮/空值/手写表格必抓到·复刻和自定义UI不查·按设计选择判红·选默认规范后骨架默认写法全合规)", "default-spec-allpages-gate.js"]);
+  else console.log("  58默认规范全页实测自测 … （这一道是检查那道检查本身的自测；本轮没动过它和规范、骨架，跳过。要强制跑：DELIVER_SELFTEST=1）");
+}
 
 /* ㊵-b 活体杀进程压力闸：会真反复杀 anno-server 5 次（中断服务·测自愈+数据不坏）。
    有干扰 → 默认不跑，仅 DELIVER_STRESS=1 时纳入（如 `DELIVER_STRESS=1 node deliver-gate.js`）。

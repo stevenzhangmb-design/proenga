@@ -73,7 +73,9 @@ const sleep = ms => new Promise(z => setTimeout(z, ms));
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'shareexp-'));
   const proto = path.join(tmp, 'p.html');
   try {
-    execFileSync('node', [path.join(QA, 'assemble-prototype.js'), path.join(QA, 'fixtures', 'roundtrip-data.json'), proto], { stdio: 'pipe', timeout: 120000 });
+    /* §2026-12-07 这一族 9 道检查都在装同一份测试原型，实测每次 3.2 秒、产物字节完全相同。
+       改走装配缓存：指纹（数据+装配器+骨架+标注层）没变就直接拷，变了就重装。装出来的东西一模一样。 */
+    require('./_fixture-proto').fixtureProto(path.join(QA, 'fixtures', 'roundtrip-data.json'), proto);
     fs.writeFileSync(proto, localize(fs.readFileSync(proto, 'utf8')), 'utf8'); copyVendorInto(tmp);
   } catch (e) { console.log('⊘ SKIP：现装测试原型失败:', String(e.message || e).split('\n')[0]); fs.rmSync(tmp, { recursive: true, force: true }); process.exit(0); }
 
