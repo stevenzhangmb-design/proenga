@@ -1,12 +1,12 @@
 {
  "_说明": "出厂基线：本工具包各标准件的内容哈希，由发布脚本自动生成，不要手工改。收工检查用它判断标准件有没有被改过（比对内容，不看文件时间）。",
- "at": "2026-12-07T12:45:15.011Z",
+ "at": "2026-12-07T12:59:13.192Z",
  "files": {
   "prototype-skeleton.html": "90412693e2913938991507b924d9d338bb12a258",
   "annotation-layer.html": "277a42d603598076afc927911f13be4a91c08364",
   "host-shell.html": "85409f85c4b5ec6ebf87be6e88860da5d8907b65",
   "page-renderer.html": "81b13c9751dc8fd97edba6a73349f1fe26751081",
-  "system-design-spec.md": "3c1f92ad8e39e85eb918666ed24fbd947285cf33",
+  "system-design-spec.md": "1807d307e7713f73bf69bd8b4085bb8c212ff924",
   "system-design-spec-mobile.md": "b9bdfb08eb491a23e5c9a52b7c81233af7f043e7",
   "added-structure-audit.js": "645d15a673b8540bb573cc83b4c4bf2733b52e1f",
   "anchor-coverage-gate.js": "f36894864791c6f5116f6d962d4f24d50613c431",
@@ -59,7 +59,7 @@
   "product-filter-gate.js": "f0da9ef3877aa8f95dab65577396c41455fa0807",
   "proto-copy-writing-gate.js": "623717ab6298cb811558231db118e65b998235ac",
   "prototype-pmdesign-gate.js": "5ceb03179c3f637a6e99f8ac913fe7ea000d79f8",
-  "prototype-quality-gate.js": "1de25b31fe81802e96f8bfa65333f1a122d13446",
+  "prototype-quality-gate.js": "404f023449720abe983e5b66e1d5039553b323b6",
   "prototype-standard-sync-gate.js": "64a9dc5cec59771020135c8a8e20b7794b1d63ba",
   "real-deliverable-smoke-gate.js": "adc5a8e661a339b6f37d06d541762b7fba5aa5ca",
   "regression-check.js": "394f1e93429dd0008fe6faca8d3f932939d18c97",

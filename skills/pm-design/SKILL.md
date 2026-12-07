@@ -101,6 +101,7 @@ description: PM 用的设计 skill — 学习设计规范 + 生成可点击 HTML
 5. **单据要有明细，数据要成链。**
    - 单据类新增 / 编辑页必须有明细表分区（`sections[].table`）。
    - 过程型单据详情（有 summary / statusSteps）必须有明细表或页签（Q6）。
+   - **单据详情（整页详情和详情弹窗）最底部必须有“操作日志”**：4 列 操作 / 操作人 / 时间 / 说明，从创建起每一步一行，最后一行与当前状态一致；供应商答复、异议记录等往来块放在操作日志之前。规则和示例见 `system-design-spec.md` §8.3a（2026-12-07 用户改；质量检查 Q6b 现阶段只提示）。
    - 模拟数据用一条贯穿全链路的演示单据串起各页，写进 `_demoChain`；每个单号至少出现在 2 个页面，否则判红（Q7）。
 6. **强制生效。** 用 `node skills/pm-design/install-hooks.js <你打开 Claude Code 的目录>` 把 pm-design 的 hooks 装进那个目录的 `.claude/settings.json`，在哪个目录工作都受闸约束。
 

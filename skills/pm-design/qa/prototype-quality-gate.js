@@ -71,13 +71,23 @@ function check(d, baseDir) {
     else { const h = fs.readFileSync(rp, 'utf8'); const lack = need.filter(id => h.indexOf('data-page="' + id + '"') < 0); if (lack.length) red.push('Q5 对照报告没覆盖：' + lack.slice(0, 10).join(', ') + '（重跑 compare-report）'); }
   }
   // Q6
+  const warnQ6 = [];
   for (const id of ids) {
     const pf = P[id].pageForm; if (!pf) continue;
     const t = zh(pf.title) || zh(P[id].banner) || id;
     const hasTable = (pf.sections || []).some(s => s && s.table && s.table.columns && s.table.columns.length);
     if (NEW_TITLE.test(t) && DOC_TITLE.test(t) && !hasTable) red.push(`Q6 单据新增无明细：${id}「${t}」是单据表单，必须有明细表分区（sections[].table：商品 / 费用 / item 行）`);
     if ((pf.summary || pf.statusSteps) && !hasTable && !pf.tabs) red.push(`Q6 单据详情无明细：${id}「${t}」是过程型单据详情，必须有明细表或页签（明细 / 变更记录 / 操作日志）`);
+    /* 2026-12-07 用户改·规范 §8.3a：单据详情最底部必须是“操作日志”（4 列 操作 / 操作人 / 时间 / 说明）。
+       先只提示不拦（会波及已有原型，是否改成拦截等用户定）。 */
+    if (pf.summary || pf.statusSteps) {
+      const secs = (pf.sections || []).filter(Boolean), last = secs[secs.length - 1];
+      const isLog = s => s && /操作日志/.test(zh(s.title)) && s.table;
+      if (!secs.some(isLog)) warnQ6.push(`${id}「${t}」没有操作日志`);
+      else if (!isLog(last)) warnQ6.push(`${id}「${t}」操作日志不在最底部`);
+    }
   }
+  if (warnQ6.length) console.log(`  ⚠ Q6b 单据详情操作日志（规范 §8.3a，暂只提示）：${warnQ6.length} 处 —— ` + warnQ6.slice(0, 8).join('；') + (warnQ6.length > 8 ? ' …' : ''));
   // Q7
   const chain = d._demoChain;
   if (!Array.isArray(chain) || !chain.length) red.push('Q7 演示链：没有 _demoChain（用一条贯穿全链路的演示单据串起各页，不要逐页随机数据）');
