@@ -186,6 +186,9 @@ const checks = [
         && /badge: \(it\[2\] && it\[2\]\.badge\) \|\| undefined, phase: \(it\[2\] && it\[2\]\.phase\) \|\| undefined/.test(sk)
         && /\.nav-phase\{/.test(sk);
     }],
+  /* v8.92：左侧菜单模式下整页表单字段超出白色卡片（实测 1600 宽超 31px、1440 宽超 191px）→ 内容区最小宽 1350 + 卡片按内容撑开 */
+  ['骨架 §5.1 左侧菜单模式内容区最小宽 1350、整页表单卡片按内容撑开（v8.92）',
+    () => /\.main\.has-side\{min-width:1350px;?\}/.test(sk) && /\.page-form\{min-width:max-content;?\}/.test(sk)],
 ];
 
 console.log('骨架↔规范同步闸 · 断言「规范写死的实现值，骨架里必须真有」');
