@@ -195,6 +195,9 @@ const checks = [
       && /function stLbl\(st\)\{[^}]*st\.count!=null/.test(sk)
       && (sk.match(/\{\{ stLbl\(st\) \}\}/g) || []).length >= 3 && !/goTab\(K\(st\.key\)\)">\{\{ L\(st\.label\) \}\}/.test(sk)
       && /§v8\.93 目标页签名里写死了数字/.test(sk)],
+  /* v8.94：文字模式两个操作并排时，列宽漏算后一个按钮的 16px 右边距 → 第二个操作折到下一行 */
+  ['骨架 操作列文字模式两个操作的列宽含后一个按钮的右边距，不折行（v8.94）',
+    () => /\(maxRow > 1 \? 16 \+ \(ws\[1\]\|\|28\) \+ 16 : 0\)/.test(sk) && /\.row-act-txt[^{]*\{[^}]*margin-right:\s*16px/.test(sk)],
 ];
 
 console.log('骨架↔规范同步闸 · 断言「规范写死的实现值，骨架里必须真有」');

@@ -1,5 +1,6 @@
 <!-- ╔══════════════════════════════════════════════════════════════════════╗
      原型骨架（装配器结构唯一源）· prototype-skeleton · v8.11 （2026-11-10）
+     v8.94（2026-12-08）：列表操作列按文字显示两个操作时，宽度补上后一个操作的 16px 右边距，两个操作不再折成两行；三个以上（收进【更多】）和只有一个操作的列宽不变
      v8.93（2026-12-08）：状态流转（moveTo）时同一张单在各页签共用同一份数据：「全部」里保留并更新状态，从原状态页签移到目标页签；页签名写死数字时只显示一个实时计数；跨页同步（mirror）增删行后目标页签数字跟着变
      v8.92（2026-12-08）：页面最小宽 1350 也作用到左侧菜单模式的内容区，整页表单卡片按内容撑开；窗口偏窄时整页横向滚动，字段和表格不再超出白色卡片
      v8.91（2026-12-08）：菜单“后续版本规划”标识由时钟线条图标改为带文字的小标签（中文“二期”、英文 Phase 2、葡语 Fase 2，灰底灰边），位置与出现条件不变
@@ -8445,7 +8446,8 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
           const ws = flat.map(w).sort((p,q)=>q-p);
           const maxRow = (()=>{ let m=0; ((curRows.value)||[]).forEach(r=>{ try{ m=Math.max(m, rowActs(r).length); }catch(e){} }); return m || Math.min(flat.length, 3); })();
           const more = w({label:T('more')}) + 12;
-          const need = maxRow > 2 ? (ws[0]||28) + 16 + more : (ws[0]||28) + (maxRow > 1 ? 16 + (ws[1]||28) : 0);
+          /* §v8.94 两个文字操作并排时，后一个按钮也带 16px 右边距（.row-act-txt 每个都有 margin-right），原来没算进去 → 列宽差 8px，第二个按钮折到下一行；补上这 16px */
+          const need = maxRow > 2 ? (ws[0]||28) + 16 + more : (ws[0]||28) + (maxRow > 1 ? 16 + (ws[1]||28) + 16 : 0);
           return Math.max(90, need + 32);
         }
         const fixed = pick2('actionsWidth'); if (fixed) return fixed;
