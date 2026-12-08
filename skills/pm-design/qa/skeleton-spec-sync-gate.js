@@ -198,6 +198,11 @@ const checks = [
   /* v8.94：文字模式两个操作并排时，列宽漏算后一个按钮的 16px 右边距 → 第二个操作折到下一行 */
   ['骨架 操作列文字模式两个操作的列宽含后一个按钮的右边距，不折行（v8.94）',
     () => /\(maxRow > 1 \? 16 \+ \(ws\[1\]\|\|28\) \+ 16 : 0\)/.test(sk) && /\.row-act-txt[^{]*\{[^}]*margin-right:\s*16px/.test(sk)],
+  /* v8.95：附加按钮 append.primary:true 才是主色蓝底白字；没写 primary 的仍是默认附加按钮样式（类只在 primary 时挂上，CSS 只作用于这个类） */
+  ['骨架 输入框附加按钮 append.primary 可选主色（写了蓝底白字、不写保持原样）（v8.95）',
+    () => /:class="\{'pf-append-pri': !!\(fd\.append && fd\.append\.primary\)\}"><template v-if="fd\.append" #append>/.test(sk)
+      && /\.el-input\.pf-append-pri \.el-input-group__append\{background-color:#3363ff;color:#fff;/.test(sk)
+      && !/(^|[^-])\.el-input-group__append\{[^}]*#3363ff/m.test(sk.replace(/\.el-input\.pf-append-pri \.el-input-group__append/g, ''))],
 ];
 
 console.log('骨架↔规范同步闸 · 断言「规范写死的实现值，骨架里必须真有」');

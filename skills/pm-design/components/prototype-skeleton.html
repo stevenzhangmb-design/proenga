@@ -1,5 +1,6 @@
 <!-- ╔══════════════════════════════════════════════════════════════════════╗
      原型骨架（装配器结构唯一源）· prototype-skeleton · v8.11 （2026-11-10）
+     v8.95（2026-12-08）：整页表单输入框右侧附加按钮（fd.append）可选写 primary:true，显示为主按钮配色（蓝底白字）；不写的附加按钮样式不变
      v8.94（2026-12-08）：列表操作列按文字显示两个操作时，宽度补上后一个操作的 16px 右边距，两个操作不再折成两行；三个以上（收进【更多】）和只有一个操作的列宽不变
      v8.93（2026-12-08）：状态流转（moveTo）时同一张单在各页签共用同一份数据：「全部」里保留并更新状态，从原状态页签移到目标页签；页签名写死数字时只显示一个实时计数；跨页同步（mirror）增删行后目标页签数字跟着变
      v8.92（2026-12-08）：页面最小宽 1350 也作用到左侧菜单模式的内容区，整页表单卡片按内容撑开；窗口偏窄时整页横向滚动，字段和表格不再超出白色卡片
@@ -2553,6 +2554,10 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
   .act-lock{color:#c0c4cc;cursor:not-allowed;margin-right:8px;font-size:14px;vertical-align:middle;}
   /* §v8.86 默认规范行操作文字 + 【更多 ▾】（system-design-spec §2.0⑧ 2026-12-07 改）：主色文字 14px，两项间距 16px */
   .row-act-txt{margin-right:16px;vertical-align:middle;font-size:14px;}  /* 出处：规范§2.0⑧ */
+  /* §v8.95 输入框右侧附加按钮写 append.primary:true 才用主按钮配色（蓝底白字、hover 80% 透明蓝）；不写的保持原样 */
+  .el-input.pf-append-pri .el-input-group__append{background-color:#3363ff;color:#fff;box-shadow:0 0 0 1px #3363ff inset;}  /* 出处：规范§2.0③ */
+  .el-input.pf-append-pri .el-input-group__append:hover{background-color:rgba(51,99,255,.8);box-shadow:0 0 0 1px rgba(51,99,255,.8) inset;}  /* 出处：规范§2.0③ */
+  .el-input.pf-append-pri .el-input-group__append .el-button{color:#fff;}  /* 出处：规范§2.0③ */
   .row-act-more{vertical-align:middle;}  /* 出处：规范§2.0⑧ */
   .row-act-more-t{color:#3363FF;cursor:pointer;font-size:14px;white-space:nowrap;outline:none;}  /* 出处：规范§2.0⑧ */
   .row-act-caret{font-size:10px;margin-left:2px;}  /* 出处：规范§2.0⑧ */
@@ -4211,7 +4216,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
                 <!-- §查看/详情只读回显(2026-09-17)：type:'readonly' 值#333·空显 --；type:'tag' 浅蓝药丸(如条形码) -->
                 <div v-else-if="fd.type==='readonly'" class="pf-ro" v-html="L(fd.value) ? cell(fd.value) : '--'"></div>
                 <div v-else-if="fd.type==='tag'" class="pf-ro"><span v-if="L(fd.value)" class="pf-tag">{{ L(fd.value) }}</span><span v-else>--</span></div>
-                <el-input v-else :model-value="pfTxt(fd)" @update:model-value="v=>fd.value=v" :disabled="!!fd.disabled" :placeholder="phOf(fd.ph, fd.label)"><template v-if="fd.append" #append><el-button @click="fd.append.addRowSec!=null ? pfAddRow(fd.append, fd) : fireBtn(fd.append)">{{ btnLabel(fd.append) }}</el-button></template></el-input>
+                <el-input v-else :model-value="pfTxt(fd)" @update:model-value="v=>fd.value=v" :disabled="!!fd.disabled" :placeholder="phOf(fd.ph, fd.label)" :class="{'pf-append-pri': !!(fd.append && fd.append.primary)}"><template v-if="fd.append" #append><el-button @click="fd.append.addRowSec!=null ? pfAddRow(fd.append, fd) : fireBtn(fd.append)">{{ btnLabel(fd.append) }}</el-button></template></el-input>
               </el-form-item>
             </el-form>
             <!-- §v8.77 板块底部一排按钮 sec.btnsBottom=[{label,opens|goto|done,primary,block}]（扫码装箱左栏：封箱并开新箱 / 重置） -->
