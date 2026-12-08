@@ -189,6 +189,12 @@ const checks = [
   /* v8.92：左侧菜单模式下整页表单字段超出白色卡片（实测 1600 宽超 31px、1440 宽超 191px）→ 内容区最小宽 1350 + 卡片按内容撑开 */
   ['骨架 §5.1 左侧菜单模式内容区最小宽 1350、整页表单卡片按内容撑开（v8.92）',
     () => /\.main\.has-side\{min-width:1350px;?\}/.test(sk) && /\.page-form\{min-width:max-content;?\}/.test(sk)],
+  /* v8.93：状态流转 moveTo 只从当前页签挪 →「全部」里的单消失、原状态页签还是旧状态；页签名写死数字 + 实时计数 → “全部 (135)(134)” */
+  ['骨架 状态流转各页签共用同一份数据（moveTo 按单号同步「全部」与各状态页签）、页签数只显示一个（v8.93）',
+    () => /const _mvAll = tr\.moveTo \?/.test(sk) && /if\(t===_mvAll\)\{ if\(q!==r\)/.test(sk)
+      && /function stLbl\(st\)\{[^}]*st\.count!=null/.test(sk)
+      && (sk.match(/\{\{ stLbl\(st\) \}\}/g) || []).length >= 3 && !/goTab\(K\(st\.key\)\)">\{\{ L\(st\.label\) \}\}/.test(sk)
+      && /§v8\.93 目标页签名里写死了数字/.test(sk)],
 ];
 
 console.log('骨架↔规范同步闸 · 断言「规范写死的实现值，骨架里必须真有」');

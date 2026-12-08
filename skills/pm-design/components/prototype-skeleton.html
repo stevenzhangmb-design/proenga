@@ -1,5 +1,6 @@
 <!-- ╔══════════════════════════════════════════════════════════════════════╗
      原型骨架（装配器结构唯一源）· prototype-skeleton · v8.11 （2026-11-10）
+     v8.93（2026-12-08）：状态流转（moveTo）时同一张单在各页签共用同一份数据：「全部」里保留并更新状态，从原状态页签移到目标页签；页签名写死数字时只显示一个实时计数；跨页同步（mirror）增删行后目标页签数字跟着变
      v8.92（2026-12-08）：页面最小宽 1350 也作用到左侧菜单模式的内容区，整页表单卡片按内容撑开；窗口偏窄时整页横向滚动，字段和表格不再超出白色卡片
      v8.91（2026-12-08）：菜单“后续版本规划”标识由时钟线条图标改为带文字的小标签（中文“二期”、英文 Phase 2、葡语 Fase 2，灰底灰边），位置与出现条件不变
      v8.90（2026-12-08）：菜单“后续版本规划”图标补齐：多系统时第二行顶部下拉（分组、嵌套分组、菜单项）、左侧菜单各级分组标题、一级菜单（含数组写法的一级菜单项）都显示；分组写 phase 时其下菜单项一并显示。
@@ -3716,7 +3717,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
       <div v-if="curStatusTabs && curTabsPos==='top'" class="pill-tabs" :data-annotation="ak('状态页签')">
         <!-- §v3.97 页签也能带 ⓘ（真系统「类目汇总 ⓘ」）：statusTabs 项写 help:'…' -->
         <span v-for="(st,si) in curStatusTabs" :key="K(st.key)" class="ptab"
-              :class="{on: activeStatus? activeStatus===K(st.key) : si===0}" @click="goTab(K(st.key))">{{ L(st.label) }}<!-- §v4.0 页签后面的灰色计数（真系统「税种管理 3」） --><span v-if="st.count!=null" class="ptab-count">{{ st.count }}</span><el-tooltip v-if="st.help" :content="L(st.help)" placement="top" effect="dark" popper-class="th-tip-wide"><span class="dv-tab-ic" @click.stop>?</span></el-tooltip></span>
+              :class="{on: activeStatus? activeStatus===K(st.key) : si===0}" @click="goTab(K(st.key))">{{ stLbl(st) }}<!-- §v4.0 页签后面的灰色计数（真系统「税种管理 3」） --><span v-if="st.count!=null" class="ptab-count">{{ st.count }}</span><el-tooltip v-if="st.help" :content="L(st.help)" placement="top" effect="dark" popper-class="th-tip-wide"><span class="dv-tab-ic" @click.stop>?</span></el-tooltip></span>
       </div>
       <!-- §v3.25 statsPos:'below' —— 报表页统计卡在筛选行【下方】，且外面套一张白卡：
            cfg.statsTitle='汇总 (R$)'；卡片灰底(.flat)；标签后可带 ⓘ 口径说明（写 s[4]）。
@@ -3778,14 +3779,14 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
              与当前页签无关的全局动作 —— 混在页签下方的工具条里，看着像只对当前页签生效。 --><el-button v-if="curPrimaryBtn && (curPrimaryBtnTop || (!curSelectable && !showSelToolbar))" type="primary" size="small" style="float:right" @click="fireBtn(curPrimaryBtn)">{{ btnLabel(curPrimaryBtn) }}</el-button></template>
           <!-- §状态页签(缺口A)：出库/入库、待处理/已处理… 只做视觉高亮切换(mock)，第一个默认选中。异常单据没有页签→byStatus 里写 statusTabs:null -->
           <div v-if="curStatusTabs && curTabsPos!=='top'" class="status-tabs" :data-annotation="ak('状态页签')">
-            <span v-for="(st,si) in curStatusTabs" :key="K(st.key)" class="stab" :class="{on: activeStatus? activeStatus===K(st.key) : si===0}" @click="goTab(K(st.key))">{{ L(st.label) }}<span v-if="st.count!=null" class="stab-badge">({{ stCount(st) }})</span></span>
+            <span v-for="(st,si) in curStatusTabs" :key="K(st.key)" class="stab" :class="{on: activeStatus? activeStatus===K(st.key) : si===0}" @click="goTab(K(st.key))">{{ stLbl(st) }}<span v-if="st.count!=null" class="stab-badge">({{ stCount(st) }})</span></span>
             <!-- §v3.31 页签行右端：真系统把「单据总金额 ↗」放这里（蓝色外链），不在表格卡标题行 -->
             <a v-if="curListTotals && curTotalsPos==='tabs'" class="tabs-extra" @click="fireBtn(curTotalsBtn||{label:curListTotals})">{{ L(curListTotals) }}</a>
           </div>
           <!-- §v8.60 二级页签：statusTabs[i].subTabs=[{key,label,count?,kw:{col,any}|null,flagHide?,…覆盖项}] → 主页签下面再出一行页签。
                二级页签不另存行：按 kw 从主页签的行里筛（单据状态一变，自动换到对应的二级页签）；其它键（actions/columns/alert/quickFilters…）覆盖主页签。 -->
           <div v-if="curSubTabs" class="status-tabs sub-tabs" :class="{'sub-line': subLine}" :data-annotation="ak('二级页签')">
-            <span v-for="(st,si) in curSubTabs" :key="K(st.key)" class="stab" :class="{on: activeSub? activeSub===K(st.key) : si===0}" @click="goSub(K(st.key))">{{ L(st.label) }}<span v-if="st.count!=null" class="stab-badge">({{ subCount(st) }})</span></span>
+            <span v-for="(st,si) in curSubTabs" :key="K(st.key)" class="stab" :class="{on: activeSub? activeSub===K(st.key) : si===0}" @click="goSub(K(st.key))">{{ stLbl(st) }}<span v-if="st.count!=null" class="stab-badge">({{ subCount(st) }})</span></span>
           </div>
           <!-- §快捷筛选(v2.2)：第二维度一行可点标签（开单状态 / 失败原因…）。与主状态页签可叠加，
                点击复用 v1.9 的 __filterKw 过滤 —— 不新造一套过滤逻辑，避免两处行为不一致。
@@ -8548,6 +8549,8 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
       const __queryKw = ref([]);   /* 筛选区【查询】生效的条件（不含快捷筛选），页签数字只按它算 */
       /* §v6.14b 页签数字只显示各页签总数（不跟查询条件变：筛了入库专有的条件，别的页签显示 0 被当成 bug） */
       function stCount(st){ return st && st.count; }
+      /* §v8.93 页签名里写死了数字（如“全部 (135)”）又有实时计数时，名字里的数字去掉，只显示实时计数（原来流转后显示成“全部 (135)(134)”） */
+      function stLbl(st){ const s=L(st && st.label); return (st && st.count!=null && typeof s==='string') ? s.replace(/\s*[(（]\s*[\d.,]+\s*[)）]\s*$/,'') : s; }
       function _stCountFiltered(st){ const kw=__queryKw.value||[]; if(!kw.length || !st || !Array.isArray(st.rows)) return st && st.count;
         return st.rows.filter(r=>r && !r.__band && rowPassKw(r, kw)).length; }
       /* §报错+给出路：失败行后合成一条通栏「提示带」行(__band)。失败信息走【平行数组 fails】(与 rows 同下标·
@@ -10119,7 +10122,8 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
         if(m.row && !(m.uniqueText && tgt.rows.some(hit(m.uniqueText)))){ const nr=fillAutoKey(mirrorFill(JSON.parse(JSON.stringify(m.row)),row));
           const nf = m.fail ? mirrorFill(JSON.parse(JSON.stringify(m.fail)),row) : null; added++;
           if(m.toTop!==false){ tgt.rows.unshift(nr); if(Array.isArray(tgt.fails)) tgt.fails.unshift(nf); } else { tgt.rows.push(nr); if(Array.isArray(tgt.fails)) tgt.fails.push(nf); } }
-        if(tgt.count!=null) tgt.count=tgt.rows.length;
+        /* §v8.93 目标页签名里写死了数字（“待装箱 (10)”）、还没有实时计数时，行数变了也要跟着变：补上实时计数（页签名里的旧数字由 stLbl 去掉） */
+        if(tgt.count!=null || (m.row || m.removeIfText || m.moveTab || m.moveToStatus) && /[(（]\s*[\d.,]+\s*[)）]\s*$/.test(String(L(tgt.label)||''))) tgt.count=tgt.rows.length;
       }catch(e){ console.warn('mirror', e); } }); return added; }
       /* §v6.14 访问码单元格写 {autoKey:'55'|'65', pop:[…]} → 插进列表时生成一条 44 位访问码（州+年月+企业编号+模型+序列+号码+…+校验位），
          列表显示 3526******1234、悬停浮层给全号。原来模板写死「—」，订单上开完票、结算台更换后近期单据里新出的票访问码是空的（用户 10-25 报） */
@@ -10294,7 +10298,25 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
                 if(ins!==mv || !tgt.rows.some(q=>_idOf(q)===_idOf(mv))){ if(ms.toTop===false) tgt.rows.push(ins); else tgt.rows.unshift(ins);
                   if(Array.isArray(tgt.fails)){ if(ms.toTop===false) tgt.fails.push(null); else tgt.fails.unshift(null); } }
                 if(tgt.count!=null) tgt.count=tgt.rows.length; if(from.count!=null) from.count=from.rows.length; } } }
-            if(tr.moveTo){
+            /* §v8.93 页签里有一份写死的「全部」（key 为 all 或名字以“全部”开头、不是 unionOf 汇总）时，moveTo 按单号把各页签里的同一张单当成同一份数据：
+               「全部」里那份留在原处、换成改过的这一行；其它状态页签里的同号副本拿掉；目标页签没有就补上（与「全部」共用同一行，以后再改两边一起变）。
+               原来只从当前页签挪：在「全部」里点的，这张单从「全部」消失、原状态页签里还是旧状态；在状态页签里点的，「全部」里还是旧状态。
+               同号副本只认第一列单号相同、且该单号在那个页签里只出现一次的行（第一列不是单号的页签不误伤）。 */
+            const _mvAll = tr.moveTo ? (curStatusTabs.value||[]).find(t=>t && !Array.isArray(t.unionOf) && Array.isArray(t.rows) && (K(t.key)==='all' || /^全部/.test(String((t.label&&t.label.zh!=null)?t.label.zh:L(t.label)).replace(/^\|/,'')))) : null;
+            const _mvTo = tr.moveTo ? statusTabByKey(tr.moveTo) : null;
+            if(tr.moveTo && _mvAll && _mvTo && _mvTo!==_mvAll && !Array.isArray(_mvTo.unionOf)){
+              if(!Array.isArray(_mvTo.rows)) _mvTo.rows=[];
+              const rid=_idOf(r);
+              const twinIx=t=>{ const out=[]; t.rows.forEach((q,qi)=>{ if(q===r) out.push(qi); }); if(rid.length>=3){ const ids=t.rows.map(q=>q===r?null:_idOf(q)); const hit=ids.filter(x=>x===rid).length; if(hit===1) out.push(ids.indexOf(rid)); } return out; };
+              let mvFail=null;
+              (curStatusTabs.value||[]).forEach(t=>{ if(!t || t===_mvTo || Array.isArray(t.unionOf) || !Array.isArray(t.rows)) return;
+                twinIx(t).sort((a,b)=>b-a).forEach(j=>{ const q=t.rows[j];
+                  if(t===_mvAll){ if(q!==r){ if(Array.isArray(q) && q.length===r.length) t.rows[j]=r; else _copyTo(q); } return; }
+                  t.rows.splice(j,1); if(Array.isArray(t.fails)){ const f=t.fails.splice(j,1)[0]; if(mvFail==null && f) mvFail=f; } }); });
+              if(!twinIx(_mvTo).length){ if(tr.toTop) _mvTo.rows.unshift(r); else _mvTo.rows.push(r);
+                if(Array.isArray(_mvTo.fails)){ if(tr.toTop) _mvTo.fails.unshift(mvFail||null); else _mvTo.fails.push(mvFail||null); } }
+            }
+            else if(tr.moveTo){
               const fromTab = curTabObj();
               const from = (fromTab&&Array.isArray(fromTab.rows))?fromTab.rows:null;
               const to = tabRowsOf(tr.moveTo);
@@ -12255,7 +12277,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
         colsDlgOpen,hiddenCols,colsDlgList,colsAllState,colsToggle,colsToggleAll,colsReset,colTreeShown,
         strictSpec,strictVals,rngSep,pfTxt,pfErr,pfFooter,pfDateFmt,nfOf,doCopy,reviewItems,reviewTotal,curSumRow,sumRowMethod,tbLabel,autoRecalc,pnClosed,qrPick,qrKey,cmpOn,cmpKind,pgSize,curListTools,curFilterRightBtn,curFilterBtnRight,cellPopShow,cellPopHide,curMoreFilter,mfRefEl,setMfRef,comboMatch,mfOpen,mfDraft,mfToggle,mfReset,mfOk,curTotalsPos,curToolsPos,curSortBtn,curTotalsBtn,curHideListTitle,curPrimaryBtn,curPrimaryBtnTop,curListHelp,curSelectable,failMap,bandLv,bandCellStyle,canFire,setFlagSw,flagOff,pfLocked,pfTblRows,pfLookup,pfFv,pfFiltOpts,pfFiltGo,pfFiltReset,pfTblAll,pfOrdOn,pfOrd,pfSideOn,pfSideCur,pfSideGo,pfSideNavStyle,pfSideCls,bandWayOk,doGoto,doDownload,doTransition,dvSearchField,dvHeadState,dvHeadToggle,cbAllState,cbAllToggle,curNoPager,curPageForm,curCustom,curFlowSteps,curEmptyState,curPageBack,curNote,dlgInfoOpen,dlgInfoFoldable,showSelToolbar,msOpen,msKw,msDraft,msVisible,msToggle,msPick,msAllChecked,msSetAll,msSave,msCancel,msSummary,dlgFilterModel,dlgRadio,dlgTables,secTab,secIsTabs,secPanes,secTabsBind,secPaneBind,curQuickFilters,qfOn,qfPick,curListTotals,curColumns,colTree,b64page,goTopItem,pageIn,curActions,curLinkCols,curSelActions,curStatusTabs,curListTitle,curFilters,curAlert,curAlertTitle,
         dvSearch,dvVisRows,bulkEdit,recalcReturn,dlgOk,dlgClose,dlgCancel,dlgBeforeClose,
-        actHidden,actTextMode,rowActs,curActionsWidth,fdShow,hintColor,dtShortcuts,optDisabledReason,onCellAct,dvMergeFirst,loading,doSearch,comboPaste,goPanel,panelCountOf,navCount,qfCount,goTab,stCount,curSubTabs,subLine,activeSub,goSub,subCount,curHidePanel,tblSpan,renderRows,rowSpan,rowSelectable,rowClass,curFails };
+        actHidden,actTextMode,rowActs,curActionsWidth,fdShow,hintColor,dtShortcuts,optDisabledReason,onCellAct,dvMergeFirst,loading,doSearch,comboPaste,goPanel,panelCountOf,navCount,qfCount,goTab,stCount,stLbl,curSubTabs,subLine,activeSub,goSub,subCount,curHidePanel,tblSpan,renderRows,rowSpan,rowSelectable,rowClass,curFails };
     }
   }).use(ElementPlus).mount('#app');
 })();
