@@ -170,6 +170,22 @@ const checks = [
     () => (sk.match(/v-if="actTextMode"><template v-for="\(ra,rk\) in \[rowActs\(row\)\]"/g) || []).length === 2 && /ra\.length>2 \? ra\.slice\(0,1\) : ra/.test(sk)
       && /const actTextMode = computed\(\(\)=> _STRICT && pick2\('rowActStyle'\)!=='icon'\)/.test(sk) && /actHidden,actTextMode,rowActs,curActionsWidth/.test(sk)
       && /2026-12-07 用户改：默认规范行操作 = 文字/.test(spec) && /5\.3j 行内操作 = 文字/.test(spec)],
+  /* v8.90（2026-12-08）：菜单“后续版本规划”图标。菜单有三套模板（单系统顶栏下拉 .tn、多系统第二行下拉 .mn、左侧 el-menu），
+     v8.89 只改了 .tn 和侧栏叶子，多系统第二行和侧栏分组标题漏了 → 实测图标数 0。断言：三套模板里每处分组名/菜单项名后面都紧跟 nav-phase，
+     且一级菜单数组写法归一化时不丢 phase。 */
+  ['骨架 菜单“后续版本规划”图标三套菜单模板（单系统顶栏 / 多系统第二行 / 左侧菜单）的分组和菜单项都带 nav-phase（v8.90）',
+    () => {
+      const need = [['{{ L(sub.group) }}', 3], ['{{ L(leaf.group) }}', 3], ['{{ L(lf[1]) }}', 3], ['{{ L(leaf[1]) }}', 3], ['{{ L(sub[1]) }}', 3], ['{{ L(it.group||it.label) }}', 2]];
+      for (const [tok, min] of need) {
+        const parts = sk.split(tok); const n = parts.length - 1;
+        if (n < min) return false;
+        for (let i = 1; i < parts.length; i++) if (!/^<i v-if="[^"]*phase[^"]*" class="nav-phase"/.test(parts[i])) return false;
+      }
+      return /<template #title>\{\{ L\(it\.group\) \}\}<i v-if="it\.phase" class="nav-phase"/.test(sk)
+        && /:index="it\.id">\{\{ L\(it\.label\) \}\}<i v-if="it\.phase" class="nav-phase"/.test(sk)
+        && /badge: \(it\[2\] && it\[2\]\.badge\) \|\| undefined, phase: \(it\[2\] && it\[2\]\.phase\) \|\| undefined/.test(sk)
+        && /\.nav-phase\{/.test(sk);
+    }],
 ];
 
 console.log('骨架↔规范同步闸 · 断言「规范写死的实现值，骨架里必须真有」');
