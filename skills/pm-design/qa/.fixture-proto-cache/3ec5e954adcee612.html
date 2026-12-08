@@ -1,5 +1,8 @@
 <!-- ╔══════════════════════════════════════════════════════════════════════╗
      原型骨架（装配器结构唯一源）· prototype-skeleton · v8.11 （2026-11-10）
+     v8.91（2026-12-08）：菜单“后续版本规划”标识由时钟线条图标改为带文字的小标签（中文“二期”、英文 Phase 2、葡语 Fase 2，灰底灰边），位置与出现条件不变
+     v8.90（2026-12-08）：菜单“后续版本规划”图标补齐：多系统时第二行顶部下拉（分组、嵌套分组、菜单项）、左侧菜单各级分组标题、一级菜单（含数组写法的一级菜单项）都显示；分组写 phase 时其下菜单项一并显示。
+     v8.89（2026-12-08）：菜单项（nav 叶子第 3 位写 {phase:2}）或菜单分组（写 phase:2）可标“后续版本规划”：名字后显示灰色时钟线条图标、悬停提示，顶部下拉菜单和左侧菜单都支持；不写的菜单不变。
      v8.88（2026-12-07）：选择弹窗（picker）可选配置 lockIf:{col, has:[…], tip}：某列含指定字的候选行锁定（勾选框禁用、【选择】变灰、悬停显示 tip，全选跳过）；不写 lockIf 的弹窗不变。
      v8.87（2026-12-07）：卡片式表格（cardMeta）横向滚动时，表头行和每张卡片宽度跟内容撑开，表头底色、卡头底色、边框铺满整行（原来滚过可见宽度后变空白），卡头的单号 / 供应商固定在左边不随滚动；不横滚时显示不变。
      v8.86（2026-12-07）：选了默认 UI 规范的原型，列表和卡片式表格的行操作改为文字：一行可见的不超过 2 个全显示，超过 2 个只显示第 1 个 + 【更多 ▾】下拉放其余（按配置顺序）；页面 rowActStyle:'icon' 可退回图标；没选默认规范的原型不变。
@@ -1907,6 +1910,8 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
   .sel-toolbar .unit-seg-btn.on{background:#3363ff;color:#fff;}
   .sel-toolbar .sel-count{font-size:12px;color:#909399;margin-right:2px;}
   /* 菜单角标（如「新」）：淡橙、细边、小圆角——克制，不抢主色 */
+  /* §v8.89 菜单“后续版本规划”标识：nav 项第 3 位 {phase:2} 或分组 {phase:2} → 名字后一个灰色时钟线条图标，悬停提示；不写不显示 出处：规范§3 导航 */
+  .nav-phase{display:inline-block;margin-left:6px;padding:0 4px;font-size:11px;line-height:16px;font-weight:400;font-style:normal;color:#909399;background:#F4F4F5;border:1px solid #E9E9EB;border-radius:3px;vertical-align:1px;white-space:nowrap;}
   .menu-badge{display:inline-block;margin-left:6px;font-size:10px;line-height:15px;padding:0 5px;border-radius:9px;
               background:#FFF3E6;color:#E6912B;border:1px solid #FFE1BF;vertical-align:middle;font-weight:600;letter-spacing:.2px;}
   /* §标题旁帮助图标：常驻长文收进 hover（页面干净·文案不丢） */
@@ -2608,7 +2613,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
       </template>
       <template v-else>
         <div v-for="(it,i) in nav" :key="'m'+i" class="tn">
-          <button class="tn-btn" :class="{active:pageIn(it,currentPage)}" @click="goTopItem(it)">{{ L(it.group||it.label) }}<span v-if="it.group" class="tn-caret">▾</span></button>
+          <button class="tn-btn" :class="{active:pageIn(it,currentPage)}" @click="goTopItem(it)">{{ L(it.group||it.label) }}<i v-if="it.phase" class="nav-phase" title="后续版本规划">{{ L({zh:'二期',en:'Phase 2',pt:'Fase 2'}) }}</i><span v-if="it.group" class="tn-caret">▾</span></button>
           <!-- 有子分组(三级菜单) → 加 .tn-mega 走多列横排（真系统悬停「设置」= 基础/订单/库存/授权/物流 五列并排）；
                只有叶子项 → 保持单列窄下拉。2026-08-06 修：原来恒为单列，六个分组竖成一长条，与真系统不符。 -->
           <div v-if="it.group && it.items && it.items.length" class="tn-drop"
@@ -2616,8 +2621,8 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
             <template v-for="sub in it.items">
               <!-- 组里还可以再套一层组（三级：模块 ▸ 分组 ▸ 子分组 ▸ 页）。2026-09-20 修：原来只展开一层，
                    再套一层的 group 对象被当成叶子渲染成【空白菜单项】，里面的页从导航点不进去。 -->
-              <div v-if="sub && sub.group" class="tn-col"><div class="tn-col-title">{{ L(sub.group) }}</div><template v-for="leaf in sub.items"><template v-if="leaf && leaf.group"><div class="tn-col-title tn-col-title-sub" :key="'g'+L(leaf.group)">{{ L(leaf.group) }}</div><div v-for="lf in leaf.items" :key="lf[0]" class="tn-sub" :class="{on:currentPage===lf[0]}" @click="go(lf[0])">{{ L(lf[1]) }}</div></template><div v-else :key="leaf[0]" class="tn-sub" :class="{on:currentPage===leaf[0]}" @click="go(leaf[0])">{{ L(leaf[1]) }}</div></template></div>
-              <div v-else :key="sub[0]" class="tn-sub" :class="{on:currentPage===sub[0]}" @click="go(sub[0])">{{ L(sub[1]) }}</div>
+              <div v-if="sub && sub.group" class="tn-col"><div class="tn-col-title">{{ L(sub.group) }}<i v-if="sub.phase" class="nav-phase" title="后续版本规划">{{ L({zh:'二期',en:'Phase 2',pt:'Fase 2'}) }}</i></div><template v-for="leaf in sub.items"><template v-if="leaf && leaf.group"><div class="tn-col-title tn-col-title-sub" :key="'g'+L(leaf.group)">{{ L(leaf.group) }}<i v-if="leaf.phase" class="nav-phase" title="后续版本规划">{{ L({zh:'二期',en:'Phase 2',pt:'Fase 2'}) }}</i></div><div v-for="lf in leaf.items" :key="lf[0]" class="tn-sub" :class="{on:currentPage===lf[0]}" @click="go(lf[0])">{{ L(lf[1]) }}<i v-if="(lf[2]&&lf[2].phase)||leaf.phase" class="nav-phase" title="后续版本规划">{{ L({zh:'二期',en:'Phase 2',pt:'Fase 2'}) }}</i></div></template><div v-else :key="leaf[0]" class="tn-sub" :class="{on:currentPage===leaf[0]}" @click="go(leaf[0])">{{ L(leaf[1]) }}<i v-if="(leaf[2]&&leaf[2].phase)||sub.phase" class="nav-phase" title="后续版本规划">{{ L({zh:'二期',en:'Phase 2',pt:'Fase 2'}) }}</i></div></template></div>
+              <div v-else :key="sub[0]" class="tn-sub" :class="{on:currentPage===sub[0]}" @click="go(sub[0])">{{ L(sub[1]) }}<i v-if="(sub[2]&&sub[2].phase)||it.phase" class="nav-phase" title="后续版本规划">{{ L({zh:'二期',en:'Phase 2',pt:'Fase 2'}) }}</i></div>
             </template>
           </div>
         </div>
@@ -2750,12 +2755,12 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
   <!-- §第二行模块导航（多系统时·系统切换在上方顶栏，模块横排在此行 + 当前系统提示）·仅顶部菜单模式 -->
   <div class="modnav" v-show="systems.length>1" :class="{'mn-oms':tbOms}"><!-- §v8.82 style:'oms' 的系统：第二行高 50、底 #122041 -->
     <template v-if="menuMode==='top'"><div v-for="(it,i) in nav" :key="i" class="mn">
-      <div class="mn-btn" :class="{on:pageIn(it,currentPage)}" @click="goTopItem(it)">{{ L(it.group||it.label) }}<span v-if="it.group" class="mn-caret">▾</span></div>
+      <div class="mn-btn" :class="{on:pageIn(it,currentPage)}" @click="goTopItem(it)">{{ L(it.group||it.label) }}<i v-if="it.phase" class="nav-phase" title="后续版本规划">{{ L({zh:'二期',en:'Phase 2',pt:'Fase 2'}) }}</i><span v-if="it.group" class="mn-caret">▾</span></div>
       <div v-if="it.group && it.items && it.items.length" class="mn-drop">
         <template v-for="sub in it.items">
           <!-- 同 .tn：组里再套一层组也要展开，否则渲染成空白项、里面的页点不进去（2026-09-20 修） -->
-          <div v-if="sub && sub.group" class="mn-grp"><div class="mn-grp-title">{{ L(sub.group) }}</div><template v-for="leaf in sub.items"><template v-if="leaf && leaf.group"><div class="mn-grp-title mn-grp-title-sub" :key="'g'+L(leaf.group)">{{ L(leaf.group) }}</div><div v-for="lf in leaf.items" :key="lf[0]" class="mn-sub" :class="{on:currentPage===lf[0]}" @click="go(lf[0])">{{ L(lf[1]) }}</div></template><div v-else :key="leaf[0]" class="mn-sub" :class="{on:currentPage===leaf[0]}" @click="go(leaf[0])">{{ L(leaf[1]) }}</div></template></div>
-          <div v-else :key="sub[0]" class="mn-sub" :class="{on:currentPage===sub[0]}" @click="go(sub[0])">{{ L(sub[1]) }}</div>
+          <div v-if="sub && sub.group" class="mn-grp"><div class="mn-grp-title">{{ L(sub.group) }}<i v-if="sub.phase" class="nav-phase" title="后续版本规划">{{ L({zh:'二期',en:'Phase 2',pt:'Fase 2'}) }}</i></div><template v-for="leaf in sub.items"><template v-if="leaf && leaf.group"><div class="mn-grp-title mn-grp-title-sub" :key="'g'+L(leaf.group)">{{ L(leaf.group) }}<i v-if="leaf.phase" class="nav-phase" title="后续版本规划">{{ L({zh:'二期',en:'Phase 2',pt:'Fase 2'}) }}</i></div><div v-for="lf in leaf.items" :key="lf[0]" class="mn-sub" :class="{on:currentPage===lf[0]}" @click="go(lf[0])">{{ L(lf[1]) }}<i v-if="(lf[2]&&lf[2].phase)||leaf.phase" class="nav-phase" title="后续版本规划">{{ L({zh:'二期',en:'Phase 2',pt:'Fase 2'}) }}</i></div></template><div v-else :key="leaf[0]" class="mn-sub" :class="{on:currentPage===leaf[0]}" @click="go(leaf[0])">{{ L(leaf[1]) }}<i v-if="(leaf[2]&&leaf[2].phase)||sub.phase" class="nav-phase" title="后续版本规划">{{ L({zh:'二期',en:'Phase 2',pt:'Fase 2'}) }}</i></div></template></div>
+          <div v-else :key="sub[0]" class="mn-sub" :class="{on:currentPage===sub[0]}" @click="go(sub[0])">{{ L(sub[1]) }}<i v-if="(sub[2]&&sub[2].phase)||it.phase" class="nav-phase" title="后续版本规划">{{ L({zh:'二期',en:'Phase 2',pt:'Fase 2'}) }}</i></div>
         </template>
       </div>
     </div></template>
@@ -2827,24 +2832,24 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
       <!-- §v3.41 选中项要带上状态（菜单项是 '页@状态'）；展开靠挂载后主动 open()，default-openeds 只读一次 -->
       <el-menu ref="menuRef" class="sidemenu" :default-active="activeMenuId" :default-openeds="openMenus" @select="go">
         <template v-for="it in nav">
-          <el-menu-item v-if="!it.group" :key="it.id" :index="it.id">{{ L(it.label) }}<span v-if="it.badge" class="menu-badge">{{ L(it.badge) }}</span></el-menu-item>
+          <el-menu-item v-if="!it.group" :key="it.id" :index="it.id">{{ L(it.label) }}<i v-if="it.phase" class="nav-phase" title="后续版本规划">{{ L({zh:'二期',en:'Phase 2',pt:'Fase 2'}) }}</i><span v-if="it.badge" class="menu-badge">{{ L(it.badge) }}</span></el-menu-item>
           <el-sub-menu v-else :key="K(it.group)" :index="'g:'+K(it.group)">
-            <template #title>{{ L(it.group) }}<span v-if="it.badge" class="menu-badge">{{ L(it.badge) }}</span></template>
+            <template #title>{{ L(it.group) }}<i v-if="it.phase" class="nav-phase" title="后续版本规划">{{ L({zh:'二期',en:'Phase 2',pt:'Fase 2'}) }}</i><span v-if="it.badge" class="menu-badge">{{ L(it.badge) }}</span></template>
             <!-- §三级菜单（2026-07-26）：组内的项若本身是 {group,items} 则再嵌一层 el-sub-menu；否则是叶子页 [id,label] -->
             <template v-for="sub in it.items">
               <!-- §v3.40 index 带上父链：真系统里一级组和二级组都叫「单据管理」，光用组名两个 sub-menu 会撞车 -->
               <el-sub-menu v-if="sub && sub.group" :key="K(sub.group)" :index="'g:'+K(it.group)+'/'+K(sub.group)">
-                <template #title>{{ L(sub.group) }}</template>
+                <template #title>{{ L(sub.group) }}<i v-if="sub.phase" class="nav-phase" title="后续版本规划">{{ L({zh:'二期',en:'Phase 2',pt:'Fase 2'}) }}</i></template>
                 <!-- §v3.37 第四级：真系统「单据管理 › 单据管理 › 已开单 › 近期单据／历史单据」就是四层 -->
                 <template v-for="leaf in sub.items">
                   <el-sub-menu v-if="leaf && leaf.group" :key="K(leaf.group)" :index="'g:'+K(it.group)+'/'+K(sub.group)+'/'+K(leaf.group)">
-                    <template #title>{{ L(leaf.group) }}</template>
-                    <el-menu-item v-for="lf in leaf.items" :key="lf[0]" :index="lf[0]">{{ L(lf[1]) }}<span v-if="navCount(lf[0],lf[2])!=null" class="menu-count">{{ navCount(lf[0],lf[2]) }}</span></el-menu-item>
+                    <template #title>{{ L(leaf.group) }}<i v-if="leaf.phase" class="nav-phase" title="后续版本规划">{{ L({zh:'二期',en:'Phase 2',pt:'Fase 2'}) }}</i></template>
+                    <el-menu-item v-for="lf in leaf.items" :key="lf[0]" :index="lf[0]">{{ L(lf[1]) }}<i v-if="(lf[2]&&lf[2].phase)||leaf.phase" class="nav-phase" title="后续版本规划">{{ L({zh:'二期',en:'Phase 2',pt:'Fase 2'}) }}</i><span v-if="navCount(lf[0],lf[2])!=null" class="menu-count">{{ navCount(lf[0],lf[2]) }}</span></el-menu-item>
                   </el-sub-menu>
-                  <el-menu-item v-else :key="leaf[0]" :index="leaf[0]">{{ L(leaf[1]) }}<span v-if="leaf[2]&&leaf[2].badge" class="menu-badge">{{ L(leaf[2].badge) }}</span><span v-if="navCount(leaf[0],leaf[2])!=null" class="menu-count">{{ navCount(leaf[0],leaf[2]) }}</span></el-menu-item>
+                  <el-menu-item v-else :key="leaf[0]" :index="leaf[0]">{{ L(leaf[1]) }}<i v-if="(leaf[2]&&leaf[2].phase)||sub.phase" class="nav-phase" title="后续版本规划">{{ L({zh:'二期',en:'Phase 2',pt:'Fase 2'}) }}</i><span v-if="leaf[2]&&leaf[2].badge" class="menu-badge">{{ L(leaf[2].badge) }}</span><span v-if="navCount(leaf[0],leaf[2])!=null" class="menu-count">{{ navCount(leaf[0],leaf[2]) }}</span></el-menu-item>
                 </template>
               </el-sub-menu>
-              <el-menu-item v-else :key="sub[0]" :index="sub[0]">{{ L(sub[1]) }}<span v-if="sub[2]&&sub[2].badge" class="menu-badge">{{ L(sub[2].badge) }}</span></el-menu-item>
+              <el-menu-item v-else :key="sub[0]" :index="sub[0]">{{ L(sub[1]) }}<i v-if="(sub[2]&&sub[2].phase)||it.phase" class="nav-phase" title="后续版本规划">{{ L({zh:'二期',en:'Phase 2',pt:'Fase 2'}) }}</i><span v-if="sub[2]&&sub[2].badge" class="menu-badge">{{ L(sub[2].badge) }}</span></el-menu-item>
             </template>
           </el-sub-menu>
         </template>
@@ -12456,7 +12461,7 @@ function initAnnotationLayer() {   /* ← 在宿主 onMounted 里调用一次 */
          → 菜单渲染成空白项、点了没反应、页签名也丢。这里在源头统一成对象，下游(nav/metaG/navOf)全部受益。 */
       Object.keys(NAV).forEach(sk=>{
         NAV[sk] = (NAV[sk]||[]).map(it => Array.isArray(it)
-          ? { id: it[0], label: it[1], badge: (it[2] && it[2].badge) || undefined }
+          ? { id: it[0], label: it[1], badge: (it[2] && it[2].badge) || undefined, phase: (it[2] && it[2].phase) || undefined }
           : it);
       });
       const nav = computed(()=> NAV[currentSystem.value]||[]);
