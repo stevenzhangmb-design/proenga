@@ -53,6 +53,8 @@
    - 机器兜底：交付件自检 `skills/pm-design/qa/deliverable-verify-gate.js` 内含两项检查，`rebuild-deliverable.ps1` 全量重建和快速模式的后台报告都会跑：`skills/pm-design/qa/proto-copy-writing-gate.js`（占位只写“请输入”“请选择”=红）、`skills/prd/qa/prd-prototype-field-gate.js`（字段名、必填、占位、没填提示和配对的 PRD 不一致=红）；另有 `skills/pm-design/qa/form-field-spec-gate.js`（下拉没默认值却被自动选第一项、表单下拉有“全部”选项、编辑弹窗不回显原值，现阶段只提示不拦）。交付总闸 `deliver-gate.js` 也调用这两项。红了不许说“做完了”，交付件自检全绿（快速模式看报告第一行是 PASS）才能说完成。
    - 配对 PRD：在 project-data 顶层写 `"_prd": "<PRD 的 .md 或 prd-data.json 路径>"`（相对 project-data 所在目录，或绝对路径），检查就按它找；没写时先找原型同目录的 PRD，再按项目名在上级目录的 PRD 文件夹里模糊匹配（取最新的一份）。写了 `_prd` 但文件不存在判红；一份都没找到时明确提示“未检查（不算通过）”。
 
+9. **【铁律】只做用户交代的事，禁自我乱猜、乱做**：日常改功能，只做用户这一次明确交代的内容。用户没说的不做：不顺手加按钮、字段、页面、示例数据，不顺手改别处，不替用户补想法。拿不准用户要什么、要改到哪、值该填什么，先问，不许猜着做。确实发现别处也该改的，列出来问用户，等用户点头再动。给建议是给建议，用户没说“改 / 执行”就不动手。
+
 ---
 
 ## ⚙️ 环境与运行
