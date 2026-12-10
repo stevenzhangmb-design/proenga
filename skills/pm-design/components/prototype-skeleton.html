@@ -1,5 +1,6 @@
 <!-- ╔══════════════════════════════════════════════════════════════════════╗
      原型骨架（装配器结构唯一源）· prototype-skeleton · v8.11 （2026-11-10）
+     v8.96（2026-12-09）：卡片式表格（cardMeta）的操作列固定在右侧：表头、每张卡片的明细行横向滚动时操作列始终可见，左侧带分隔阴影；列表列宽、按钮和其它列不变
      v8.95（2026-12-08）：整页表单输入框右侧附加按钮（fd.append）可选写 primary:true，显示为主按钮配色（蓝底白字）；不写的附加按钮样式不变
      v8.94（2026-12-08）：列表操作列按文字显示两个操作时，宽度补上后一个操作的 16px 右边距，两个操作不再折成两行；三个以上（收进【更多】）和只有一个操作的列宽不变
      v8.93（2026-12-08）：状态流转（moveTo）时同一张单在各页签共用同一份数据：「全部」里保留并更新状态，从原状态页签移到目标页签；页签名写死数字时只显示一个实时计数；跨页同步（mirror）增删行后目标页签数字跟着变
@@ -1578,6 +1579,10 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
   .ord-cards .oc-sel{width:44px;flex:none;display:flex;align-items:center;justify-content:center;padding-top:2px;}
   .ord-cards .oc-cell{flex:none;padding:0 12px;font-size:14px;line-height:23px;color:#333;word-break:break-word;}
   .ord-cards .oc-ops{display:flex;align-items:center;gap:4px;}
+  /* §v8.96 卡片式表格操作列固定在右侧（同普通列表 fixed="right"）：列多超出屏幕时不再被挤到可见区外，表头 / 明细行底色各自铺满 出处：规范§4.1 表格 */
+  .ord-cards .oc-ops{position:sticky;right:0;z-index:2;align-self:stretch;background:#fff;box-shadow:-6px 0 6px -4px rgba(0,0,0,.12);}
+  .ord-cards .oc-thead .oc-ops{background:#F5F7FA;}   /* 出处：规范§2.0 原生手写表表头底色 #F5F7FA（固定列底色与本表表头一致） */
+  .ord-cards .oc-body .oc-ops{align-items:baseline;margin:-12px 0;padding-top:12px;padding-bottom:12px;}   /* 出处：规范§4.1 表格固定列（fixed="right"），固定列底色铺满明细行高 */
   .ord-cards .oc-card{border:1px solid #EBEEF5;border-top:none;background:#fff;}
   .ord-cards .oc-head{display:flex;align-items:center;gap:22px;padding:9px 12px;background:#F0F2F7;font-size:14px;color:#333;}
   .ord-cards .oc-head .oc-h{white-space:nowrap;}

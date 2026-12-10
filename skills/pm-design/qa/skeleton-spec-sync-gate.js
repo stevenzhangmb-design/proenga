@@ -203,6 +203,10 @@ const checks = [
     () => /:class="\{'pf-append-pri': !!\(fd\.append && fd\.append\.primary\)\}"><template v-if="fd\.append" #append>/.test(sk)
       && /\.el-input\.pf-append-pri \.el-input-group__append\{background-color:#3363ff;color:#fff;/.test(sk)
       && !/(^|[^-])\.el-input-group__append\{[^}]*#3363ff/m.test(sk.replace(/\.el-input\.pf-append-pri \.el-input-group__append/g, ''))],
+  /* v8.96：卡片式表格操作列没固定右侧 → 列多时整列被挤到屏幕外，用户看到“操作都没了” */
+  ['骨架 卡片式表格操作列固定在右侧（表头 + 明细行，横滚始终可见）（v8.96）',
+    () => /\.ord-cards \.oc-ops\{position:sticky;right:0;z-index:2;[^}]*background:#fff;/.test(sk)
+      && /\.ord-cards \.oc-thead \.oc-ops\{background:#F5F7FA;\}/.test(sk)],
 ];
 
 console.log('骨架↔规范同步闸 · 断言「规范写死的实现值，骨架里必须真有」');

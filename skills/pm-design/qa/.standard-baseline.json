@@ -1,8 +1,8 @@
 {
  "_说明": "出厂基线：本工具包各标准件的内容哈希，由发布脚本自动生成，不要手工改。收工检查用它判断标准件有没有被改过（比对内容，不看文件时间）。",
- "at": "2026-12-08T13:41:50.451Z",
+ "at": "2026-12-10T06:16:10.448Z",
  "files": {
-  "prototype-skeleton.html": "b15e8bbc22882a84d4571d7b2d7cfb9c595b144f",
+  "prototype-skeleton.html": "d8b33c30f4ba1dc817d18384d1495d55c47b407e",
   "annotation-layer.html": "277a42d603598076afc927911f13be4a91c08364",
   "host-shell.html": "85409f85c4b5ec6ebf87be6e88860da5d8907b65",
   "page-renderer.html": "81b13c9751dc8fd97edba6a73349f1fe26751081",
@@ -72,7 +72,7 @@
   "shared-change-diff.js": "4eff965406d9902866b0c9d79bec6c2bbde4edde",
   "shared-component-purity-gate.js": "24f65316368a746ffbdebd1df911867bab18523e",
   "shared-generator-sync-test.js": "c5011a169c7119bc9cad11bc84935f2ab351dff4",
-  "skeleton-spec-sync-gate.js": "df7765a5feb13df90bc2142571e4ff11a8a365bb",
+  "skeleton-spec-sync-gate.js": "db2c3886ed70b85aa1594a5a85cd39da3746e488",
   "sync-http-test.js": "512f2de9b4cb87030c76a659dad83a17860ecf72",
   "sync-integration-test.js": "905f55910b45ce3227d25bfda6705d2549e1cdc7",
   "sync-isolated-gate.js": "2db9c618fac1a0f847f19f1b3e77e4a4a0afbb07",
