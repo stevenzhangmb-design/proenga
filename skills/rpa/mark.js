@@ -44,8 +44,15 @@ const port = argv.find(a => /^\d{4,5}$/.test(a)) || 9222;
    鼠标停住不动，所以后面画标注、截图的整个过程里菜单一直是展开的。 */
 const hi = argv.indexOf('--hover');
 const hoverTarget = hi >= 0 ? argv[hi + 1] : null;
+/* --click "<文字|@选择器|x,y>"：画标注之前先【真实点一下】这个元素。
+   为什么要在同一个连接里点：点击打开的浮层（el-popover 这类「批量修改为」小窗）
+   一失焦就收起来，而 mark.js 连上来时会把窗口提到前台——于是「先用 type.js 点开、
+   再跑 mark.js 标注」必然截到一个已经关掉的浮层（2026-12-10 实测踩到）。
+   点和标注放进同一个会话，中间不切窗口，浮层才留得住。 */
+const ci = argv.indexOf('--click');
+const clickTarget = ci >= 0 ? argv[ci + 1] : null;
 const items = argv.filter((a, i) => a !== out && a !== String(port)
-  && !a.startsWith('--') && (hi < 0 || i !== hi + 1));
+  && !a.startsWith('--') && (hi < 0 || i !== hi + 1) && (ci < 0 || i !== ci + 1));
 
 const COLORS = { 红: '#FF3B30', 蓝: '#0A84FF', 绿: '#34C759', 橙: '#FF9500' };
 const CIRCLED = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
@@ -123,13 +130,20 @@ const DRAW = list => `(function(){try{
       var c=document.createElement('div');
       c.textContent=it.num<=20?CIR.charAt(it.num-1):String(it.num);
       var size=38;        // 26 太小，整页截图缩到文档里就看不清了（用户 12-04 指出）
-      /* 序号默认放左上角外侧。同一个目标又要画箭头时放到箭头的反侧，不然叠住。 */
-      var cx = it.arrow ? (fromRight ? (r.left-pad-size/2) : (r.right+pad-size/2))
-                        : (r.left-pad-size/2);
-      var cy = r.top-pad-size/2;
-      if(cy<2){ cy=r.bottom+pad-size/2; }            // 贴顶边就改放下方，免得被截掉
+      /* 序号要【整个】放在框外，不能压住被标注的东西。
+         （2026-12-10 踩到：原来圆心落在框边上，等于一半盖在框里。
+          框大时左上角是空白看不出问题，框小时——比如一个下拉框、一句红字提示——
+          圆圈正好盖住要给人看的那几个字，图就白标了。）
+         顺序：框左外侧 → 放不下换右外侧 → 还不行放上方外侧 → 都不行才贴边。
+         同一个目标又要画箭头时，序号放到箭头的反侧，免得两个叠成一团。 */
+      var gap=3;
+      var cx = it.arrow && !fromRight ? (r.right+pad+gap) : (r.left-pad-size-gap);
+      var cy = r.top-pad;
+      if(cx<2){ cx=r.right+pad+gap; }                           // 左边放不下 → 右外侧
+      if(cx>innerWidth-size-2){ cx=r.left-pad; cy=r.top-pad-size-gap; }  // 右边也放不下 → 上方外侧
+      if(cy<2){ cy=r.bottom+pad+gap; }                          // 上方放不下 → 下方外侧
+      if(cy>innerHeight-size-2){ cy=innerHeight-size-2; }
       if(cx<2){ cx=2; }
-      if(cx>innerWidth-size-2){ cx=innerWidth-size-2; }
       c.style.cssText='position:fixed;left:'+cx+'px;top:'+cy+'px;width:'+size+'px;height:'+size
         +'px;line-height:'+size+'px;text-align:center;border-radius:50%;background:'+it.color
         +';color:#fff;font-size:25px;font-weight:700;font-family:system-ui,sans-serif;'
@@ -190,6 +204,36 @@ const CLEAR = `(function(){
   try { await c.send('Page.bringToFront'); } catch (_) {}
   if (clearOnly) { console.log(await c.evalv(CLEAR)); c.close(); return; }
   if (!items.length) { console.error('用法：node mark.js <out.png> "文字:框1" "文字:框2箭头" [port]'); c.close(); process.exit(2); }
+
+  if (clickTarget) {
+    /* 和 --hover 一样接受「文字 / @选择器 / x,y」。找到位置后走真实鼠标按下抬起——
+       Element Plus 这类组件不认合成事件，必须真点。 */
+    const box = /^\d+\s*,\s*\d+$/.test(clickTarget)
+      ? JSON.stringify({ x: +clickTarget.split(',')[0], y: +clickTarget.split(',')[1] })
+      : await c.evalv(`(function(){
+      var t=${JSON.stringify(clickTarget)}, el=null;
+      if(t.charAt(0)==='@'){ el=document.querySelector(t.slice(1)); }
+      else{
+        var all=[].slice.call(document.querySelectorAll('button,.el-button,a,span,div,li,i'));
+        el=all.filter(function(e){ return e.offsetParent!==null
+          && (e.textContent||'').replace(/\\s+/g,' ').trim()===t; }).pop() || null;
+        if(!el) el=all.filter(function(e){ return e.offsetParent!==null
+          && (e.textContent||'').replace(/\\s+/g,' ').trim().indexOf(t)>=0; }).pop() || null;
+      }
+      if(!el) return '';
+      var r=el.getBoundingClientRect();
+      return JSON.stringify({x:Math.round(r.left+r.width/2), y:Math.round(r.top+r.height/2)});
+    })()`);
+    if (!box) { console.error('--click 没找到：' + clickTarget); c.close(); process.exit(3); }
+    const { x, y } = JSON.parse(box);
+    await c.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, buttons: 0 });
+    await new Promise(r => setTimeout(r, 120));
+    await c.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1, buttons: 1 });
+    await new Promise(r => setTimeout(r, 60));
+    await c.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1, buttons: 0 });
+    await new Promise(r => setTimeout(r, 1200));   // 等浮层/弹窗画出来
+    console.log('已点击：' + clickTarget + ' @' + x + ',' + y);
+  }
 
   if (hoverTarget) {
     /* --hover 也接受 "x,y" 坐标。行末那些 SVG 图标没有文字、类名又跟别处重名，
