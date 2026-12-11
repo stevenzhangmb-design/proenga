@@ -89,6 +89,8 @@ async function smoke(file, base) {
       const has=k=>all.indexOf(k)>=0;
       return JSON.stringify({ copy:has('复制已圈功能'), share:has('导出分享版'), clear:has('清空'), restore:has('恢复标注') }); })()`, true);
     try { const b = JSON.parse(btnRes); R.buttons = b.copy && b.share && b.clear && b.restore; R._btn = b; } catch (_) {}
+    /* §2026-12-11 用户要求隐藏顶部标注工具条（const ANNO_TOOLBAR=false）：4 按钮本来就不显示，不算错 */
+    try { if (/const ANNO_TOOLBAR=false;/.test(fs.readFileSync(file, 'utf8'))) { R.buttons = true; R._btn = { hidden: '顶部标注工具条已按用户要求隐藏' }; } } catch (_) {}
     // 圈选一个真实【业务】元素 → PIN（右键业务按钮/菜单项/页签·排除标注层自身元素和 × 关闭元素·兼容手搓版/装配器不同结构）
     const circled = await evalv(`(async()=>{ const wait=ms=>new Promise(z=>setTimeout(z,ms)); const txt=el=>(el?.textContent||'').replace(/\\s+/g,' ').trim();
       const vis=e=>{ if(!e||!e.offsetParent)return false; const r=e.getBoundingClientRect(); return r.width>10&&r.height>6; };

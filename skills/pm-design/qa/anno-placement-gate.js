@@ -32,6 +32,8 @@ const fails = [];
 
 async function checkOne(file, PORT, DPORT) {
   const name = path.basename(file);
+  /* §2026-12-11 用户要求隐藏顶部标注工具条的原型（装配时写了 const ANNO_TOOLBAR=false）不查工具条位置 */
+  try { if (/const ANNO_TOOLBAR=false;/.test(fs.readFileSync(file, "utf8"))) { console.log("  " + name + "：顶部标注工具条已按用户要求隐藏，跳过位置检查"); return; } } catch (_) {}
   const html = fs.readFileSync(file);
   const server = http.createServer((q, r) => { r.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }); r.end(html); });
   await new Promise(r => server.listen(PORT, r));

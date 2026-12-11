@@ -130,6 +130,8 @@ const projectDataJs = [
   // §v8.83 选了默认 UI 规范就只能是默认规范（2026-12-07 用户铁律）：四问第①问记录为默认 UI 规范（choice.ui==='default'）且不是 1:1 复刻 →
   // 骨架自动按 system-design-spec.md 的规范值出（STRICT_SPEC=true）；选了参考 / 复刻、或没记录设计选择的原型 = false（画面不变）。规则见 defaultSpecStrict()。
   'const STRICT_SPEC=' + defaultSpecStrict(data) + ';',
+  // §v8.97 顶部标注工具条：顶层 annoToolbar:false 时整组不显示（用户在对话框说“去掉顶部那排标注按钮”时写这个）；不写 = 显示（默认）
+  'const ANNO_TOOLBAR=' + (data.annoToolbar !== false) + ';',
   // §v8.83 标题 / 系统名三语：title（没写 title 时取 systemName）是 {zh,en,pt} 对象时原样给骨架，按当前语言显示；纯字符串时为 null（行为不变）
   'const TITLE_I18N=' + JSON.stringify(isLocObj(data.title) ? data.title : (!data.title && isLocObj(data.systemName) ? data.systemName : null)) + ';',
   // §v8.83 整页表单日期框按地区显示格式：顶层 dateByRegion:true 才生效

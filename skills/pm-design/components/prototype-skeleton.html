@@ -1,5 +1,6 @@
 <!-- ╔══════════════════════════════════════════════════════════════════════╗
      原型骨架（装配器结构唯一源）· prototype-skeleton · v8.11 （2026-11-10）
+     v8.97（2026-12-11）：顶部标注工具条（标注开关、复制已圈功能、导出分享版、导出对接料、一键生成代码、清空、恢复标注）可整组隐藏：project-data 顶层写 annoToolbar:false 时不显示，其余画面不变；不写 = 照旧显示。标注层代码照常带上，用户以后说“加回来”改回即可。
      v8.96（2026-12-09）：卡片式表格（cardMeta）的操作列固定在右侧：表头、每张卡片的明细行横向滚动时操作列始终可见，左侧带分隔阴影；列表列宽、按钮和其它列不变
      v8.95（2026-12-08）：整页表单输入框右侧附加按钮（fd.append）可选写 primary:true，显示为主按钮配色（蓝底白字）；不写的附加按钮样式不变
      v8.94（2026-12-08）：列表操作列按文字显示两个操作时，宽度补上后一个操作的 16px 右边距，两个操作不再折成两行；三个以上（收进【更多】）和只有一个操作的列宽不变
@@ -2754,7 +2755,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
         </template>
       </el-dropdown>
       </template>
-      <div class="anno-sw">
+      <div class="anno-sw" v-if="annoToolbar"><!-- §v8.97 annoToolbar:false 时整组不显示 -->
         <span>{{ T('anno') }}</span><el-switch v-model="annoOn" @change="onAnnoToggle"></el-switch>
         <template v-if="annoOn">
           <span class="anno-author-only" style="width:1px;height:15px;background:rgba(255,255,255,.25);margin:0 2px;flex-shrink:0"></span>
@@ -6400,6 +6401,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
          topbar.download={goto:{page,sys}, recent:[{name,type,time,status}], title, footer, tip} → 下载图标 + 悬停“近期下载记录”浮层，点图标 / 浮层底部跳 goto。
          都可写在 views[].topbar（只对该视图生效）或全局 topbar。不写 = 原样。出处：learned-specs/oms-demo-topbar-20261205.json */
       const tbOms = computed(()=> _tbOf().style==='oms');
+      const annoToolbar = (typeof ANNO_TOOLBAR==='undefined') ? true : ANNO_TOOLBAR!==false;   /* §v8.97 顶部标注工具条是否显示 */
       const tbDl = computed(()=>{ const d=_tbOf().download; return (d && typeof d==='object') ? d : null; });
       const dlItems = computed(()=> (tbDl.value && Array.isArray(tbDl.value.recent)) ? tbDl.value.recent.filter(Boolean) : []);
       const dlOpen = ref(false); let _dlT = null;
@@ -12254,7 +12256,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
       Vue.watch(()=>[currentPage.value, activePanel.value], ()=>{ Object.keys(filterModel).forEach(k=>delete filterModel[k]); Object.keys(msDraft).forEach(k=>delete msDraft[k]); try{ mfClear(mfSaved); }catch(e){} __filterKw.value=[]; __queryKw.value=[]; qfOn.value=0; });
       Vue.watch(()=>[currentPage.value, activeStatus.value, curQuickFilters.value], ()=>{ const q=curQuickFilters.value;
         if(q && Array.isArray(q.items) && q.items.length){ qfOn.value=0; __filterKw.value = qfKwOf(q.items[0]); } }, {immediate:true});
-      return { phOf,cell,colShowRe,isCtrl,actIcon,colLabel,colWidth,navOf,goSys,menuMode,menuRef,activeMenuId,setMenuMode,userName,notifCount,tbHideSys,tbOms,tbDl,dlItems,dlOpen,dlEnter,dlLeave,dlGo,dlFailed,dlFile,bellCfg,bellOpen,bellItems,bellIsUnread,bellUnread,bellClick,bellReadAll,bellOpenMsg,activePanel,panelOpen,panelQ,panelItems,curPanel,curRows,curTotal,curCardMeta,cardMetaOf,cardSel,aiQuery,aiAnswer,aiShown,askAI,noticeTab,curNotice,unreadOf,L,K,T,lang,locales,localeName,setLang:uiSetLang,epLocale,systems,views:_VW,curView,setView,viewLabel,brandName,brandBadge,brandLogo,tbHide,topbarExtra,viewFooter,userMenu,userIconMode,FLAGS,currentSystem,homePage,currentPage,openTabs,annoOn,pageSize,pageNo,filterModel,curNoSearchBtn,curTabsPos,detailRow,detailFail,fillFailD,fieldErr,errSumItems,gotoField,btnOpensRow,fillFail,dlgFail,btnVisible,fillRow,fillPrint,prtCopies,prtOff,dlgOkBtn,curAlertCollapsible,alertFolded,ltChecks,applyListFilter,detailRadio,detailRadios,radioRowOk,fdShow,fdDisabled,fdRequired,secShow,anchorShow,nav,cfg:ecfg,
+      return { annoToolbar,phOf,cell,colShowRe,isCtrl,actIcon,colLabel,colWidth,navOf,goSys,menuMode,menuRef,activeMenuId,setMenuMode,userName,notifCount,tbHideSys,tbOms,tbDl,dlItems,dlOpen,dlEnter,dlLeave,dlGo,dlFailed,dlFile,bellCfg,bellOpen,bellItems,bellIsUnread,bellUnread,bellClick,bellReadAll,bellOpenMsg,activePanel,panelOpen,panelQ,panelItems,curPanel,curRows,curTotal,curCardMeta,cardMetaOf,cardSel,aiQuery,aiAnswer,aiShown,askAI,noticeTab,curNotice,unreadOf,L,K,T,lang,locales,localeName,setLang:uiSetLang,epLocale,systems,views:_VW,curView,setView,viewLabel,brandName,brandBadge,brandLogo,tbHide,topbarExtra,viewFooter,userMenu,userIconMode,FLAGS,currentSystem,homePage,currentPage,openTabs,annoOn,pageSize,pageNo,filterModel,curNoSearchBtn,curTabsPos,detailRow,detailFail,fillFailD,fieldErr,errSumItems,gotoField,btnOpensRow,fillFail,dlgFail,btnVisible,fillRow,fillPrint,prtCopies,prtOff,dlgOkBtn,curAlertCollapsible,alertFolded,ltChecks,applyListFilter,detailRadio,detailRadios,radioRowOk,fdShow,fdDisabled,fdRequired,secShow,anchorShow,nav,cfg:ecfg,
       curPos,posScanMode,posCart,posSel,posPick,posScan,posCat,posBatch,posHold,posPayOpen,posPm,posGot,posSc,posToast,
       posAmtErr,posAmtLabel,posAmtUnit,   /* §v8.68 标记收款金额框必填 / 前缀单位 */
       posExch,posExchDiff,posExchText,posExchCancel,posPayStart,posRefund,posPayLabel,
