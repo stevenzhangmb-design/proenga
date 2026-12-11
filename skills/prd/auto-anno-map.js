@@ -15,7 +15,8 @@
 //      同样的按钮+页签在多个页面都有（电商/零售两套）就都带上；按钮收在【更多】里的，锚点写成 [按钮, 更多…]。
 //   ④ 输出映射草稿（格式同 prd-to-annotations.js 的映射）+ 报告 <输出映射>.report.txt（每条的把握程度、没匹配上的）。
 //      映射是草稿：报告里标“低”和“没匹配上”的要 AI/人工复核后再交给 prd-to-annotations.js 出标注。
-// 退出码：0 全部匹配；2 有没匹配上的功能点（映射里没有它们，需补）；1 出错。
+// 退出码：0 全部匹配且没漏写；2 有没匹配上的功能点（映射里没有它们，需补）；3 PRD 写到的页面上有原型按钮 PRD 没写（报告【原型有、PRD 没写的按钮】）；1 出错。
+//     --pages a,b              只爬这几个页面（页面 id），PRD 只写了一两页时用，几秒出结果
 // 临时文件：浏览器配置目录放在临时沙盒（skills/_shared/qa/_tmp-sandbox.js），结束自动删。
 const fs = require('fs'), path = require('path');
 const { parsePrd } = require('./prd-to-annotations.js');
@@ -30,7 +31,8 @@ async function crawl(html, opt) {
   const b = await openPage(html, { width: opt.width || 1600 });
   try {
     await b.ev(PAGE_HELPERS);
-    const { menus, generic } = await b.ev(PG_MENUS);
+    let { menus, generic } = await b.ev(PG_MENUS);
+    if (opt.pages && opt.pages.length) menus = menus.filter(m => opt.pages.includes(String(m.id || '').split('@')[0]));   // --pages：只爬指定页面（PRD 只写了一两页时几秒就完）
     console.log(`菜单 ${menus.length} 个${generic ? '（没认出骨架菜单 API，只爬当前页）' : ''}，开始逐个进页面…`);
     const states = await walkStates(b, { menus, t0 });
     return { html: path.basename(html), at: new Date().toISOString(), ms: Date.now() - t0, states };
@@ -174,6 +176,30 @@ function matchAll(prd, inv) {
   return results;
 }
 
+// ───────────── ⑤ 漏写检查：PRD 写到的页面上，原型有、PRD 没写的按钮 ─────────────
+// 2026-12-11：不圈选、直接在对话框生成 PRD 时，漏没漏功能原来没有任何检查（实测漏了【查看】【编辑】【导出】都没人发现）。
+// 只看 PRD 已经写到的页面（映射到的 pages）；查询区的【重置】、弹窗里的【确定】【取消】【关闭】这类不算单独功能。
+// 用户确认某些按钮不写进 PRD 时，在 PRD 里写一行注释 <!-- 不写：按钮A、按钮B -->（Word 里不显示），这里就不再报。
+const NOT_FN = /^(重置|确定|取消|关闭|返回|上一步|下一步|知道了|我知道了|更多|展开|收起|全部)$/;
+function uncovered(results, inv, mdText) {
+  const covered = new Set(); results.forEach(r => { if (r.entry) (r.entry.texts || []).forEach(t => covered.add(NP(t))); covered.add(NP(r.name)); });
+  const skip = new Set(); (String(mdText).match(/<!--\s*不写[:：]([^>]*)-->/g) || []).forEach(c => c.replace(/<!--\s*不写[:：]/, '').replace(/-->/, '').split(/[、,，\s]+/).forEach(t => t && skip.add(NP(t))));
+  const pages = new Set(); results.forEach(r => r.entry && r.entry.pages.forEach(p => pages.add(p)));
+  const out = new Map();   // 页面 → Set(按钮)
+  for (const st of inv.states) {
+    if (!pages.has(st.page) || st.flagsOn) continue;
+    const trig = new Set(st.dd.map(d => NP(d[0])));
+    const cands = st.texts.filter(([t, isBtn, , isTab, zone]) => isBtn && !isTab && !zone).map(x => x[0]).concat(...st.dd.filter(d => !d[3]).map(d => d[2]));
+    for (const t0 of cands) {
+      const t = NP(t0); if (!t || t.length > 12 || NOT_FN.test(t) || /^[+＋]?\d|^[A-Z]{2,}\d*$/.test(t)) continue;   // 单号/编号这类数据链接（SUP0001 去掉数字后剩 SUP）不算功能
+      if (covered.has(t) || skip.has(t)) continue;
+      if (trig.has(t) && st.dd.some(d => NP(d[0]) === t && d[2].some(it => covered.has(NP(it))))) continue;   // 下拉按钮本身，里面的项已写
+      if (!out.has(st.page)) out.set(st.page, new Set()); out.get(st.page).add(t);
+    }
+  }
+  return out;
+}
+
 function toMap(results) {
   const map = [];
   for (const r of results) {
@@ -222,7 +248,7 @@ function compare(results, ref, inv) {
   console.log(`PRD 带字段规范/用例规则的功能点 ${prd.fpOf.size} 个`);
   let inv;
   if (o.inventory && fs.existsSync(o.inventory) && !o.recrawl) { inv = JSON.parse(fs.readFileSync(o.inventory, 'utf8')); console.log(`复用页面清单 ${o.inventory}（${inv.states.length} 个状态）`); }
-  else { inv = await crawl(html, { width: +o.width || 1600 }); if (o.inventory) fs.writeFileSync(o.inventory, JSON.stringify(inv)); console.log(`爬完：${inv.states.length} 个页面状态，用时 ${Math.round(inv.ms / 1000)} 秒`); }
+  else { inv = await crawl(html, { width: +o.width || 1600, pages: o.pages ? String(o.pages).split(',').map(x => x.trim()).filter(Boolean) : null }); if (o.inventory) fs.writeFileSync(o.inventory, JSON.stringify(inv)); console.log(`爬完：${inv.states.length} 个页面状态，用时 ${Math.round(inv.ms / 1000)} 秒`); }
   const t1 = Date.now();
   const results = matchAll(prd, inv);
   const map = toMap(results);
@@ -232,6 +258,12 @@ function compare(results, ref, inv) {
     `页面状态 ${inv.states.length} 个；匹配用时 ${Date.now() - t1}ms`, '',
     '【要复核】低把握和没匹配上的：', ...results.filter(r => r.conf === '低' || !r.entry).map(r => `  ${r.sec} ${r.name}（${r.path}）→ ${r.entry ? JSON.stringify(r.entry) : '无'}；${r.why}${r.alt && r.alt.length ? '；备选 ' + r.alt.join('、') : ''}`), '',
     '【全部】', ...results.map(r => `  [${r.conf}] ${r.sec} ${r.name} → ${r.entry ? JSON.stringify(r.entry) : '无'}；${r.why}`)];
+  const miss = uncovered(results, inv, fs.readFileSync(mdPath, 'utf8'));
+  const missN = [...miss.values()].reduce((a, b) => a + b.size, 0);
+  lines.splice(4, 0, `【原型有、PRD 没写的按钮】${missN ? missN + ' 个（逐个补写进 PRD；确定不写的，问过用户后在 PRD 里加一行 <!-- 不写：按钮名、按钮名 -->）' : '无'}`, ...[...miss].map(([p, set]) => `  ${p}：${[...set].join('、')}`), '');
+  // 记一份漏写结果给生成 Word 用（qa/prd-coverage-check.js）：漏写的按钮没补写、也没写进 <!-- 不写：… -->，make-doc.ps1 不出 Word
+  try { fs.writeFileSync(mdPath.replace(/\.md$/i, '') + '.coverage.json', JSON.stringify({ at: new Date().toISOString(), prototype: path.basename(html), miss: Object.fromEntries([...miss].map(([p, set]) => [p, [...set]])) }, null, 1)); } catch (_) {}
+  if (missN) console.log(`⚠ 原型有、PRD 没写的按钮 ${missN} 个：${[...miss].map(([p, set]) => p + ' ' + [...set].join('、')).join('；')}`);
   if (o.ref) {
     const { c, rows } = compare(results, JSON.parse(fs.readFileSync(o.ref, 'utf8')), inv);
     const pct = x => (c.n ? Math.round(x * 1000 / c.n) / 10 : 0) + '%';
@@ -241,5 +273,5 @@ function compare(results, ref, inv) {
   const rep = outPath.replace(/\.json$/i, '') + '.report.txt';
   fs.writeFileSync(rep, lines.join('\n'));
   console.log(`映射草稿 → ${outPath}（${map.length} 条，覆盖 ${results.filter(r => r.entry).length} 个功能点）；报告 → ${rep}；总用时 ${Math.round((Date.now() - t0) / 1000)} 秒`);
-  process.exit(results.some(r => !r.entry) ? 2 : 0);
+  process.exit(results.some(r => !r.entry) ? 2 : missN ? 3 : 0);
 })().catch(e => { console.error('出错：', e && e.stack || e); process.exit(1); });

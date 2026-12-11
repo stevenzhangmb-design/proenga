@@ -3,13 +3,14 @@
    用途：把指定的几页各截一张 png，AI 直接看图跟参考截图对 —— 这是【检查原型的唯一方式】。
    不做：不抽 DOM、不做指纹 diff、不写探针。那些是把 0.2 秒的活干成一天的根源。
 
-   用法：node _shot-pages.js <原型.html> <页id,页id> <出图目录> [视图key] [宽] [高] [端口] */
+   用法：node _shot-pages.js <原型.html> <页id,页id> <出图目录> [视图key] [宽] [高] [端口] [语言]
+   语言：zh / en / pt …；不给或 '-' = 原型的默认语言（2026-12-11：原来沿用浏览器上次选的语言，PRD 截图出过葡语界面） */
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
-const [, , FILE, PAGES, OUT, VIEW, W, H, PORT] = process.argv;
+const [, , FILE, PAGES, OUT, VIEW, W, H, PORT, LANG] = process.argv;
 if (!FILE || !PAGES || !OUT) { console.error('用法: node _shot-pages.js <原型.html> <页id,…> <出图目录> [视图] [宽] [高] [端口]'); process.exit(2); }
 const port = Number(PORT || 9423), w = Number(W || 1440), h = Number(H || 1000);
 const view = (VIEW === '-' || !VIEW) ? '' : VIEW;   /* '-' 是 shot.ps1 传的占位符（PowerShell 会丢掉空字符串参数） */
@@ -36,6 +37,11 @@ const wait = ms => new Promise(s => setTimeout(s, ms));
   await c.send('Page.bringToFront');
   await c.send('Emulation.setFocusEmulationEnabled', { enabled: true });
   await c.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
+
+  /* 先定界面语言：原型把用户选的语言记在 localStorage 的 __proto_lang__，同一个调试浏览器会一直沿用 */
+  const lang = (LANG === '-' || !LANG) ? '' : LANG;
+  await c.navigate('file:///' + String(FILE).replace(/\\/g, '/') + '?_=' + Date.now());
+  await c.evalv(lang ? `localStorage.setItem('__proto_lang__', ${JSON.stringify(lang)})` : `localStorage.removeItem('__proto_lang__')`);
 
   for (const pg of pages) {
     const q = '?' + (view ? 'view=' + view + '&' : '') + 'page=' + pg + '&_=' + Date.now();

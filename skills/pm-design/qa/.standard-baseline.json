@@ -1,6 +1,6 @@
 {
  "_说明": "出厂基线：本工具包各标准件的内容哈希，由发布脚本自动生成，不要手工改。收工检查用它判断标准件有没有被改过（比对内容，不看文件时间）。",
- "at": "2026-12-10T09:00:54.311Z",
+ "at": "2026-12-11T06:19:16.263Z",
  "files": {
   "prototype-skeleton.html": "d8b33c30f4ba1dc817d18384d1495d55c47b407e",
   "annotation-layer.html": "277a42d603598076afc927911f13be4a91c08364",
@@ -88,7 +88,7 @@
   "_gate-vendor.js": "80347f6e1b539b5e5298c29f56d3a099af3fca01",
   "_posttooluse-ui-check.js": "6e26cb6a4becf3d4b804e53aa103a9783c444fb1",
   "_sample-deliverable.js": "b797f92f48a99e82223d1d45edc5e0a97c133178",
-  "_shot-pages.js": "d9025f9af045ac0e81cd7feab29b37a45b3188c2",
+  "_shot-pages.js": "38ce46bf2643aca936da89502c08b53d3f681a05",
   "_stop-hook-prototype-check.js": "04b847c923a4066501d52c16c8db383f148bf4ff",
   "_stop-shared-diff-check.js": "f5886610cca24c00538b3ba7703f47a29234e07a",
   "_userprompt-ask-ui-hook.js": "491db78549d35340bbf9f21e478b6cb89f37be09"

@@ -71,7 +71,10 @@ function parse(s) {
   const bare = /^[\d①-⑳]+$/.test(cmd.trim());      // 只写数字 = 框 + 圈
   return { find, color, num,
     box: bare || cmd.includes('框') || (!cmd.includes('圈') && !cmd.includes('箭头')),
-    arrow: cmd.includes('箭头') };
+    arrow: cmd.includes('箭头'),
+    /* 写「强制箭头」时无论序号离得多近都画。留给「点了这个弹出那个」这类
+       需要表达因果的场合，比如从菜单指向展开的下拉、从按钮指向弹出的浮层。 */
+    forceArrow: cmd.includes('强制箭头') };
 }
 
 const DRAW = list => `(function(){try{
@@ -126,9 +129,13 @@ const DRAW = list => `(function(){try{
       layer.appendChild(box);
     }
     if(it.num){
-      var CIR='①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
+      /* 只填【纯数字】，圈由下面的 border-radius + border 画。
+         2026-12-11 用户指出「能不能不要在序号的外面再加一个圆圈」：这里原来填的是
+         带圈字符 ①②③，外层 div 又画了一个红圆环，于是变成两层圈套在一起。
+         红底白字那一版字符自带的圈埋在红底里看不出来，改成白底红圈后就露馅了。
+         正文序号小图（make-num-icons.js）一直用的就是纯数字，两边必须一致。 */
       var c=document.createElement('div');
-      c.textContent=it.num<=20?CIR.charAt(it.num-1):String(it.num);
+      c.textContent=String(it.num);
       var size=38;        // 26 太小，整页截图缩到文档里就看不清了（用户 12-04 指出）
       /* 序号要【整个】放在框外，不能压住被标注的东西。
          （2026-12-10 踩到：原来圆心落在框边上，等于一半盖在框里。
@@ -144,11 +151,30 @@ const DRAW = list => `(function(){try{
       if(cy<2){ cy=r.bottom+pad+gap; }                          // 上方放不下 → 下方外侧
       if(cy>innerHeight-size-2){ cy=innerHeight-size-2; }
       if(cx<2){ cx=2; }
+      /* 序号样式：白底 + 彩色圆环 + 同色数字（2026-12-10 用户定）。
+         依据是两家帮助中心的实际画法：某跨境电商 ERP《采购单创建指南》第一张配图里
+         ①②③④ 都是这个样子。原来用的红底白字实心圆压在界面上太抢眼，
+         而且和正文里的序号对不上。 */
       c.style.cssText='position:fixed;left:'+cx+'px;top:'+cy+'px;width:'+size+'px;height:'+size
-        +'px;line-height:'+size+'px;text-align:center;border-radius:50%;background:'+it.color
-        +';color:#fff;font-size:25px;font-weight:700;font-family:system-ui,sans-serif;'
-        +'box-shadow:0 1px 5px rgba(0,0,0,.4)';
+        +'px;line-height:'+(size-4)+'px;text-align:center;border-radius:50%;background:#fff;'
+        +'border:2px solid '+it.color+';box-sizing:border-box;'
+        +'color:'+it.color+';font-size:24px;font-weight:700;font-family:system-ui,sans-serif;'
+        +'box-shadow:0 1px 4px rgba(0,0,0,.25)';
       layer.appendChild(c);
+    }
+    /* 箭头是用来「连线」的，不是装饰（2026-12-10 用户定）：
+       序号已经紧挨着框时，再画一根指过去就是噪音——领星 WMS 的帮助中心配图
+       一根箭头都没有，因为它的框紧贴控件、本身就够显眼。
+       所以这里自动判断：序号就在框旁边（没被挤走）时，即使写了「箭头」也不画。
+       只有序号因为放不下被挪到别处、离目标较远时才画。
+       明确写「强制箭头」的除外，留给「点了这个弹出那个」这种要表达因果的场合。 */
+    var 序号被挪远 = false;
+    if(it.num && it.arrow && !it.forceArrow){
+      var 号左 = (typeof cx === 'number') ? cx : r.left, 号上 = (typeof cy === 'number') ? cy : r.top;
+      var 横差 = Math.min(Math.abs(号左 + size - r.left), Math.abs(号左 - r.right));
+      var 纵差 = Math.min(Math.abs(号上 + size - r.top), Math.abs(号上 - r.bottom));
+      序号被挪远 = (横差 > 60 || 纵差 > 60);
+      if(!序号被挪远) it.arrow = false;
     }
     if(it.arrow){
       /* 从斜上方 72px 处指到框角，用 SVG 画，箭头尖端精确落在目标上 */
@@ -207,10 +233,15 @@ const CLEAR = `(function(){
 
   if (clickTarget) {
     /* 和 --hover 一样接受「文字 / @选择器 / x,y」。找到位置后走真实鼠标按下抬起——
-       Element Plus 这类组件不认合成事件，必须真点。 */
-    const box = /^\d+\s*,\s*\d+$/.test(clickTarget)
+       Element Plus 这类组件不认合成事件，必须真点。
+
+       要等元素出现再点，不能立即查一次就算数：页面刚导航完、表格还在渲染时，
+       元素还没挂上，查一次找不到就报「--click 没找到」，这一步的图就缺了。
+       实测现象是同一份定义，先跑的那一遍点中了（页面已经热），
+       后面连着跑几遍每次都刚导航完就点，那两步就稳定失败（2026-12-10）。 */
+    const 找位置 = () => /^\d+\s*,\s*\d+$/.test(clickTarget)
       ? JSON.stringify({ x: +clickTarget.split(',')[0], y: +clickTarget.split(',')[1] })
-      : await c.evalv(`(function(){
+      : c.evalv(`(function(){
       var t=${JSON.stringify(clickTarget)}, el=null;
       if(t.charAt(0)==='@'){ el=document.querySelector(t.slice(1)); }
       else{
@@ -224,7 +255,13 @@ const CLEAR = `(function(){
       var r=el.getBoundingClientRect();
       return JSON.stringify({x:Math.round(r.left+r.width/2), y:Math.round(r.top+r.height/2)});
     })()`);
-    if (!box) { console.error('--click 没找到：' + clickTarget); c.close(); process.exit(3); }
+    let box = '';
+    for (let i = 0; i < 30; i++) {            // 最多等 15 秒
+      box = await 找位置();
+      if (box) break;
+      await new Promise(r => setTimeout(r, 500));
+    }
+    if (!box) { console.error('--click 等了 15 秒仍没找到：' + clickTarget); c.close(); process.exit(3); }
     const { x, y } = JSON.parse(box);
     await c.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, buttons: 0 });
     await new Promise(r => setTimeout(r, 120));

@@ -39,7 +39,14 @@ if (!prdPath || !fs.existsSync(prdPath)) { console.log("✗ 未找到 PRD（prd-
 const MD_MODE = /\.md$/i.test(prdPath);
 function prdFromMd(text) {
   const fps = {}; let cur = null, sub = "", intro = false;
-  for (const line of text.split(/\r?\n/)) {
+  // §2026-12-11 Word 第 7～9 级标题（::: {custom-style="Heading 7"} + 下一行标题文字 + :::）也当标题认：
+  //    PRD 结构检查要求功能点下的 位置/原型图/字段规范/用例规则 写成第 7 级标题，原来这里只认 # 标题，一个功能点都读不到却照样报通过。
+  const src = text.split(/\r?\n/), lines = [];
+  for (let i = 0; i < src.length; i++) {
+    if (/^:::\s*\{custom-style="Heading [789]"\}\s*$/.test(src[i]) && i + 2 < src.length && /^:::\s*$/.test(src[i + 2])) { lines.push("###### " + src[i + 1]); i += 2; continue; }
+    lines.push(src[i]);
+  }
+  for (const line of lines) {
     const h = /^(#{2,6})\s+(.+?)\s*$/.exec(line);
     if (h) {
       const t = h[2].replace(/`/g, "");
@@ -182,12 +189,16 @@ for (const k of Object.keys(fps)) {
   if (!fsTxt || /^无[。.]?$/.test(fsTxt)) continue;
   // 仅查"本原型实际承载"的 fp（按 module|fp 匹配）；别的视图/原型的 fp 跳过（它们对各自原型另行校验）
   const dot = k.lastIndexOf("."), fp = k.slice(dot + 1), mod = k.slice(0, dot).replace(/-[^-]+$/, "");
-  if (!MD_MODE && present.size && !present.has(mod + "|" + fp)) { skipped++; continue; }
+  // §2026-12-11 对话框生成的 PRD 由 prd-md-to-prd-data.js 写进来（_source 以 prd-md: 开头），原型里没有对应的圈选标注，照样要查
+  const fromMd = /^prd-md:/.test(String((fps[k] || {})._source || ""));
+  if (!MD_MODE && !fromMd && present.size && !present.has(mod + "|" + fp)) { skipped++; continue; }
   checked++;
   const rows = fsTxt.split("\n").filter(l => /^\|/.test(l) && !/字段名称|^\|\s*-+/.test(l));
   for (const row of rows) {
     const name = (row.split("|")[1] || "").trim();
     if (!name || name === "-") continue;
+    // §2026-12-11 表格里的分组标题行（如 | **某弹窗 › 查询条件** | | | | |，后面几列全空）不是字段
+    if (row.split("|").slice(2, -1).every(c => !c.trim())) continue;
     fields++;
     if (!matched(name)) flags.push({ k, name });
   }
@@ -228,7 +239,7 @@ const normTitle = s => String(s).replace(/\s+/g, "");
   const walk = (node, inFilter, pages, pk) => {   // inFilter：筛选区里的同名字段（查询条件），只在没有别的同名输入项时才拿来比；pk：本节点在父节点里的键
     if (!node || typeof node !== "object") return;
     if (Array.isArray(node)) { node.forEach(x => walk(x, inFilter, pages, pk === "detailViews" ? "detailViews[]" : pk)); return; }
-    if (pk === "page" || pk === "detailViews[]" || pk === "detailView") {
+    if (pk === "page" || pk === "detailViews[]" || pk === "detailView" || pk === "pageForm") {   /* §2026-12-11 整页表单（pageForm）的标题也算页面 */
       const t = normTitle(zhOf(node.title).trim());
       if (t) { pages = pages.concat(t); if (!pageLabels.has(t)) pageLabels.set(t, new Set()); }
     }
@@ -287,15 +298,24 @@ const cells = l => l.split("|").slice(1, -1).map(s => s.trim().replace(/^`|`$/g,
 const isVerbPh = s => /^(请输入|请选择)/.test(s);
 for (const k of Object.keys(fps)) {
   const dot = k.lastIndexOf("."), fp = k.slice(dot + 1), mod = k.slice(0, dot).replace(/-[^-]+$/, "");
-  if (!MD_MODE && present.size && !present.has(mod + "|" + fp)) continue;
+  if (!MD_MODE && !/^prd-md:/.test(String((fps[k] || {})._source || "")) && present.size && !present.has(mod + "|" + fp)) continue;
   const fsTxt = String(fps[k]._draft_fieldSpecs || "");
-  const fpPages = fpPagesOf(String(fps[k]._intro || ""));
+  let fpPages = fpPagesOf(String(fps[k]._intro || ""));
+  // §2026-12-11 没有开头说明时，从用例规则里“打开/弹出/进入【某页面】”认页面（标准模板的功能点没有开头说明，
+  //    原来认不出页面就拿全原型同名字段比，多个页面都有同名字段时改错了也查不出来）
+  if (!fpPages.length) { const re2 = /(?:打开|弹出|进入)【([^】]{2,40})】/g; let m2; const uc0 = String(fps[k]._draft_useCaseRules || "");
+    while ((m2 = re2.exec(uc0))) { const t = normTitle(m2[1]); if (pageLabels.has(t) && !fpPages.includes(t)) fpPages.push(t); } }
   // 字段规范五列：字段名称 | 类型 | 是否必填/必选 | 默认值 | 约束规则
+  // §2026-12-11 查询功能点的“查询条件”表只和筛选区的同名字段比：原来优先拿弹窗/表单里的同名输入项，
+  //    筛选区【标记】（非必填）被拿去和【新增标记】弹窗的【标记】（必填）比，误报“原型标了必填星号”。
+  let inQuery = false;
   for (const l of fsTxt.split("\n")) {
-    if (!/^\|/.test(l) || /字段名称|^\|\s*-+/.test(l)) continue;
+    if (!/^\|/.test(l)) { if (/查询条件/.test(l)) inQuery = true; else if (/列表字段|^\s*\*\*\d+、/.test(l)) inQuery = false; continue; }
+    if (/字段名称|^\|\s*-+/.test(l)) continue;
     const c = cells(l); if (c.length < 4) continue;
     const name = c[0], reqTxt = c[2], defTxt = c[3];
     const pc = pickCand(norm(name), fpPages);
+    if (inQuery) { const fl = (protoFields.get(norm(name)) || []).filter(x => x.filter); if (fl.length) { pc.all = fl; if (pc.onPage) { const fo = pc.onPage.filter(x => x.filter); pc.onPage = fo.length ? fo : null; } } }
     // 功能点对应页面上有这个输入项，就只拿这个页面的比；页面上没有这个输入项时，比必填用全原型（原来的做法，不漏报）
     const cand = pc.onPage || pc.all; if (!cand) continue;
     const at = pc.onPage ? "（原型【" + pc.page + "】）" : "";

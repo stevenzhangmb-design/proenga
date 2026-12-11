@@ -91,6 +91,11 @@ catch (e) { console.log('❌ 找不到 skills/rpa/_cdp.js：' + e.message); proc
     process.exit(2);
   }
 
+  /* 先把窗口提到前台。后台标签页不跑 CSS 过渡，浮层和下拉量出来全是 0×0、
+     坐标还互相重叠，点谁都落空——看着像"菜单打不开"，其实是假象
+     （2026-12-10 在语言下拉上栽了很久才想起这条）。 */
+  try { await cdp.send('Page.bringToFront'); } catch (_) {}
+
   const 抽文字 = () => cdp.evalv(`(()=>{
     let t=(document.body&&document.body.innerText)||"";
     document.querySelectorAll("input,textarea").forEach(el=>{
@@ -149,6 +154,196 @@ catch (e) { console.log('❌ 找不到 skills/rpa/_cdp.js：' + e.message); proc
     return true;
   };
 
+  /* ── 认当前界面是哪种语言 ──
+     不靠记菜单里的拼写（到底写 Português 还是 Portugués，各家不一样，猜不准），
+     改成看界面本身：读顶部导航那几个词，按各语言的特征词认。
+     葡语和西语长得很像（Clientes 两边都一样），用 Produto / Producto 这种
+     只差一个字母但确实不同的词来分。 */
+  const 认语言 = async () => {
+    const t = (await 抽文字()).slice(0, 1200);
+    if (/首页|客户|商品|入库|出库/.test(t)) return '中文';
+    if (/Produto|Saída|Distribuição|Inicial/.test(t)) return '葡语';
+    if (/Producto|Salida|Distribución|Inicio/.test(t)) return '西语';
+    if (/Home|Customer|Product|Inbound|Outbound/i.test(t)) return '英语';
+    return '认不出';
+  };
+
+  /* ── 切语言 ──
+     ① 真实鼠标点开语言下拉（DOM 的 .click() 打不开 el-dropdown，菜单不展开，
+        后面查到的就全是别处的元素——2026-12-10 实测踩到，报「菜单里没找到」，
+        其实菜单压根没开）
+     ② 把下拉里的项全列出来，按特征认哪个是要的那种语言，不要求拼写一字不差
+     ③ 点它，等整页重载
+     ④ 回过头看界面本身，确认真的切过去了 */
+  /* 切语言的首选办法：改浏览器里存的那个语言键，再刷新。
+     为什么不点界面上的语言下拉：那个下拉点不开——菜单节点虽然挂上了，四个选项
+     量出来全是宽 99 高 0、坐标完全相同，等于折叠状态，点谁都落空（2026-12-10
+     换了悬停、点击、各种触发元素、照搬别处的点击写法，都没能真正展开它）。
+     而这类系统本来就把当前语言存在浏览器里，改掉再刷新，整站跟着变，又快又稳。 */
+    /* 语言码别想当然：这套系统里西班牙语是 spa，不是常见的 es（2026-12-10 实测，
+       写 es 时改了存储也切不过去，因为根本没有叫 es 的语言包）。 */
+    const 语言码 = { 中文: 'zh', 葡语: 'pt', 西语: 'spa', 英语: 'en' };
+
+  const 换语言键 = async (想要) => {
+    const 码 = 语言码[想要];
+    if (!码) return false;
+    const r = await cdp.evalv(`(()=>{try{
+      const 想=${JSON.stringify(码)};
+      let 改了=0;
+      for(let i=0;i<localStorage.length;i++){
+        const k=localStorage.key(i);
+        if(/^(curLang|lang|locale|i18n.?lang)$/i.test(k)){ localStorage.setItem(k,想); 改了++; }
+      }
+      return 改了;
+    }catch(e){return 0}})()`);
+    return Number(r) > 0;
+  };
+
+  const 切语言 = async (想要, 入口选择器) => {
+    const 特征 = { 中文: /中文|简体/, 葡语: /portug/i, 西语: /espa|español|spanish/i, 英语: /english|ingl/i };
+    const re = 特征[想要];
+    if (!re) return '⚠ 不认识的语言「' + 想要 + '」，按当前语言继续';
+
+    /* 还有一条更直接的路：菜单项本来就在页面里，直接调用它自身的点击方法。
+       为什么需要这一手：菜单项量出来是宽 99、高 0，浏览器的命中判定不会把鼠标点算给
+       一个高度为 0 的元素，所以真实鼠标怎么点都落空；而它的点击处理函数是绑在元素上的，
+       直接调用就生效（2026-12-10 实测，西班牙语就是这么切过去的——它的语言包还没下载过，
+       必须经由界面触发加载，改存储那条路对它无效）。 */
+    const 点菜单项 = async (re) => {
+      const r = await cdp.evalv(`(function(){try{
+        var re=${re.toString()};
+        var a=[].slice.call(document.querySelectorAll('li.el-dropdown-menu__item,li,.el-dropdown-menu__item'));
+        for(var i=0;i<a.length;i++){
+          var t=(a[i].textContent||'').trim();
+          if(t.length<16 && re.test(t)){ a[i].click(); return t; }
+        }
+        return '';
+      }catch(e){return ''}})()`);
+      return r || '';
+    };
+    {
+      const 点到 = await 点菜单项(re);
+      if (点到) {
+        await new Promise(x => setTimeout(x, 7000));
+        await 等稳定();
+        const 现在是 = await 认语言();
+        if (现在是 === 想要) return '已切到' + 想要 + '（直接触发菜单项「' + 点到 + '」，切完看界面确认过）';
+      }
+    }
+
+    const 入口 = 入口选择器 || '@.multi-lang-picker';
+    /* 先等语言入口真出现再动手。「文字不再变化」只说明渲染停了，不代表顶栏已经挂上——
+       页面标签页一多，文字量大，稳定判定会提前返回，于是报「找不到语言入口」
+       「当前语言认不出」（2026-12-10 实测踩到）。 */
+    for (let i = 0; i < 40; i++) {
+      const 有 = await cdp.evalv(`!!document.querySelector(${JSON.stringify(入口.replace(/^@/, ''))})`);
+      if (有 === true) break;
+      await new Promise(x => setTimeout(x, 500));
+    }
+
+    const 已经是 = await 认语言();
+    if (已经是 === 想要) return '已经是' + 想要 + '，不用切';
+
+    /* 先走改语言键这条路，成了就不碰界面上的下拉 */
+    if (await 换语言键(想要)) {
+      await cdp.send('Page.navigate', { url: base + (def.语言入口页 || '/home') });
+      await 等稳定();
+      for (let i = 0; i < 20; i++) {           // 语言包是另外加载的，再给它一点时间
+        const 现在是 = await 认语言();
+        if (现在是 === 想要) return '已切到' + 想要 + '（改了浏览器里的语言设置再刷新，切完看界面确认过）';
+        await new Promise(x => setTimeout(x, 800));
+      }
+      const 终 = await 认语言();
+      if (终 === 想要) return '已切到' + 想要 + '（改语言设置后刷新）';
+      // 没成就往下走，试界面上的下拉
+    }
+    /* 这类下拉是【悬停】触发的，光点不展开（实测点了之后查到的还是顶部导航，
+       说明菜单压根没开）。所以先把真实指针挪过去停一会，再补一下点击兜底。 */
+    const 位 = await cdp.evalv(`(function(){
+      var el=document.querySelector(${JSON.stringify(入口.replace(/^@/, ''))});
+      if(!el) return '';
+      var r=el.getBoundingClientRect();
+      return JSON.stringify({x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)});
+    })()`);
+    if (!位) return '⚠ 找不到语言入口 ' + 入口 + '，按当前语言（' + 已经是 + '）继续';
+    const { x: ex, y: ey } = JSON.parse(位);
+    /* 顺序要紧：先把指针挪过去（组件要先认到「进来了」），再真实点一下。
+       只悬停的话菜单节点虽然挂上了，量出来却是高 0，点它的中心会落在项外面——
+       看着点了其实没点上。点击才会真正展开成有高度的菜单（2026-12-10 实测）。 */
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 400, buttons: 0 });
+    await new Promise(x => setTimeout(x, 300));
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: ex, y: ey, buttons: 0 });
+    await new Promise(x => setTimeout(x, 500));
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: ex, y: ey, button: 'left', clickCount: 1, buttons: 1 });
+    await new Promise(x => setTimeout(x, 60));
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: ex, y: ey, button: 'left', clickCount: 1, buttons: 0 });
+    await new Promise(x => setTimeout(x, 1800));
+    /* 别去检测「浮层开了没」再决定要不要补点击：类名各版本不一样，检测不到就会
+       多点一次，反而把刚 hover 出来的菜单关掉（2026-12-10 实测卡在这里半天）。
+       改成直接按【页面上有没有这种语言的字样】判断，没有才补一次点击。 */
+    const 找项 = async () => {
+      const r = await cdp.evalv(`(()=>{try{
+        const re=${re.toString()};
+        /* 两个条件都不能加，否则菜单项会被筛没（2026-12-10 实测卡在这里半天：
+           诊断说页面上明明有这种语言的字样，却一个菜单项都找不到）：
+           ① 「只要没有子元素的叶子节点」——菜单项常是 <li><span>文字</span></li>，
+              li 有子元素被排除，内层 span 又可能量不到尺寸；
+           ② 「高度大于 0」——展开动画用变换做时，菜单项量出来是宽 99、高 0，
+              文字能读到、位置也对，就是高度为 0。所以只看宽度。 */
+        return JSON.stringify([].slice.call(document.querySelectorAll('li,.el-dropdown-menu__item,span,div,a'))
+          .filter(e=>{const b=e.getBoundingClientRect();
+            const t=(e.textContent||'').trim();
+            return b.width>0&&t.length<16&&re.test(t);})
+          .map(e=>{const b=e.getBoundingClientRect();
+            return {t:(e.textContent||'').trim(),h:Math.round(b.height),
+                    x:Math.round(b.left+b.width/2),y:Math.round(b.top+b.height/2)};})
+          .slice(0,5));
+      }catch(e){return '[]'}})()`);
+      try { return JSON.parse(r || '[]'); } catch (_) { return []; }
+    };
+    let 候选 = await 找项();
+    let 怎么开的 = 候选.length ? '悬停' : '';
+    if (!候选.length) {
+      await 点(入口);
+      await new Promise(x => setTimeout(x, 1800));
+      候选 = await 找项();
+      if (候选.length) 怎么开的 = '点击';
+    }
+    if (!候选.length) {
+      /* 两种都没打开。报一句页面上到底有没有这种语言的字样，便于下次一眼看出
+         是菜单没开，还是开了但文字对不上。 */
+      const 页面有 = await cdp.evalv(`((document.body&&document.body.innerText)||'').search(${re.toString()})>=0`);
+      return '⚠ 悬停和点击都没能打开语言菜单（页面上' + (页面有 === true ? '能找到' : '找不到') + 想要 + '的字样），按当前语言（' + 已经是 + '）继续';
+    }
+
+
+    /* 展开动画没放完时菜单项量出来是高 0，这时点它的「中心」会落在项的外面，
+       看着点了其实没点上（实测：日志说点了 Portugués，界面还是中文）。
+       等到高度正常再点。 */
+    for (let i = 0; i < 10 && 候选.length && !候选[0].h; i++) {
+      await new Promise(x => setTimeout(x, 400));
+      const 再找 = await 找项();
+      if (再找.length) 候选 = 再找;
+    }
+
+    const 命中 = 候选[0];
+    if (!命中) {
+      const 旁证 = await cdp.evalv(`(()=>{try{
+        return [].slice.call(document.querySelectorAll('li,.el-dropdown-menu__item'))
+          .filter(e=>{const b=e.getBoundingClientRect();return b.height>0&&b.width>0;})
+          .map(e=>(e.textContent||'').trim()).filter(t=>t&&t.length<16).slice(0,10).join(' / ');
+      }catch(e){return ''}})()`);
+      return '⚠ 菜单里找不到' + 想要 + '（当前可见的菜单项：' + (旁证 || '一个都没有') + '），按当前语言（' + 已经是 + '）继续';
+    }
+
+    await 点(命中.x + ',' + 命中.y);
+    await new Promise(x => setTimeout(x, 6000));
+    await 等稳定();
+    const 现在是 = await 认语言();
+    if (现在是 === 想要) return '已切到' + 想要 + '（点的是「' + 命中.t + '」，切完看界面确认过）';
+    return '⚠ 点了「' + 命中.t + '」，但界面看着是' + 现在是 + '，没切成功';
+  };
+
   console.log('════════ 跑流程：' + (def.名称 || path.basename(file)) + ' ════════');
   console.log('  系统: ' + base + '   ' + (只读 ? '只读模式（不会提交任何数据）' : '⚠ 允许提交模式'));
 
@@ -158,33 +353,8 @@ catch (e) { console.log('❌ 找不到 skills/rpa/_cdp.js：' + e.message); proc
   if (def.语言) {
     await cdp.send('Page.navigate', { url: base + (def.语言入口页 || '/home') });
     await 等稳定();
-    const r = await cdp.evalv(`(()=>{try{
-      const 名=${JSON.stringify(def.语言)};
-      const all=[].slice.call(document.querySelectorAll('li,div,span,a'));
-      const 入口=all.filter(e=>e.offsetParent!==null && /中文|Portugu|English|Espa/i.test((e.textContent||'').trim()) && (e.textContent||'').trim().length<12);
-      if(!入口.length) return 'NOENTRY';
-      入口[0].click();
-      return 'CLICKED';
-    }catch(e){return 'ERR:'+e.message}})()`);
-    if (r === 'CLICKED') {
-      await new Promise(x => setTimeout(x, 1200));
-      const 选中 = await cdp.evalv(`(()=>{try{
-        const 名=${JSON.stringify(def.语言)};
-        const li=[].slice.call(document.querySelectorAll('li,div,span,a'))
-          .filter(e=>e.offsetParent!==null && (e.textContent||'').trim()===名);
-        if(!li.length) return 'NOITEM';
-        li[0].click(); return 'OK';
-      }catch(e){return 'ERR:'+e.message}})()`);
-      if (选中 === 'OK') {
-        await new Promise(x => setTimeout(x, 6000));
-        await 等稳定();
-        console.log('  语言: 已切到「' + def.语言 + '」');
-      } else {
-        console.log('  ⚠ 语言: 菜单里没找到「' + def.语言 + '」（' + 选中 + '），按当前语言继续');
-      }
-    } else {
-      console.log('  ⚠ 语言: 找不到语言入口（' + r + '），按当前语言继续');
-    }
+    const 切结果 = await 切语言(def.语言, def.语言入口);
+    console.log('  语言: ' + 切结果);
   }
 
   let 失败 = 0;
@@ -254,6 +424,22 @@ catch (e) { console.log('❌ 找不到 skills/rpa/_cdp.js：' + e.message); proc
       }
 
       /* ── 截图：只在这里产图，而且当场画好红框箭头序号 ── */
+      /* 截图前先确认还在系统里。登录态掉了会被踢回登录页，而脚本照样一页页截下去，
+         手册里就混进一堆登录页截图——2026-12-10 实测就这么发生过：葡语版 18 张里
+         有几张是登录页，文件从 1.58MB 涨到 13.25MB，差点带着登录页发出去。
+         掉登录就当场停，不再往下跑，免得后面每一张都是错的。 */
+      if (s.截图) {
+        const 掉登录 = await cdp.evalv(`(()=>{try{
+          if(/\\/login/i.test(location.pathname)) return true;
+          const t=(document.body&&document.body.innerText)||'';
+          return /Fazer Login|Iniciar sesión|Conta ou e-mail|请输入账号|忘记密码|Recuperar senha/.test(t) && t.length < 3000;
+        }catch(e){return false}})()`);
+        if (掉登录 === true) {
+          记(序, 说明, 'FAIL', '登录态掉了，现在停在登录页——后面的图都会是错的，整条流程就此停下。请人工登录一次再跑');
+          失败++;
+          break;
+        }
+      }
       if (s.截图) {
         if (!fs.existsSync(图目录)) fs.mkdirSync(图目录, { recursive: true });
         const 出图 = path.join(图目录, s.截图.文件);

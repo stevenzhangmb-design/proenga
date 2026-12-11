@@ -6,6 +6,7 @@
 #
 #   .\shot.ps1 -ProjectData <源.json> -Pages "页id,页id"          # 默认端（卖家/主视图）
 #   .\shot.ps1 -ProjectData <源.json> -Pages "cpa-home" -View cpa  # 指定视图
+#   .\shot.ps1 -ProjectData <源.json> -Pages "页id" -Lang zh        # 指定界面语言（PRD 截图一律 zh）
 #
 # 出图位置：<源.json 同目录>\_shots\<页id>.png  —— AI 直接 Read 这些 png 看
 # 不做的事：不写探针、不抽 DOM、不做指纹 diff、不重建交付件。
@@ -16,7 +17,8 @@ param(
   [string]$View = "",
   [int]$Width = 1440,
   [int]$Height = 1000,
-  [int]$Port = 9423
+  [int]$Port = 9423,
+  [string]$Lang = ""   # 截图用的界面语言（zh / en / pt …）；不给 = 原型的默认语言（不沿用浏览器上次选的语言）
 )
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -33,7 +35,8 @@ if ($LASTEXITCODE -ne 0) { Write-Error "装配失败"; exit 2 }
 # 注意：PowerShell 调原生命令时会把空字符串参数【丢掉】，后面的参数就全错位了（宽高端口都挪了一位）。
 # 所以 -View 没给时传一个占位符 "-"，由 node 侧当成空处理。
 $v = if ($View -eq "") { "-" } else { $View }
-node (Join-Path $here 'qa\_shot-pages.js') $bld $Pages $out $v $Width $Height $Port
+$lg = if ($Lang -eq "") { "-" } else { $Lang }
+node (Join-Path $here 'qa\_shot-pages.js') $bld $Pages $out $v $Width $Height $Port $lg
 if ($LASTEXITCODE -ne 0) { Write-Error "截图失败"; exit 3 }
 
 Write-Host ""

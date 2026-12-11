@@ -1,0 +1,38 @@
+#!/usr/bin/env node
+/* PRD 漏写检查（生成 Word 前·make-doc.ps1 调用·零依赖）
+   2026-12-11：不圈选、直接在对话框让 AI 生成 PRD 时，原来没有任何检查能发现漏写的功能。
+   auto-anno-map.js 会把“PRD 写到的页面上，原型有、PRD 没写的按钮”记在 <PRD 去掉 .md>.coverage.json。
+   这里在生成 Word 前读它：每个漏写的按钮，要么 PRD 里已补写（某个标题里出现了这个按钮名），
+   要么用户确认不写、PRD 里写了 <!-- 不写：按钮名、按钮名 -->。还剩没处理的 → 退出码 5，不出 Word。
+   没有 .coverage.json：只提示（只有文字需求、没有原型的 PRD 不需要这项检查）。
+   用法：node prd-coverage-check.js <PRD.md> */
+'use strict';
+const fs = require('fs');
+const md = process.argv[2];
+if (!md || !fs.existsSync(md)) { console.log('用法：node prd-coverage-check.js <PRD.md>'); process.exit(1); }
+const stamp = md.replace(/\.md$/i, '') + '.coverage.json';
+if (!fs.existsSync(stamp)) {
+  console.log('ℹ 没有漏写检查记录：这份 PRD 如果对应原型，先跑 node skills/prd/auto-anno-map.js <PRD.md> <原型.html> <映射.json>（会顺带检查原型有、PRD 没写的按钮）。');
+  process.exit(0);
+}
+const N = s => String(s || '').replace(/[▾⌄›﹀▼\s]/g, '').trim();
+const text = fs.readFileSync(md, 'utf8').replace(/^\uFEFF/, '');
+const lines = text.split(/\r?\n/);
+const heads = [];
+lines.forEach((l, i) => {
+  const h = /^#{1,6}\s+(.+)$/.exec(l); if (h) heads.push(N(h[1]));
+  if (/^:::\s*\{custom-style="Heading \d"\}\s*$/.test(l) && lines[i + 1]) heads.push(N(lines[i + 1]));
+});
+const skip = new Set();
+(text.match(/<!--\s*不写[:：]([^>]*)-->/g) || []).forEach(c => c.replace(/<!--\s*不写[:：]/, '').replace(/-->/, '').split(/[、,，\s]+/).forEach(t => t && skip.add(N(t))));
+const { miss = {} } = JSON.parse(fs.readFileSync(stamp, 'utf8'));
+const left = [];
+for (const [page, names] of Object.entries(miss)) for (const n of names) {
+  const k = N(n); if (skip.has(k) || heads.some(h => h.includes(k))) continue;
+  left.push(page + '：' + n);
+}
+if (!left.length) { console.log('✅ 漏写检查：原型有的按钮 PRD 都写到了（或已确认不写）'); process.exit(0); }
+console.log('❌ 漏写检查：原型有、PRD 没写的按钮 ' + left.length + ' 个，没处理前不出 Word：');
+left.forEach(x => console.log('    - ' + x));
+console.log('  逐个补写进 PRD；问过用户确定不写的，在 PRD 里加一行 <!-- 不写：按钮名、按钮名 -->（Word 里不显示）。');
+process.exit(5);

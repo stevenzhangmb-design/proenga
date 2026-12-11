@@ -126,11 +126,13 @@ const PG_SNAP = function () {
     const t = N(el.innerText); if (!t || t.length > 20 || seenT.has(t)) return; seenT.add(t); tabs.push(t);
   });
   function N(s) { return __N(s); }
+  // 第 5 项 zone（2026-12-11·给漏写检查用）：'chrome' = 顶栏/顶部导航（系统切换、语言、头像菜单）；'filter' = 查询区里的输入/下拉（不是功能按钮）；'' = 页面功能区
+  function __zone(el) { if (el.closest('.topbar,.topnav,.mn-right')) return 'chrome'; if (el.closest('.search-box') && !el.matches('.el-button')) return 'filter'; return ''; }
   const { by, active } = __collect();
   const texts = [];
   for (const [t, el] of by) {
     if (/^[\d\s.,:;\/\-~%R$#·()（）]+$/.test(t)) continue;
-    texts.push([t, __isBtn(el) ? 1 : 0, el.closest('tbody') ? 1 : 0, el.matches(TAB) || isBar(el) ? 1 : 0]);
+    texts.push([t, __isBtn(el) ? 1 : 0, el.closest('tbody') ? 1 : 0, el.matches(TAB) || isBar(el) ? 1 : 0, __zone(el)]);
   }
   const dd = []; const seenD = new Set();
   (document.getElementById('app') || document.body).querySelectorAll('[aria-controls]').forEach(el => {
@@ -140,7 +142,7 @@ const PG_SNAP = function () {
     if (!items.length) return;
     const trig = N(el.innerText); if (!trig || trig.length > 20) return;
     const key = trig + '|' + items.join(','); if (seenD.has(key)) return; seenD.add(key);
-    dd.push([trig, el.closest('tbody') ? 1 : 0, [...new Set(items)]]);
+    dd.push([trig, el.closest('tbody') ? 1 : 0, [...new Set(items)], __zone(el)]);
   });
   // 快捷筛选小块（骨架 .qf-item / Element 的 el-check-tag）：不算页签（标注层不认 is-on），但点了会换出别的行和按钮
   const filters = []; let filterOn = '';

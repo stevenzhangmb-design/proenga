@@ -23,7 +23,10 @@ param(
   [string]$OutDocx = "",
   [string]$Title = "PRD",
   # Set ONLY after every edit the user made in the Word has been copied into the md (user rule 2026-11-06: an edited Word wins over the md)
-  [switch]$WordSynced
+  [switch]$WordSynced,
+  # 操作手册专用（2026-12-10 用户明令）：把正文里的 ①～⑳ 染成配图上那个红，让两边一眼对得上。
+  # 默认关着，PRD 不受影响。
+  [switch]$CircledRed
 )
 $ErrorActionPreference = 'Stop'
 if (-not (Test-Path $InputMd)) { Write-Error "Input md not found: $InputMd"; exit 1 }
@@ -64,6 +67,13 @@ $guard = Join-Path $PSScriptRoot '..\prd\qa\docx-guard.js'
 if ((Test-Path $guard) -and (-not $WordSynced)) {
   node "$guard" check "$OutDocx" "$InputMd"
   if ($LASTEXITCODE -eq 3) { Write-Output "STOPPED -> '$OutDocx' was edited by the user and was NOT overwritten. Copy the Word edits into the md, then re-run with -WordSynced."; exit 3 }
+}
+# Missed-function guard (2026-12-11): when auto-anno-map.js found prototype buttons the PRD does not cover,
+# every one must be written into the PRD or confirmed as out of scope (<!-- 不写：... -->) before the Word is produced.
+$cover = Join-Path $PSScriptRoot '..\prd\qa\prd-coverage-check.js'
+if (Test-Path $cover) {
+  node "$cover" "$InputMd"
+  if ($LASTEXITCODE -eq 5) { Write-Output "STOPPED -> the PRD misses buttons that exist in the prototype (list above). Word was NOT generated."; exit 5 }
 }
 $shotDir = Join-Path $dir 'screenshots'
 New-Item -ItemType Directory -Force -Path $shotDir | Out-Null
@@ -163,6 +173,26 @@ $md = $rx.Replace($md, $ev)
 $md = [regex]::Replace($md, '(?m)^(?!\s*\|)(.*\S.*)\r?\n(?=\|)', "`$1`n`n")
 
 # --- pandoc -> docx (resource-path lets relative images embed) ---
+# 操作手册专用（2026-12-10 用户明令「序号样式要和截图一模一样」）：
+# 正文里的 ①②③ 换成序号小图。为什么用图不用字符：字符的长相由字体决定，
+# 空心圈永远空心，换成实心圆字符又会被字体回退变回空心，同一份文件在不同机器上长相不一样。
+# 小图是用画配图序号的同一套画法生成的，插进正文两边必然一致。
+if ($CircledRed) {
+  $iconDir = Join-Path $dir "序号图"
+  if (Test-Path (Join-Path $iconDir "num-01.png")) {
+    $circ = [char]0x2460   # ①
+    for ($k = 0; $k -lt 20; $k++) {
+      $ch  = [char]([int]$circ + $k)
+      $img = "num-" + ("{0:D2}" -f ($k + 1)) + ".png"
+      if (Test-Path (Join-Path $iconDir $img)) {
+        $md = $md.Replace([string]$ch, "![](" + "序号图/" + $img + "){width=0.16in height=0.16in}")
+      }
+    }
+  } else {
+    Write-Output "  (序号未换图：$iconDir 里没有 num-01.png，先跑 skills/user-manual/make-num-icons.js)"
+  }
+}
+
 $tmpMd = Join-Path $dir ('_docxsrc_' + (Get-Random) + '.md')
 [IO.File]::WriteAllText($tmpMd, $md, (New-Object System.Text.UTF8Encoding($false)))
 # Gotcha: an existing docx open in Word/WPS makes pandoc fail with "permission denied".
@@ -194,6 +224,12 @@ if ($code -eq 0 -and $after -gt $before) {
   # Standard template = fixed chapters 1-4 only; a doc with chapter 5+ is a custom structure (2026-11-06 fix: it used to get the full template gate)
   if ((Test-Path $lint) -and ($md -match '(?m)^## 4 ') -and ($md -notmatch '(?m)^## ([5-9]|\d\d) ')) { node "$lint" "$InputMd"; if ($LASTEXITCODE -ne 0) { Write-Output "PRD format check FAILED - fix the md and convert again before delivering."; exit 2 } }
   # Not written to the standard template (or free text the user asked for): the writing rules still apply (user rule 2026-11-06)
+  # 序号已在上面换成了小图（和配图同一套画法），这里就不必再去染字符；
+  # 只有没有小图可用、退回字符方案时才染色。
+  if ($CircledRed -and -not (Test-Path (Join-Path $dir "序号图\num-01.png"))) {
+    $tint = Join-Path $PSScriptRoot "..\user-manual\circled-red.js"
+    if (Test-Path $tint) { node "$tint" "$OutDocx" }
+  }
   elseif (Test-Path $lint) { node "$lint" "$InputMd" --writing-only; if ($LASTEXITCODE -ne 0) { Write-Output "PRD writing check FAILED - fix the md and convert again before delivering."; exit 2 } }
 } else {
   Write-Output ("FAILED -> pandoc exit {0}; '{1}' was NOT updated." -f $code, $OutDocx)

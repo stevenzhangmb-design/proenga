@@ -54,7 +54,7 @@
 
 判定与取数分两档：
 
-- **有 PRD（精确档·首选）**：`prd-data.json` 存在且含字段规范（`function_points.*._draft_fieldSpecs`）/ 7 节用例规则 → 以它为一真理源，产出精确。
+- **有 PRD（精确档·首选）**：`prd-data.json` 存在且含字段规范（`function_points.*._draft_fieldSpecs`）/ 7 节用例规则 → 以它为一真理源，产出精确。两条生成 PRD 的路都会写这份文件：圈选那条由 anno-server 写；不圈选、在对话框生成的那条由 `skills/prd/prd-md-to-prd-data.js` 从 PRD 的 md 写进来（2026-12-11）。所以只要生成过 PRD，就走精确档。
 - **没 PRD（兜底档·始终可用）**：没 prd-data、或 prd-data 里 `function_points` 为空 / 无 `_draft_fieldSpecs` → **改从原型 HTML 结构取数**，绝不停：
   - **结构来源**：原型内嵌 `const PAGECFG={...}`（每页 `columns` 列 / `filters` 筛选 / `rows` 样例行）+ `window.__PRD_DATA__.{system_name, page_menus}`。
   - **代码/对接料类**（dev-codegen）：跑 `../dev-codegen/codegen/derive-from-prototype.js <原型.html> <dm.json>` 推基线 data_model，再走 emit-*（见 dev-codegen SKILL 第 0 步）。
