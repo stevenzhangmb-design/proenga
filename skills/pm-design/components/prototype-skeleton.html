@@ -1,5 +1,8 @@
 <!-- ╔══════════════════════════════════════════════════════════════════════╗
      原型骨架（装配器结构唯一源）· prototype-skeleton · v8.11 （2026-11-10）
+     v9.01（2026-12-14）：弹窗字段条件显示 showWhen:{f,eq} 的条件值写成多语言时也能匹配（选中值是当前语言文字，按显示文字比较）；原来能匹配的写法不变。
+     v9.00（2026-12-13）：设置开关（flag）作用范围补齐，都是可选写法、不写不变：① 整页表单（pageForm）的板块、字段、步骤条（statusSteps）每一步、页脚按钮认 flagShow / flagHide；② 弹窗板块认 flagShow / flagHide；③ 整页表单步骤条按显示出来的步骤编号，表头摘要 summary.status 可写数组 [{t, flagShow/flagHide}] 取第一条该显示的；④ 写死的 HTML 块（首页、消息中心、单元格 HTML 等）里的元素可写 data-flag-show="名:值" / data-flag-hide="名:值"，按标志位显隐。
+     v8.99（2026-12-13）：批量按钮可选写 blockSel:true：点击时对勾选的每一行套用该按钮的 blockIf 规则，任一行命中就拦住并提示；不写的批量按钮不变。
      v8.98（2026-12-13）：① 状态页签可选写 unionKeep:true：该页签被设置开关隐藏时不显示，但它的行照样计入「全部」页签（unionOf 汇总）；不写的页签不变。② 卡片式表格（cardMeta）的表头和每行改用过滤后的列：列上写的 flagHide / flagShow 和【列设置】里隐藏的列，在卡片式表格里也生效（原来只对普通表格生效）；没写这些的页面不变。
      v8.97（2026-12-11）：顶部标注工具条（标注开关、复制已圈功能、导出分享版、导出对接料、一键生成代码、清空、恢复标注）可整组隐藏：project-data 顶层写 annoToolbar:false 时不显示，其余画面不变；不写 = 照旧显示。标注层代码照常带上，用户以后说“加回来”改回即可。
      v8.96（2026-12-09）：卡片式表格（cardMeta）的操作列固定在右侧：表头、每张卡片的明细行横向滚动时操作列始终可见，左侧带分隔阴影；列表列宽、按钮和其它列不变
@@ -4164,15 +4167,15 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
               <div class="pf-sum-lbl">{{ L(curPageForm.summary.label) }}</div>
               <div class="pf-sum-no">{{ L(curPageForm.summary.no) }}</div>
               <div v-if="curPageForm.summary.type" class="pf-sum-type">{{ L(curPageForm.summary.type) }}</div>
-              <div v-if="curPageForm.summary.status" class="pf-sum-status"><i class="pf-sum-dot"></i>{{ L(curPageForm.summary.status) }}</div>
+              <div v-if="curPageForm.summary.status" class="pf-sum-status"><i class="pf-sum-dot"></i>{{ L(Array.isArray(curPageForm.summary.status) ? ((curPageForm.summary.status.find(x=>x && !flagOff(x))||{}).t) : curPageForm.summary.status) }}</div><!-- §v9.00 status 可写数组 [{t, flagShow/flagHide}…]：取第一条按开关该显示的 -->
             </div>
             <div v-if="curPageForm.statusSteps" class="dv-steps" style="flex:1;border:none;margin:0;padding:0 8px">
               <template v-for="(st,si) in curPageForm.statusSteps" :key="si">
-                <div class="dv-step" :class="st.state||'done'">
-                  <div class="dv-step-ic">{{ (st.state==='done'||!st.state)?'✓':(si+1) }}</div>
+                <div v-if="!flagOff(st)" class="dv-step" :class="st.state||'done'">
+                  <div class="dv-step-ic">{{ (st.state==='done'||!st.state)?'✓':(curPageForm.statusSteps.slice(0,si).filter(x=>!flagOff(x)).length+1) }}</div><!-- §v9.00 按显示出来的步骤编号（被开关隐藏的不占号） -->
                   <div class="dv-step-tx"><div class="dv-step-lb">{{ L(st.label) }}</div><div v-if="st.by" class="dv-step-sub">{{ L(st.by) }}</div><div v-if="st.time" class="dv-step-sub">{{ st.time }}</div></div>
                 </div>
-                <div v-if="si < curPageForm.statusSteps.length-1" class="dv-step-line" :class="{pending:(curPageForm.statusSteps[si+1].state==='pending')}"></div>
+                <div v-if="!flagOff(st) && curPageForm.statusSteps.slice(si+1).some(x=>!flagOff(x))" class="dv-step-line" :class="{pending:(curPageForm.statusSteps[si+1].state==='pending')}"></div>
               </template>
             </div>
           </div>
@@ -4213,7 +4216,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
               </el-table-column>
             </el-table>
             <el-form v-else label-position="top" class="form-grid pf-grid" :class="'cols-'+(sec.cols||3)">
-              <el-form-item v-for="(fd,fi) in (sec.fields||[])" :key="fi" :label="L(fd.label)" :required="!!fd.required" :error="pfErr(fd)" :class="{'span-2':fd.span===2,'span-3':fd.span===3}"><!-- §v8.83 pfErr：只在页脚按钮写了 validate 并点过之后才有红字，没点过 / 没写 = undefined（原样） -->
+              <el-form-item v-for="(fd,fi) in (sec.fields||[])" :key="fi" v-show="!flagOff(fd)" :label="L(fd.label)" :required="!!fd.required" :error="pfErr(fd)" :class="{'span-2':fd.span===2,'span-3':fd.span===3}"><!-- §v8.83 pfErr：只在页脚按钮写了 validate 并点过之后才有红字，没点过 / 没写 = undefined（原样） -->
                 <el-select v-if="fd.type==='select'" v-model="fd.value" :disabled="!!fd.disabled" :placeholder="phOf(fd.ph, fd.label, 1)"><el-option v-for="o in (fd.options||[])" :key="K(o)" :label="L(o)" :value="K(o)" :title="L(o)"></el-option></el-select>
                 <el-date-picker :range-separator="strictSpec?rngSep():undefined" v-else-if="fd.type==='date'" v-model="fd.value" :type="fd.range?'daterange':'date'" :format="pfDateFmt(fd)" :placeholder="phOf(fd.ph, fd.label, 1)"></el-date-picker><!-- §v8.83 pfDateFmt：没写任何日期格式开关时返回 undefined = Element Plus 默认格式（原样） -->
                 <el-input v-else-if="fd.type==='textarea'" :model-value="pfTxt(fd)" @update:model-value="v=>fd.value=v" type="textarea" :rows="2" :maxlength="fd.max||undefined" :show-word-limit="!!fd.max" :placeholder="phOf(fd.ph, fd.label)"></el-input><!-- §v8.83 初值可写三语对象（pfTxt 按当前语言回显）；fd.max → 限字数并在框内显示计数 -->
@@ -4232,7 +4235,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
           </div>
           </div>
           <div v-if="(curPageForm.footer||[]).length" class="page-form-footer">
-            <el-button v-for="(b,bi) in curPageForm.footer" :key="bi" :type="b.primary?'primary':undefined" @click="pfFooter(b)"><!-- §v8.83 pfFooter：按钮写 validate:true（或 pageForm.validate:true 时的主按钮）先校验必填，不写 = 直接 fireBtn（原样） -->{{ btnLabel(b) }}</el-button>
+            <el-button v-for="(b,bi) in curPageForm.footer" :key="bi" v-show="!flagOff(b)" :type="b.primary?'primary':undefined" @click="pfFooter(b)"><!-- §v8.83 pfFooter：按钮写 validate:true（或 pageForm.validate:true 时的主按钮）先校验必填，不写 = 直接 fireBtn（原样） -->{{ btnLabel(b) }}</el-button>
           </div>
         </div>
         <!-- §v4.0 空态引导页 cfg.emptyState：真系统里「还没开始用」「等你确认一件事」「刚办成一件事」这三种页面都是
@@ -6344,6 +6347,15 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
         if(o.flagHide && flagMatch(o.flagHide)) return true;
         if(o.flagShow && !flagMatch(o.flagShow)) return true;
         return false; }
+      /* §v9.00 写死的 HTML 块（首页、消息中心、单元格 HTML 等）里的元素可写 data-flag-show="名:值[,名:值]" / data-flag-hide="名:值"：
+         按全局标志位显隐（加 / 去 .flag-off 类）。标志位变化、页面内容变化时自动重算；没写这两个属性的元素不受影响。 */
+      function applyHtmlFlags(){ try{ const P=v=>{ const o={}; String(v||'').split(',').forEach(kv=>{ const i=kv.indexOf(':'); if(i>0) o[kv.slice(0,i).trim()]=kv.slice(i+1).trim(); }); return o; };
+        document.querySelectorAll('[data-flag-show],[data-flag-hide]').forEach(el=>{ const sh=el.getAttribute('data-flag-show'), hd=el.getAttribute('data-flag-hide');
+          const off=(sh && !flagMatch(P(sh))) || (hd && flagMatch(P(hd))); el.classList.toggle('flag-off', !!off);   /* 不加样式规则，直接改行内 display，并记住原值以便还原 */
+          if(off){ if(!el.hasAttribute('data-flag-disp')) el.setAttribute('data-flag-disp', el.style.display||''); el.style.display='none'; }
+          else if(el.hasAttribute('data-flag-disp')){ el.style.display=el.getAttribute('data-flag-disp'); el.removeAttribute('data-flag-disp'); } }); }catch(e){} }
+      Vue.watch(()=>JSON.stringify(FLAGS), ()=>Vue.nextTick(applyHtmlFlags));
+      try{ let _hfT=0; new MutationObserver(()=>{ if(_hfT) return; _hfT=requestAnimationFrame(()=>{ _hfT=0; applyHtmlFlags(); }); }).observe(document.documentElement,{childList:true,subtree:true}); }catch(e){}
       const _sysInView = () => { const l=systems.value; return l.length?l:SYSTEMS; };
       const _defSys0 = (typeof DEFAULT_SYS!=='undefined' && DEFAULT_SYS && SYSTEMS.find(s=>s.key===DEFAULT_SYS)) ? DEFAULT_SYS : SYSTEMS[0].key;
       const _defSys = _sysInView().find(s=>s.key===_defSys0) ? _defSys0 : _sysInView()[0].key;
@@ -8274,7 +8286,8 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
         if(w.fail!=null){ const f=dlgFail.value; const v=f ? L(f[w.fail]) : '';
           if(w.eq!=null) return String(v)===String(L(w.eq)); if(w.in) return w.in.map(x=>String(L(x))).indexOf(String(v))>-1; return !!v; }
         if(w.key!=null || w.all || w.any) return dvFlagHas(w);   /* §v5.0 跨板块按 key 判定（详情整页用）；§v6.12 all/any 组合 */
-        const c=fields&&fields[w.f]; return !!c && c.value===w.eq; }
+        const c=fields&&fields[w.f]; if(!c) return false; if(c.value===w.eq) return true;   /* §v9.01 多语言选项：选中值是当前语言文字、条件是三语对象时，按显示文字再比一次 */
+        return w.eq!=null && c.value!=null && typeof c.value!=='object' && String(c.value)===String(L(w.eq)); }
       /* §v5.0 详情整页的「跨板块条件显示」——字段/板块写 showWhen:{key:'xxx', has:'值'|eq:'值'}，
          在整份 detailData 里按 fd.key 找那个控制字段，看它的值（数组用 has、单值用 eq）。
          为什么要跨板块：控制项常常在前面的板块（例：公司信息里的「开具的单据模型」决定后面
@@ -10555,7 +10568,8 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
         if(rowOp && c.dialogs && c.dialogs[rowOp]){ if(allFilteredBlock(c.dialogs[rowOp], row)) return; dlgOpenSub(rowOp,row); return; }   /* §v6.10 走返回栈：弹窗里开弹窗，关掉上面那层回到原来那张 */
         const op=btnOpens(b);
         /* §5.3t 可点但拦截：规则不符 → 弹警告、不执行（拦截话术让规则可见） */
-        const blocked = actBlocked(b,row);
+        /* §v8.99 批量按钮写 blockSel:true → 对勾选的每一行套 blockIf，任一行命中就拦住提示；不写的照旧（批量按钮不看行） */
+        const blocked = actBlocked(b,row) || ((b && typeof b==='object' && b.blockSel && !row) ? ((selRows.value||[]).map(r=>actBlocked(b,r)).find(Boolean) || null) : null);
         if(blocked){ ElementPlus.ElMessage({message:blocked, type:'warning', duration:_blkDur||3000}); return; }
         /* §v6.13 blockIfOver:{col,hours,msg} → 按这一行某格的时间算，超过 N 小时就拦（后台【开 55 单据】：零售电子单据 65 授权超 30 分钟不能取消转开，与结算台一致） */
         if(b && b.blockIfOver && row){ const dd=calcDeadline(row,{col:b.blockIfOver.col, hours:b.blockIfOver.hours});
@@ -11058,7 +11072,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
         if(fd){ const code=String(fd.value).trim(); const sub=v=>typeof v==='string' ? v.split('{code}').join(code) : (v && typeof v==='object' && !Array.isArray(v) && v.zh!=null) ? Object.assign({}, v, {zh:String(v.zh).split('{code}').join(code), en:String(v.en||'').split('{code}').join(code), pt:String(v.pt||'').split('{code}').join(code)}) : v; row = row.map(sub); }
         t.rows.push(row); if(fd) fd.value=''; msg(L(b.done)||T('added')||'已添加');
       }
-      function pfSecVisible(sec){ const w=sec&&sec.showWhenField; if(!w) return true; const pf=curPageForm.value||{};
+      function pfSecVisible(sec){ if(flagOff(sec)) return false;   /* §v9.00 整页表单板块认 flagShow/flagHide */ const w=sec&&sec.showWhenField; if(!w) return true; const pf=curPageForm.value||{};
         const valOf=lbl=>{ let v=null, got=false; (pf.sections||[]).forEach(s=>((s&&s.fields)||[]).forEach(f=>{ if(!got && f && lblIs(f.label,lbl)){ v=f.value; got=true; } })); return String(L(v)||''); };
         return [].concat(w).every(c=>{ const t=valOf(c.label); if(c.eq!=null) return t===L(c.eq) || t===K(c.eq); if(c.notHas!=null) return t.indexOf(c.notHas)<0; if(c.has!=null) return t.indexOf(c.has)>-1; return !!t; }); }
       /* §v8.83 整页表单的 4 个可选写法（都不写 = 与 v8.82 逐字一致）：
@@ -11090,7 +11104,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
         { const rg = String((window.__DESIGN_CHOICE__||{}).region||'').toUpperCase(); return rg==='BR' ? 'DD/MM/YYYY' : 'YYYY-MM-DD'; }
         return undefined;
       }
-      function secVisible(sec,si){ if(!sec||(!sec.showWhenField && !sec.showWhenAny && !sec.rowNot)) return true;
+      function secVisible(sec,si){ if(flagOff(sec)) return false;   /* §v9.00 弹窗板块认 flagShow/flagHide */ if(!sec||(!sec.showWhenField && !sec.showWhenAny && !sec.rowNot)) return true;
         /* §v8.1 showWhenField 可写成数组 = 几个条件都满足才显示（开单弹窗：单据类型选了电子单据 55，并且买家类型是企业 / 个人） */
         const ws=[].concat(sec.showWhenField); const d=(cfg.value.dialogs||{})[dialogName.value]||{};
         /* §v8.63（2402）sec.rowNot:{col,re} → 打开弹窗的那一行第 col 格（含后台数组字段）能匹配 re 时整块不显示、不校验（原票已有证件就不再采集） */
