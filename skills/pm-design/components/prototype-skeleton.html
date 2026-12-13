@@ -1,5 +1,6 @@
 <!-- ╔══════════════════════════════════════════════════════════════════════╗
      原型骨架（装配器结构唯一源）· prototype-skeleton · v8.11 （2026-11-10）
+     v8.98（2026-12-13）：① 状态页签可选写 unionKeep:true：该页签被设置开关隐藏时不显示，但它的行照样计入「全部」页签（unionOf 汇总）；不写的页签不变。② 卡片式表格（cardMeta）的表头和每行改用过滤后的列：列上写的 flagHide / flagShow 和【列设置】里隐藏的列，在卡片式表格里也生效（原来只对普通表格生效）；没写这些的页面不变。
      v8.97（2026-12-11）：顶部标注工具条（标注开关、复制已圈功能、导出分享版、导出对接料、一键生成代码、清空、恢复标注）可整组隐藏：project-data 顶层写 annoToolbar:false 时不显示，其余画面不变；不写 = 照旧显示。标注层代码照常带上，用户以后说“加回来”改回即可。
      v8.96（2026-12-09）：卡片式表格（cardMeta）的操作列固定在右侧：表头、每张卡片的明细行横向滚动时操作列始终可见，左侧带分隔阴影；列表列宽、按钮和其它列不变
      v8.95（2026-12-08）：整页表单输入框右侧附加按钮（fd.append）可选写 primary:true，显示为主按钮配色（蓝底白字）；不写的附加按钮样式不变
@@ -4052,7 +4053,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
           <div v-if="curCardMeta" class="ord-cards" v-loading="loading">
             <div class="oc-row oc-thead">
               <span v-if="curSelectable" class="oc-sel"></span>
-              <span v-for="(g,gi) in colTree" :key="gi" class="oc-cell" :style="{width:g.width+'px'}">{{ L(g.label) }}</span>
+              <span v-for="(g,gi) in colTreeShown" :key="gi" class="oc-cell" :style="{width:g.width+'px'}">{{ L(g.label) }}</span>
               <span v-if="curActions && curActions.length" class="oc-cell oc-ops" :style="{width:curActionsWidth+'px'}">{{ T('ops') }}</span>
             </div>
             <div v-for="(row,ri) in curRows" :key="ri" class="oc-card" :data-annotation="ak(T('ops'))">
@@ -4063,7 +4064,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
               <div v-if="cardMetaOf(ri).alert" class="oc-alert" v-html="cell(cardMetaOf(ri).alert)"></div>
               <div class="oc-row oc-body" @click="onCellAct">
                 <span v-if="curSelectable" class="oc-sel"></span>
-                <span v-for="(g,gi) in colTree" :key="gi" class="oc-cell" :style="{width:g.width+'px'}" v-html="cell(row[g.idx])"></span>
+                <span v-for="(g,gi) in colTreeShown" :key="gi" class="oc-cell" :style="{width:g.width+'px'}" v-html="cell(row[g.idx])"></span>
                 <span v-if="curActions && curActions.length" class="oc-cell oc-ops" :style="{width:curActionsWidth+'px'}">
                   <!-- §v8.86 卡片式表格同列表：默认规范下文字 + 超过 2 个收进【更多 ▾】 -->
                   <template v-if="actTextMode"><template v-for="(ra,rk) in [rowActs(row)]" :key="'ra'+rk">
@@ -9730,7 +9731,9 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
          汇总行与源行共用单元格对象，并记住源行（__src），在「全部」里看到的永远是各页签此刻的真实数据。 */
       function rebuildUnions(tabs){ (tabs||[]).forEach(t=>{ if(!t || !Array.isArray(t.unionOf)) return;
         /* §v6.15 源页签带 fails（提交失败的原因条）时一起汇总，否则「全部」里的失败原因对不上行（2026-10-26 提交失败加「全部」） */
-        const out=[], outF=[]; let anyF=false; t.unionOf.forEach(u=>{ const s=tabs.find(x=>x && (K(x.key)===K(u.key) || K(x.label)===K(u.key))); if(!s || !Array.isArray(s.rows)) return;
+        /* §v8.98 源页签写了 unionKeep:true 的，被开关隐藏（不在显示的页签里）时也照样计入「全部」；不写的页签不变 */
+        const raw0 = (()=>{ try{ return pick2('statusTabs') || []; }catch(e){ return []; } })();
+        const out=[], outF=[]; let anyF=false; t.unionOf.forEach(u=>{ const hit=x=>x && (K(x.key)===K(u.key) || K(x.label)===K(u.key)); const s=tabs.find(hit) || (Array.isArray(raw0) ? raw0.find(x=>hit(x) && x.unionKeep) : null); if(!s || !Array.isArray(s.rows)) return;
           if(Array.isArray(s.fails)) anyF=true;
           s.rows.forEach((r,ri)=>{ const nr = Array.isArray(u.map) ? u.map.map(i=> i==null ? '' : r[i]) : r.slice();
             /* map 之外的格子原样带上（后台字段在后面几格，打印预览 / 整页回显要用） */
