@@ -88,6 +88,7 @@ const checks = [
   ['筛选区 输入/下拉 285px',   () => /\.search-box \.el-input\{width:285px/.test(sk) && /\.search-box \.el-select\{width:285px/.test(sk)],
   ['筛选区 日期范围 427px',    () => /\.search-box \.el-date-editor\{width:427px/.test(sk)],
   ['弹窗条件显示 showWhen 多语言条件按显示文字匹配(v9.01)', () => /String\(c\.value\)===String\(L\(w\.eq\)\)/.test(sk)],
+  ['整页表单字段提示 hint 在控件下方显示(v9.02)', () => /<div v-if="fd\.hint && fd\.type!=='imgCard' && fd\.type!=='upload'" class="fd-sub">/.test(sk)],
   ['筛选区 无 label(真系统靠占位符)', () => /\.search-box \.el-form-item__label\{display:none/.test(sk)],
   ['筛选区 白底 + padding 16px 16px 0', () => /\.search-box\{background:#fff/.test(sk) && /\.search-box \.el-card__body\{padding:16px 16px 0/.test(sk)],
   ['规范已改成「无 label」范式', () => /真系统筛选区【无 label】|\*\*🔴 没有！\*\*/.test(spec)],

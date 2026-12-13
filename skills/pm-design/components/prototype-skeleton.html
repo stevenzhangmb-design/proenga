@@ -1,5 +1,6 @@
 <!-- ╔══════════════════════════════════════════════════════════════════════╗
      原型骨架（装配器结构唯一源）· prototype-skeleton · v8.11 （2026-11-10）
+     v9.02（2026-12-14）：整页表单字段写了提示（hint）时，在控件下方显示灰字，和弹窗一致；原来只有上传、图片字段显示。
      v9.01（2026-12-14）：弹窗字段条件显示 showWhen:{f,eq} 的条件值写成多语言时也能匹配（选中值是当前语言文字，按显示文字比较）；原来能匹配的写法不变。
      v9.00（2026-12-13）：设置开关（flag）作用范围补齐，都是可选写法、不写不变：① 整页表单（pageForm）的板块、字段、步骤条（statusSteps）每一步、页脚按钮认 flagShow / flagHide；② 弹窗板块认 flagShow / flagHide；③ 整页表单步骤条按显示出来的步骤编号，表头摘要 summary.status 可写数组 [{t, flagShow/flagHide}] 取第一条该显示的；④ 写死的 HTML 块（首页、消息中心、单元格 HTML 等）里的元素可写 data-flag-show="名:值" / data-flag-hide="名:值"，按标志位显隐。
      v8.99（2026-12-13）：批量按钮可选写 blockSel:true：点击时对勾选的每一行套用该按钮的 blockIf 规则，任一行命中就拦住并提示；不写的批量按钮不变。
@@ -4227,6 +4228,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
                 <div v-else-if="fd.type==='readonly'" class="pf-ro" v-html="L(fd.value) ? cell(fd.value) : '--'"></div>
                 <div v-else-if="fd.type==='tag'" class="pf-ro"><span v-if="L(fd.value)" class="pf-tag">{{ L(fd.value) }}</span><span v-else>--</span></div>
                 <el-input v-else :model-value="pfTxt(fd)" @update:model-value="v=>fd.value=v" :disabled="!!fd.disabled" :placeholder="phOf(fd.ph, fd.label)" :class="{'pf-append-pri': !!(fd.append && fd.append.primary)}"><template v-if="fd.append" #append><el-button @click="fd.append.addRowSec!=null ? pfAddRow(fd.append, fd) : fireBtn(fd.append)">{{ btnLabel(fd.append) }}</el-button></template></el-input>
+                <div v-if="fd.hint && fd.type!=='imgCard' && fd.type!=='upload'" class="fd-sub">{{ L(fd.hint) }}</div><!-- §v9.02 整页表单字段提示：控件下方灰字，与弹窗 fd.hint 同样式（上传 / 图片字段原样显示在按钮旁） -->
               </el-form-item>
             </el-form>
             <!-- §v8.77 板块底部一排按钮 sec.btnsBottom=[{label,opens|goto|done,primary,block}]（扫码装箱左栏：封箱并开新箱 / 重置） -->
