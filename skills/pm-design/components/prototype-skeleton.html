@@ -1,5 +1,6 @@
 <!-- ╔══════════════════════════════════════════════════════════════════════╗
      原型骨架（装配器结构唯一源）· prototype-skeleton · v8.11 （2026-11-10）
+     v9.05（2026-12-14）：弹窗可写 alertIfSel:{col, in:[…], text}（或数组）：打开弹窗的那一行（行内按钮）或勾选的行（工具栏按钮）里，有任一行第 col 列的中文原文在 in 里，就在弹窗顶部提示块最前面多显示一行 text（只提醒不拦）；不写不变。
      v9.04（2026-12-14）：整页表单字段可写 setFields（写法与弹窗字段 setFields 一致：{when?, set:{字段名: 值 | {map, def} | '{v}'}}），下拉选了值 / 输入框填完后带出同页别的字段，字段名按 label（中文原文或当前语言）或 key 匹配，被带出的字段仍可手改；不写不变。
      v9.03（2026-12-14）：顶栏铃铛角标可写 topbar.notifItems=[{flagShow,flagHide}]，角标按当前开关数看得到的条数，开关一变角标跟着变；不写照旧用 notif。
      v9.02（2026-12-14）：整页表单字段写了提示（hint）时，在控件下方显示灰字，和弹窗一致；原来只有上传、图片字段显示。
@@ -5678,12 +5679,12 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
       <!-- §v3.79 张数行 dialogs.x.countLine（真系统批量开更正单「共 5 张普通单据/退票」）；有过滤时再接 countFiltered -->
       <div v-if="cfg.dialogs[dialogName].countLine" class="dlg-count"><span v-html="fillDlg(L(cfg.dialogs[dialogName].countLine))"></span><span v-if="dlgFiltered()>0 && cfg.dialogs[dialogName].countFiltered" v-html="fillDlg(L(cfg.dialogs[dialogName].countFiltered))"></span></div>
       <!-- §v3.42 弹窗顶部提示块：dialogs.x.alert = "一条" 或 ["条1","条2"]（真系统开冲销单弹窗顶上那块橙底说明） -->
-      <div v-if="cfg.dialogs[dialogName].alert" class="tf-alert" style="margin:0 0 14px">
+      <div v-if="cfg.dialogs[dialogName].alert || dlgSelAlert().length" class="tf-alert" style="margin:0 0 14px"><!-- §v9.05 alertIfSel：按打开行 / 勾选行加一行提醒（12-14 第 584 条） -->
         <i class="tf-alert-ic">&#9432;</i>
         <!-- §v3.74 弹窗提示条的某一行可写 {text, more} → 行尾跟「展开 ∨」，点开才显示 more 那段长说明。
              默认收起：弹窗主体要留给真正要填的内容，长说明只给需要的人看。
              ⚠️ v-if/v-else 之间禁夹注释（in-DOM 模板里注释会打断条件链）。 -->
-        <div class="tf-alert-body"><!-- §v3.95 dialogs.x.alertTitle → 提示块里加粗的第一句（详情整页早就有，弹窗一直缺，写了不显示） --><b v-if="cfg.dialogs[dialogName].alertTitle">{{ L(cfg.dialogs[dialogName].alertTitle) }}</b><template v-for="(ln,li) in (Array.isArray(cfg.dialogs[dialogName].alert)?cfg.dialogs[dialogName].alert:[cfg.dialogs[dialogName].alert])" :key="li"><div v-if="ln && typeof ln==='object' && ln.more"><span v-html="fillDlg(fillFail(L(ln.text)))"></span><a class="dlg-alert-more" @click="dlgAlertOpen[li]=!dlgAlertOpen[li]">{{ dlgAlertOpen[li] ? T('collapse') : T('expand') }} {{ dlgAlertOpen[li] ? '∧' : '∨' }}</a><div v-show="dlgAlertOpen[li]" class="dlg-alert-detail" v-html="fillDlg(fillFail(L(ln.more)))"></div></div><div v-else v-html="fillDlg(fillFail(L(ln)))"></div></template>
+        <div class="tf-alert-body"><!-- §v3.95 dialogs.x.alertTitle → 提示块里加粗的第一句（详情整页早就有，弹窗一直缺，写了不显示） --><b v-if="cfg.dialogs[dialogName].alertTitle">{{ L(cfg.dialogs[dialogName].alertTitle) }}</b><div v-for="(t,ti) in dlgSelAlert()" :key="'sa'+ti" v-html="fillDlg(L(t))"></div><template v-for="(ln,li) in (!cfg.dialogs[dialogName].alert ? [] : Array.isArray(cfg.dialogs[dialogName].alert)?cfg.dialogs[dialogName].alert:[cfg.dialogs[dialogName].alert])" :key="li"><div v-if="ln && typeof ln==='object' && ln.more"><span v-html="fillDlg(fillFail(L(ln.text)))"></span><a class="dlg-alert-more" @click="dlgAlertOpen[li]=!dlgAlertOpen[li]">{{ dlgAlertOpen[li] ? T('collapse') : T('expand') }} {{ dlgAlertOpen[li] ? '∧' : '∨' }}</a><div v-show="dlgAlertOpen[li]" class="dlg-alert-detail" v-html="fillDlg(fillFail(L(ln.more)))"></div></div><div v-else v-html="fillDlg(fillFail(L(ln)))"></div></template>
           <!-- §v3.48 alertLink：提示条末尾跟一个蓝色链接（真系统「导出前可先检查单据号是否完整>>」） -->
           <a v-if="cfg.dialogs[dialogName].alertLink" class="tf-alert-link" @click="fireBtn(cfg.dialogs[dialogName].alertLink)">{{ L(cfg.dialogs[dialogName].alertLink.label) }}</a>
         </div>
@@ -10498,6 +10499,10 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
          fd.editAlt:[{col,re?,tpl?}] → editFrom 取到空（空串 / -- / —）时，按顺序换这些列取，re 取第 1 组，tpl 里 {v}=取到的值；
          fd.lookup:{page,idCol,idRe?,col,re?,map?:[{has,show}],tpl,none?} → 按本行 idCol 取单号，到 page 页找第 0 列=该单号的行，读它第 col 列（re / map 换写法），值写成 tpl（{id}{v}）；
          fd.showRe:[{re,to}] → 最后按正则依次替换显示值（to 可写多语）。 */
+      /* §v9.05 弹窗 alertIfSel:{col, in:[中文原文…], text} 或数组 → 打开行（行内按钮）/ 勾选行（工具栏按钮）里任一行第 col 列中文原文在 in 里，返回要多显示的提醒行；没写返回 []（12-14 第 584 条） */
+      function dlgSelAlert(){ const d=(cfg.value.dialogs||{})[dialogName.value]; if(!d || !d.alertIfSel) return [];
+        const rows=dlgRow.value?[dlgRow.value]:(selRows.value||[]);
+        return [].concat(d.alertIfSel).filter(a=>a && rows.some(r=>{ const t=String(_zhOf(r&&r[a.col])).replace(/<br\s*\/?>/gi,' ').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim(); return (a.in||[]).some(x=>t===String(x)); })).map(a=>a.text); }
       function dlgCellTxt(v){ if(v==null) return ''; const s=(typeof v==='object') ? (v.__hidden ? L(v.value) : (v.t!=null ? L(v.t) : L(v))) : v;
         return String(s==null?'':s).replace(/<br\s*\/?>/gi,' ').replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim(); }
       /* §v8.63（2402）格子的中文原文（状态等按中文比对，英葡界面下 lookup.map / opensByLink 照样认得出） */
@@ -12315,7 +12320,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
         curAreaChart,areaGeo,chartOn,curHideStats,   /* §v3.98 报表页堆叠面积图 */
         helpHtml,lhMax,lhFit,   /* 说明浮层结构化条目 + 限高 */
         selRows,tblRef,onSelChange,importOpen,importFile,pickImportFile,confirmImport,doSync,
-        delDlgRow,dlgRowCheck,fillDlg,dlgOkDisabled,cellCopy,copyIc,dlgRow,dlgFieldVal,dlgFiltered,roVal,SEARCH_SVG,PEN_SVG,numClean,pkState,pkOpen,pkRows,pkPick,pkSel,pkSizes,pkSize,pkPage,pkMulti,itemCount,normItems,pkSelCols,pkHas,pkLocked,pkToggle,pkAllState,pkToggleAll,pkSelectAll,pkClear,pkReset,
+        delDlgRow,dlgRowCheck,fillDlg,dlgSelAlert,dlgOkDisabled,cellCopy,copyIc,dlgRow,dlgFieldVal,dlgFiltered,roVal,SEARCH_SVG,PEN_SVG,numClean,pkState,pkOpen,pkRows,pkPick,pkSel,pkSizes,pkSize,pkPage,pkMulti,itemCount,normItems,pkSelCols,pkHas,pkLocked,pkToggle,pkAllState,pkToggleAll,pkSelectAll,pkClear,pkReset,
         etCur,etDraft,etRefEl,setEtRef,etOpen,etCancel,etSave,dlgAlertOpen,dlgFixErr,
         pageCount,pageSizes,ltSizeKey,setPageSize,fillList,ltSeg,curToolbarRight,curListHelpPos,dlgBusy,dlgErrMsg,vhHist,vhVal,
         /* §v7.0 列表标配三件套 + 自定义列（模板里用到的每一个都必须在这里 return，漏一个组件就崩） */

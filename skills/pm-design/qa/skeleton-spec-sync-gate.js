@@ -90,6 +90,8 @@ const checks = [
   ['弹窗条件显示 showWhen 多语言条件按显示文字匹配(v9.01)', () => /String\(c\.value\)===String\(L\(w\.eq\)\)/.test(sk)],
   ['整页表单字段提示 hint 在控件下方显示(v9.02)', () => /<div v-if="fd\.hint && fd\.type!=='imgCard' && fd\.type!=='upload'" class="fd-sub">/.test(sk)],
   ['顶栏角标 notifItems 按开关计数(v9.03)', () => /Array\.isArray\(ni\) \? ni\.filter\(x=>!flagOff\(x\)\)\.length/.test(sk)],
+  /* 12-14 第 584 条：弹窗 alertIfSel 按打开行 / 勾选行加提醒行；没写 alertIfSel 的弹窗提示块条件与原来一致 */
+  ['弹窗 alertIfSel 按打开行或勾选行加提醒(v9.05)', () => /function dlgSelAlert\(\)\{ const d=\(cfg\.value\.dialogs\|\|\{\}\)\[dialogName\.value\]; if\(!d \|\| !d\.alertIfSel\) return \[\];/.test(sk) && /const rows=dlgRow\.value\?\[dlgRow\.value\]:\(selRows\.value\|\|\[\]\);/.test(sk) && /v-if="cfg\.dialogs\[dialogName\]\.alert \|\| dlgSelAlert\(\)\.length" class="tf-alert"/.test(sk) && /fillDlg,dlgSelAlert,/.test(sk)],
   ['整页表单字段 setFields 带出同页字段(v9.04)', () => /function pfFieldChange\(fd, _depth\)/.test(sk) && /fd\.type==='select'" v-model="fd\.value"[^>]*@change="pfFieldChange\(fd\)"/.test(sk) && /function setFieldsApply\(fd, all, match, next\)/.test(sk) && /pfDateFmt,pfFieldChange,/.test(sk)],
   ['筛选区 无 label(真系统靠占位符)', () => /\.search-box \.el-form-item__label\{display:none/.test(sk)],
   ['筛选区 白底 + padding 16px 16px 0', () => /\.search-box\{background:#fff/.test(sk) && /\.search-box \.el-card__body\{padding:16px 16px 0/.test(sk)],
