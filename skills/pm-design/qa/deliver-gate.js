@@ -24,11 +24,21 @@
         别的会话正在用的 headless Chrome、--rpa-keepalive、--dv-verify-gate-owned 一个不碰。
         助手起不来 → 自动退回旧的串行 + 全清老路（宁可慢，不出假红）。
      ③ 闸输出写进临时日志而不是管道：孤儿进程攥着管道时不会把闸"拖着不结束"；红了把该闸日志尾巴打印出来。
+
+   §2026-12-14 按改动分族跑（--only-changed，收工钩子在只改了部分标准件时让跑这个）：
+     只跑【依赖上次绿之后改过的标准件】的闸 + 全部快闸（纯静态 / 上次耗时 < 2 秒）+ 依赖拿不准的闸。
+     依赖关系由 _gate-deps.js 机械扫源码算出，判定细节见该文件顶部。
+     改了总闸自己 / _gate-deps.js / 收工钩子、或从没跑绿过 → 自动退回整套全量。
+     不带 --only-changed = 整套全量（用户明确要求、发布前都走这条，发布脚本会检查最近一次整套全绿）。
+     跑绿写绿标记：at = 本轮开跑时间，mode 记 full / changed，fullAt 记最近一次整套全绿时间，covered 记本轮覆盖的改动文件。
    ════════════════════════════════════════════════════════════════════════ */
 const { execFileSync } = require("child_process");
 const path = require("path"), fs = require("fs"), os = require("os");
 const { findPrdData } = require("./_gate-env");
 const QA = __dirname;
+const RUN_START = Date.now();                                   // 绿标记 at 用开跑时间：跑闸期间又改的文件下次仍算"改过"
+const ONLY_CHANGED = process.argv.includes("--only-changed");  // 按改动分族跑（见顶部 §2026-12-14）
+const gateDeps = require("./_gate-deps");
 
 const gates = [
   ["①静态地雷扫描", "indom-footgun-lint.js"],
@@ -79,7 +89,7 @@ const gates = [
   ["㊾原型文案书面用语(项目数据里的中文文案无「」·无口语简写破折号旁注·治『原型文案大白话看不懂』)", "proto-copy-writing-gate.js"],
   ["㊼临时文件铁律(凡用临时目录的工具必接沙盒·退出自动删·治『C盘被检查残留撑满150GB』)", "tmp-cleanup-gate.js"],
   /* 51 2026-11-13 加·根治「后台逐页自检端口写死被残留进程占住→每次假红；报告 GBK 乱码没人看得懂」 */
-  ["51逐页自检健康(自检闸端口不写死·只清自己的残留·后台报告UTF-8不乱码·真跑编码链路)", "verify-gate-health-gate.js"],
+  ["51逐页自检健康(自检闸端口不写死·只清自己的残留·后台报告UTF-8不乱码·真跑编码链路·一个浏览器多窗口共享队列并行·判定不依赖CSS过渡·通过后记已验基线)", "verify-gate-health-gate.js"],
   /* ㊽ 2026-10-30 加·根治「注入浏览器的模板字符串被注释里的反引号截断·同形状踩两次」 */
   /* 52 2026-11-13 加·根治「②㊱开原型没拦 3799，真 anno-server 每跑一次总闸就改写 archive 里的用户原型」 */
   ["52浏览器闸隔离真anno-server(开原型的闸必须把 localhost:3799 改到死端口/临时实例·治『跑总闸改写用户真实原型』)", "anno-isolation-gate.js"],
@@ -88,6 +98,7 @@ const gates = [
   ["53原型质量闸自测(来源/禁套模板/样板确认/菜单确认/对照报告/单据明细/演示链·判定逻辑 9 例·无参即自测)", "prototype-quality-gate.js"],
   /* 54～57 2026-12-03 加·用户批准的三条约束办法（样式写出处 / 改共用件全页截图对比 / 动手前写只改不动），每条都由机器卡 */
   ["54骨架样式出处(新增或改过的CSS规则必须在紧邻注释写 出处：规范§节 或 learned-specs/文件·存量走基线只许减不许增)", "css-provenance-gate.js"],
+  ["60交付件点验提速自测(p.js deliv 交付件只加载一次·逐页应用内切换·整份重载只作兜底·不给--port自起独立无头浏览器不共用端口·无参即自测)", "pjs-deliv-speed-gate.js"],
 ];
 
 /* 58 2026-12-06 加·用户铁律「选了默认 UI 规范，就只能是默认规范」：无参 = 自测（随包样例不误报 + 每条规则都抓得到 + 复刻/自定义不查）；
@@ -556,7 +567,12 @@ for (const [label, file] of gates) addJob(label, file);
 /* 带参数的自测类闸（gates 表只能无参调用） */
 addJob("55共用件全页截图对比自测(随包样例：同一份0变化·改一页范围内绿/范围外红·清单「只改」认页)", "shared-change-diff.js", ["--self-test"]);
 addJob("56共用件截图对比收工钩子自测(改了共用件且交付件已重建·无PASS报告/FAIL/报告过期=拦)", "_stop-shared-diff-check.js", ["--self-test"]);
+/* 59～60 2026-12-14 加·根治「每次重建都判全量、后台体检十几分钟、连续重建后台体检叠好几轮」 */
+addJob("59算改动页自测(优先比上次验过的基线·没有才退回新增项审计基线且不改它·菜单/首页改动只验相关页+首页·系统/语言等改动仍全量·增量验证只记验过的页·可加首页冒烟页·待记快照--apply-mark)", "changed-pages.js", ["--self-test"]);
+addJob("60重建前结束旧后台体检自测(只结束报告记录的pid及子进程·pid被复用不误杀·PASS/进程已不在不动·ps1在开新一轮前调用)", "_kill-report-pid.js", ["--self-test"]);
 addJob("57需求清单收工钩子自测(本轮新标已做缺「只改：…；不动：…」=拦·问答/只读核查豁免)", "../../_shared/qa/_stop-ledger-check.js", ["--self-test"]);
+addJob("61按改动分族自测(只改骨架只跑依赖骨架的闸·被跳过的都不依赖骨架·改总闸/分族逻辑/收工钩子=全量·没绿标记=全量·拿不准和快闸总是跑)", "_gate-deps.js", ["--self-test"]);
+addJob("62收工钩子同批只拦一次自测(同一批改动连续两次收尾第二次放行·有新改动再拦·两批不交替循环·总闸在跑不拦)", "_stop-hook-prototype-check.js", ["--self-test"]);
 
 // ⑧ 对当前 prd-data 的所有 fp 跑 PRD 内容合规校验器
 try {
@@ -639,6 +655,27 @@ addJob("㉑docx占用自动重试覆盖", "../../prd/qa/docx-autoretry-test.js")
 addJob("㉒多项目输出目录灵活解析", "../../prd/qa/archive-multiproject-gate.js");
 addJob("㉓分享版只读隐藏(编辑控件必隐藏)", "share-readonly-gate.js");
 
+/* §2026-12-14 按改动分族：--only-changed 时只留依赖本轮改动的闸 + 快闸 + 拿不准的（判定见 _gate-deps.js） */
+let _plan = null;
+if (ONLY_CHANGED) {
+  const mark = gateDeps.readMark();
+  const changed = mark && mark.at ? gateDeps.staleSince(mark.at) : null;
+  _plan = gateDeps.plan({ gateFiles: jobs.map(j => j.file), changed, isStatic: isPureStatic });
+  _plan.changed = changed || [];
+  _plan.prevMark = mark;
+  if (_plan.mode === "changed") {
+    const keep = jobs.filter(j => _plan.run.has(j.file));
+    const skipped = jobs.filter(j => !_plan.run.has(j.file));
+    jobs.length = 0;
+    keep.forEach(j => { j.idx = jobs.length; jobs.push(j); });
+    skipped.forEach(j => { if (j.cleanup) j.cleanup(); });       // 跳过的任务也要删它拼参数时写的临时文件
+    console.log("  ▶ 按改动分族跑：上次绿之后改过的标准件 " + _plan.changed.length + " 个" +
+                (_plan.changed.length ? "（" + _plan.changed.slice(0, 6).map(f => path.basename(f)).join("、") + (_plan.changed.length > 6 ? "…" : "") + "）" : "") +
+                "；跑 " + jobs.length + " 道，跳过 " + skipped.length + " 道（不依赖这些改动）");
+    skipped.forEach(j => console.log("     跳过 " + j.label.slice(0, 40)));
+  } else console.log("  ▶ --only-changed 退回整套全量：" + _plan.why);
+}
+
 /* 交付件逐页自检报告（只做告知，不改总闸判定）：总闸不查用户自己的原型内容，查内容的是这份报告 */
 function deliverableReportNote() {
   const d = process.argv.slice(2).find(a => /\.html?$/i.test(a));
@@ -658,6 +695,16 @@ async function main() {
   /* 助手和纯静态池同时起步：助手编译约 2～4 秒，纯静态闸不需要它 */
   const helperP = startHelper();
   for (const j of jobs) j.lane = laneOf(j.file);
+  /* §2026-12-14 分族跑时主跑道拆成三条（A / C / D）并行，按上次耗时贪心配平（实测两条 150 秒、目标 2 分钟内）。
+     这些闸各自起临时同步服务实例、各自探空闲端口，浏览器开原型都已隔离真 anno-server（52 闸卡着）；
+     万一并行撞资源，只会出【假红】不会出假绿 —— 下面"并行红 → 逐道单跑复验"会兜住（单跑绿才判绿）。
+     整套全量（发布前）不拆，仍按原来的单条主跑道串行。DELIVER_SERIAL=1 时也不拆。 */
+  if (_plan && _plan.mode === "changed" && process.env.DELIVER_SERIAL !== "1") {
+    const tm = gateDeps.readTimings();
+    const aJobs = jobs.filter(j => j.lane === "A").sort((x, y) => (tm[y.file] || 10000) - (tm[x.file] || 10000));
+    const load = { A: 0, C: 0, D: 0 };
+    for (const j of aJobs) { const k = Object.keys(load).sort((x, y) => load[x] - load[y])[0]; j.lane = k; load[k] += tm[j.file] || 10000; }
+  }
   const statics = jobs.filter(j => j.lane === "S");
   const poolP = (async () => {
     const q = statics.slice();
@@ -668,14 +715,14 @@ async function main() {
   if (!ok) {
     _legacy = true;
     console.log("  ⚠ 进程助手没起来 → 退回旧路：单跑道串行 + 旧的全清僵尸（更慢，但不会因为并行出假红）");
-    for (const j of jobs) if (j.lane === "B") j.lane = "A";
+    for (const j of jobs) if (j.lane !== "S") j.lane = "A";
     killZombieChromeLegacy();
   } else {
     const n = await reapOrphansAtStart();             // 启动清一次：只清上一轮崩掉留下的孤儿
     if (n) console.log("  （启动清理：上一轮留下的孤儿浏览器进程 " + n + " 个）");
   }
   const lane = name => (async () => { for (const j of jobs.filter(x => x.lane === name)) await runGate(j); })();
-  await Promise.all([poolP, lane("A"), lane("B")]);
+  await Promise.all([poolP, lane("A"), lane("B"), lane("C"), lane("D")]);
   /* §2026-11-13 并行红 → 单跑复验：三道并行时机器负载高（加上别的会话也在跑浏览器），重闸可能因等待超时假红
      （实测 ㉛ 并行 25.5s 红、单跑 14.1s 绿）。所以红项在所有跑道结束后【逐道单跑】一次——这时没有任何别的闸在跑，
      等于旧版的串行条件。单跑仍红 = 真红，照样判红、照样禁交付；单跑绿也会在报告里点名"并行时红过"，不悄悄吞掉。
@@ -747,10 +794,25 @@ function report(_t0) {
   /* 🔒 绿标记（2026-07-13 加·根治"我没跑全闸就交付"）：
      跑绿 → 写 .deliver-gate-green（含时间戳）；跑红 → 删掉它。
      Stop 钩子据此拦截：标准件比绿标记新 = 改过但没重跑全闸 = 禁止收工。 */
+  /* §2026-12-14 分族跑：绿了写 mode=changed、at=开跑时间、fullAt 沿用上次整套全绿、covered=本轮覆盖的改动；
+     分族跑红了【不删】标记（删了等于从没跑绿过，下次只能整套全量），改过的文件照旧比标记新，收工钩子照拦。 */
+  const partial = _plan && _plan.mode === "changed";
   try {
-    const MARK = path.join(__dirname, ".deliver-gate-green");
-    if (allPass) fs.writeFileSync(MARK, JSON.stringify({ at: Date.now(), iso: new Date().toISOString() }), "utf8");
-    else if (fs.existsSync(MARK)) fs.unlinkSync(MARK);
+    const MARK = gateDeps.MARK;                                 // 默认 qa/.deliver-gate-green
+    if (allPass && partial) {
+      const prev = _plan.prevMark || {};
+      const fullAt = prev.fullAt || (prev.mode !== "changed" ? prev.at : 0) || 0;
+      fs.writeFileSync(MARK, JSON.stringify({ at: RUN_START, iso: new Date(RUN_START).toISOString(), mode: "changed", fullAt,
+        covered: _plan.changed.map(f => path.relative(path.resolve(__dirname, ".."), f).replace(/\\/g, "/")), ran: jobs.length }), "utf8");
+    }
+    else if (allPass) fs.writeFileSync(MARK, JSON.stringify({ at: RUN_START, iso: new Date(RUN_START).toISOString(), mode: "full", fullAt: RUN_START }), "utf8");   // 用开跑时间：跑闸期间别处又改的文件不算被这轮覆盖
+    else if (!partial && fs.existsSync(MARK)) fs.unlinkSync(MARK);
+  } catch (_) {}
+  /* 记每道闸的耗时（含红和超时），下次分族时 < 2 秒的归"总是跑"；同一脚本跑多次取最大 */
+  try {
+    const mx = {};
+    for (const r of rows) { const j = jobs[r.idx]; if (j && r.ms) mx[j.file] = Math.max(mx[j.file] || 0, r.ms); }
+    gateDeps.writeTimings(Object.keys(mx).map(f => ({ file: f, ms: mx[f], ok: true })));
   } catch (_) {}
   console.log("──────────────────────────────────");
   rows.forEach(r => console.log((r.ok ? "  ✓ " : (r.timedOut ? "  ⏱ " : "  ✗ ")) + r.label + (r.ms ? "  (" + (r.ms / 1000).toFixed(1) + "s)" : "") +
@@ -762,7 +824,7 @@ function report(_t0) {
     timed.forEach(r => console.log("  " + (r.ms / 1000).toFixed(1).padStart(6) + "s  [" + r.lane + "] " + r.label.slice(0, 60)));
     const sum = results.reduce((s, r) => s + (r.ms || 0), 0);
     const laneSum = l => results.filter(r => r.lane === l).reduce((s, r) => s + (r.ms || 0), 0) / 1000;
-    console.log("  闸本身合计 " + (sum / 1000).toFixed(1) + "s（S " + laneSum("S").toFixed(1) + " / A " + laneSum("A").toFixed(1) + " / B " + laneSum("B").toFixed(1) +
+    console.log("  闸本身合计 " + (sum / 1000).toFixed(1) + "s（S " + laneSum("S").toFixed(1) + " / A " + laneSum("A").toFixed(1) + " / B " + laneSum("B").toFixed(1) + (laneSum("C") ? " / C " + laneSum("C").toFixed(1) + " / D " + laneSum("D").toFixed(1) : "") +
                 "）／ 总墙钟 " + ((Date.now() - _t0) / 1000).toFixed(1) + "s（三道并行，墙钟≈最长那条跑道）");
   }
   console.log("──────────────────────────────────");
@@ -772,6 +834,7 @@ function report(_t0) {
   const to = rows.filter(r => !r.ok && r.timedOut);
   const realRed = rows.filter(r => !r.ok && !r.timedOut);
   console.log(allPass ? "  交付总闸 全绿 PASS ✅ —— 准予交付" : "  交付总闸 有红 FAIL ❌ —— 禁止交付，先修红的");
+  if (partial) console.log("  （本轮是按改动分族跑：" + jobs.length + " 道。发布到 GitHub 前发布脚本会要求一次整套全量全绿）");
   if (!allPass && _rpaBusy) {
     console.log("  ⚠ 本次跑闸期间有 RPA 抓取并行（pid " + _rpaBusy.pid + " · " + (_rpaBusy.任务 || "") + "）。");
     console.log("     **先无干扰复验一次再动手修**——2026-10-30 实测过一次：并行时 ④ 判红，单跑全绿。");

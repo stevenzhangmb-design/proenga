@@ -217,4 +217,4 @@ async function connect(port = 9222, match) {
   };
   return { send, evalv, url, screenshot, navigate, close, logs, on, allCss };
 }
-module.exports = { connect };
+module.exports = { connect, findChrome };   // findChrome 供 p.js 自起独立无头浏览器复用（只多导出，行为不变）

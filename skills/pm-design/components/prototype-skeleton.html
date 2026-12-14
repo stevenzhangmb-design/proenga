@@ -1,5 +1,7 @@
 <!-- ╔══════════════════════════════════════════════════════════════════════╗
      原型骨架（装配器结构唯一源）· prototype-skeleton · v8.11 （2026-11-10）
+     v9.04（2026-12-14）：整页表单字段可写 setFields（写法与弹窗字段 setFields 一致：{when?, set:{字段名: 值 | {map, def} | '{v}'}}），下拉选了值 / 输入框填完后带出同页别的字段，字段名按 label（中文原文或当前语言）或 key 匹配，被带出的字段仍可手改；不写不变。
+     v9.03（2026-12-14）：顶栏铃铛角标可写 topbar.notifItems=[{flagShow,flagHide}]，角标按当前开关数看得到的条数，开关一变角标跟着变；不写照旧用 notif。
      v9.02（2026-12-14）：整页表单字段写了提示（hint）时，在控件下方显示灰字，和弹窗一致；原来只有上传、图片字段显示。
      v9.01（2026-12-14）：弹窗字段条件显示 showWhen:{f,eq} 的条件值写成多语言时也能匹配（选中值是当前语言文字，按显示文字比较）；原来能匹配的写法不变。
      v9.00（2026-12-13）：设置开关（flag）作用范围补齐，都是可选写法、不写不变：① 整页表单（pageForm）的板块、字段、步骤条（statusSteps）每一步、页脚按钮认 flagShow / flagHide；② 弹窗板块认 flagShow / flagHide；③ 整页表单步骤条按显示出来的步骤编号，表头摘要 summary.status 可写数组 [{t, flagShow/flagHide}] 取第一条该显示的；④ 写死的 HTML 块（首页、消息中心、单元格 HTML 等）里的元素可写 data-flag-show="名:值" / data-flag-hide="名:值"，按标志位显隐。
@@ -4218,7 +4220,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
             </el-table>
             <el-form v-else label-position="top" class="form-grid pf-grid" :class="'cols-'+(sec.cols||3)">
               <el-form-item v-for="(fd,fi) in (sec.fields||[])" :key="fi" v-show="!flagOff(fd)" :label="L(fd.label)" :required="!!fd.required" :error="pfErr(fd)" :class="{'span-2':fd.span===2,'span-3':fd.span===3}"><!-- §v8.83 pfErr：只在页脚按钮写了 validate 并点过之后才有红字，没点过 / 没写 = undefined（原样） -->
-                <el-select v-if="fd.type==='select'" v-model="fd.value" :disabled="!!fd.disabled" :placeholder="phOf(fd.ph, fd.label, 1)"><el-option v-for="o in (fd.options||[])" :key="K(o)" :label="L(o)" :value="K(o)" :title="L(o)"></el-option></el-select>
+                <el-select v-if="fd.type==='select'" v-model="fd.value" :disabled="!!fd.disabled" :placeholder="phOf(fd.ph, fd.label, 1)" @change="pfFieldChange(fd)"><!-- §v9.04 整页字段 setFields：选了值带出同页别的字段（没写 setFields 不做事） --><el-option v-for="o in (fd.options||[])" :key="K(o)" :label="L(o)" :value="K(o)" :title="L(o)"></el-option></el-select>
                 <el-date-picker :range-separator="strictSpec?rngSep():undefined" v-else-if="fd.type==='date'" v-model="fd.value" :type="fd.range?'daterange':'date'" :format="pfDateFmt(fd)" :placeholder="phOf(fd.ph, fd.label, 1)"></el-date-picker><!-- §v8.83 pfDateFmt：没写任何日期格式开关时返回 undefined = Element Plus 默认格式（原样） -->
                 <el-input v-else-if="fd.type==='textarea'" :model-value="pfTxt(fd)" @update:model-value="v=>fd.value=v" type="textarea" :rows="2" :maxlength="fd.max||undefined" :show-word-limit="!!fd.max" :placeholder="phOf(fd.ph, fd.label)"></el-input><!-- §v8.83 初值可写三语对象（pfTxt 按当前语言回显）；fd.max → 限字数并在框内显示计数 -->
                 <div v-else-if="fd.type==='imgCard'" style="display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap"><div style="width:80px;height:80px;border:1px dashed #dcdfe6;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:26px;color:#8c939d;background:#fff;cursor:pointer" @click="msg('选择图片上传（原型演示）')">＋</div><span v-if="fd.hint" class="pf-hint">{{ L(fd.hint) }}</span></div>
@@ -4227,7 +4229,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
                 <!-- §查看/详情只读回显(2026-09-17)：type:'readonly' 值#333·空显 --；type:'tag' 浅蓝药丸(如条形码) -->
                 <div v-else-if="fd.type==='readonly'" class="pf-ro" v-html="L(fd.value) ? cell(fd.value) : '--'"></div>
                 <div v-else-if="fd.type==='tag'" class="pf-ro"><span v-if="L(fd.value)" class="pf-tag">{{ L(fd.value) }}</span><span v-else>--</span></div>
-                <el-input v-else :model-value="pfTxt(fd)" @update:model-value="v=>fd.value=v" :disabled="!!fd.disabled" :placeholder="phOf(fd.ph, fd.label)" :class="{'pf-append-pri': !!(fd.append && fd.append.primary)}"><template v-if="fd.append" #append><el-button @click="fd.append.addRowSec!=null ? pfAddRow(fd.append, fd) : fireBtn(fd.append)">{{ btnLabel(fd.append) }}</el-button></template></el-input>
+                <el-input v-else :model-value="pfTxt(fd)" @update:model-value="v=>fd.value=v" @blur="pfFieldChange(fd)" :disabled="!!fd.disabled" :placeholder="phOf(fd.ph, fd.label)" :class="{'pf-append-pri': !!(fd.append && fd.append.primary)}"><template v-if="fd.append" #append><el-button @click="fd.append.addRowSec!=null ? pfAddRow(fd.append, fd) : fireBtn(fd.append)">{{ btnLabel(fd.append) }}</el-button></template></el-input>
                 <div v-if="fd.hint && fd.type!=='imgCard' && fd.type!=='upload'" class="fd-sub">{{ L(fd.hint) }}</div><!-- §v9.02 整页表单字段提示：控件下方灰字，与弹窗 fd.hint 同样式（上传 / 图片字段原样显示在按钮旁） -->
               </el-form-item>
             </el-form>
@@ -6432,7 +6434,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
           if(!poOrders.value.some(o=>o && o.no===m.pick)){ poQ.value=''; poQApplied.value=''; }
           poGoNo(m.pick); }); }
       document.addEventListener('click', e=>{ if(bellOpen.value && !(e.target && e.target.closest && e.target.closest('.tb-bell-wrap'))) bellOpen.value=false; });
-      const notifCount = computed(()=>{ const n=_tbOf().notif; const base = n!=null ? Number(n) : 0;
+      const notifCount = computed(()=>{ const n=_tbOf().notif, ni=_tbOf().notifItems; const base = Array.isArray(ni) ? ni.filter(x=>!flagOff(x)).length : (n!=null ? Number(n) : 0);   /* §v9.03 topbar.notifItems=[{flagShow,flagHide}] → 角标=当前标志位下看得到的条数（随开关变）；不写照旧用 notif */
         const readN = bellItems.value.filter(m=>m.unread && bellRead[_bellKey(m)]).length;   /* §v8.40（AI）不配 bellMsgs 时 readN=0，与原来一致 */
         return Math.max(0, base - readN); });
       /* §菜单模式：'top'=顶部导航(默认·真系统 某 OMS 模式) / 'side'=左侧栏(经典B端)。用户可切换，选择记忆到 localStorage */
@@ -11120,17 +11122,28 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
       /* §v6.9 弹窗内字段联动：fd.onChange = {target:'区块标题', column:'列名', map:{值:'cost'|'clear'}}
          用在转移开单弹窗：开单类型选「销售单据」→ 商品明细的单价清空（真买卖要手工填价）；
          选「货物转移/货物转移」→ 单价恢复成商品成本（列上的 costDefault）。 */
+      /* §v6.13 setFields 的取值计算（弹窗 dlgFieldChange 与 §v9.04 整页表单 pfFieldChange 共用一份）：
+         all=同表单全部字段，match(字段,名)=按名找字段，next(被带出的字段)=它也写了 setFields 时接着联动 */
+      function setFieldsApply(fd, all, match, next){
+        const v=String(L(fd.value)==null?'':L(fd.value)).trim(); const sp=fd.setFields;
+        const ok = sp.when ? new RegExp(sp.when).test(v) : !!v;
+        if(!ok) return;
+        Object.keys(sp.set||{}).forEach(lbl=>{ const f=all.find(x=>x && match(x,lbl)); if(!f) return; const s=sp.set[lbl];
+          /* §v8.79 值写 '{v}' = 取本字段当前填的值（开票弹窗：【CPF / CNPJ】填 CNPJ → 带进企业资料【CNPJ】）；出处：需求清单第 2560 条。没写 '{v}' 的照旧 */
+          f.value = (s && typeof s==='object' && s.map) ? (s.map[v]!=null ? s.map[v] : (s.def!=null ? s.def : f.value)) : (s==='{v}' ? v : JSON.parse(JSON.stringify(s))); f._err='';
+          if(f.setFields) next(f); }); }
+      /* §v9.04 整页表单（cfg.pageForm）字段 setFields：写法与弹窗 fd.setFields 完全一致，下拉选了 / 输入框填完（失焦）后带出同页别的字段；
+         字段名按 label（中文原文或当前语言）或 key 匹配；被带出的字段之后仍可手改。不写 setFields = 什么都不做（原样）。 */
+      function pfFieldChange(fd, _depth){
+        if(!fd || !fd.setFields || (_depth||0)>=3) return;
+        const pf=curPageForm.value||{}; const all=[].concat(...(pf.sections||[]).map(s=>(s&&s.fields)||[]));
+        setFieldsApply(fd, all, (x,lbl)=>lblIs(x.label,lbl) || (x.key!=null && x.key===lbl), f=>pfFieldChange(f, (_depth||0)+1)); }
       function dlgFieldChange(fd, _depth){
         /* §v6.13 fd.setFields:{when?:'正则', set:{'字段名': 值 | {map:{本字段值:目标值}, def}}} → 这个字段填好/选好后带出别的字段
            （开 55 单据：填邮编 CEP → 带出 州/城市/区/街道；选 州 UF → CFOP 自动 同州 5102 / 跨州 6102）。被带出的字段若也有 setFields，接着联动一层。 */
         if(fd && fd.setFields && (_depth||0)<3){ const dd=(cfg.value.dialogs||{})[dialogName.value];
-          if(dd){ const v=String(L(fd.value)==null?'':L(fd.value)).trim(); const sp=fd.setFields;
-            const ok = sp.when ? new RegExp(sp.when).test(v) : !!v;
-            if(ok){ const all=[].concat(...(dd.sections||[]).map(s=>(s&&s.fields)||[]), Array.isArray(dd.fields)?dd.fields:[]);
-              Object.keys(sp.set||{}).forEach(lbl=>{ const f=all.find(x=>x && lblIs(x.label,lbl)); if(!f) return; const s=sp.set[lbl];
-                /* §v8.79 值写 '{v}' = 取本字段当前填的值（开票弹窗：【CPF / CNPJ】填 CNPJ → 带进企业资料【CNPJ】）；出处：需求清单第 2560 条。没写 '{v}' 的照旧 */
-                f.value = (s && typeof s==='object' && s.map) ? (s.map[v]!=null ? s.map[v] : (s.def!=null ? s.def : f.value)) : (s==='{v}' ? v : JSON.parse(JSON.stringify(s))); f._err='';
-                if(f.setFields) dlgFieldChange(f, (_depth||0)+1); }); } } }
+          if(dd){ const all=[].concat(...(dd.sections||[]).map(s=>(s&&s.fields)||[]), Array.isArray(dd.fields)?dd.fields:[]);
+            setFieldsApply(fd, all, (x,lbl)=>lblIs(x.label,lbl), f=>dlgFieldChange(f, (_depth||0)+1)); } }
         const oc = fd && fd.onChange; if(!oc) return;
         const dd = (cfg.value.dialogs||{})[dialogName.value]; if(!dd) return;
         const mode = (oc.map||{})[String(L(fd.value)||'').trim()]; if(!mode) return;
@@ -12308,7 +12321,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
         /* §v7.0 列表标配三件套 + 自定义列（模板里用到的每一个都必须在这里 return，漏一个组件就崩） */
         showListStd,stdExport,stdCols,stdRefresh,stdExportDo,stdRefreshDo,
         colsDlgOpen,hiddenCols,colsDlgList,colsAllState,colsToggle,colsToggleAll,colsReset,colTreeShown,
-        strictSpec,strictVals,rngSep,pfTxt,pfErr,pfFooter,pfDateFmt,nfOf,doCopy,reviewItems,reviewTotal,curSumRow,sumRowMethod,tbLabel,autoRecalc,pnClosed,qrPick,qrKey,cmpOn,cmpKind,pgSize,curListTools,curFilterRightBtn,curFilterBtnRight,cellPopShow,cellPopHide,curMoreFilter,mfRefEl,setMfRef,comboMatch,mfOpen,mfDraft,mfToggle,mfReset,mfOk,curTotalsPos,curToolsPos,curSortBtn,curTotalsBtn,curHideListTitle,curPrimaryBtn,curPrimaryBtnTop,curListHelp,curSelectable,failMap,bandLv,bandCellStyle,canFire,setFlagSw,flagOff,pfLocked,pfTblRows,pfLookup,pfFv,pfFiltOpts,pfFiltGo,pfFiltReset,pfTblAll,pfOrdOn,pfOrd,pfSideOn,pfSideCur,pfSideGo,pfSideNavStyle,pfSideCls,bandWayOk,doGoto,doDownload,doTransition,dvSearchField,dvHeadState,dvHeadToggle,cbAllState,cbAllToggle,curNoPager,curPageForm,curCustom,curFlowSteps,curEmptyState,curPageBack,curNote,dlgInfoOpen,dlgInfoFoldable,showSelToolbar,msOpen,msKw,msDraft,msVisible,msToggle,msPick,msAllChecked,msSetAll,msSave,msCancel,msSummary,dlgFilterModel,dlgRadio,dlgTables,secTab,secIsTabs,secPanes,secTabsBind,secPaneBind,curQuickFilters,qfOn,qfPick,curListTotals,curColumns,colTree,b64page,goTopItem,pageIn,curActions,curLinkCols,curSelActions,curStatusTabs,curListTitle,curFilters,curAlert,curAlertTitle,
+        strictSpec,strictVals,rngSep,pfTxt,pfErr,pfFooter,pfDateFmt,pfFieldChange,nfOf,doCopy,reviewItems,reviewTotal,curSumRow,sumRowMethod,tbLabel,autoRecalc,pnClosed,qrPick,qrKey,cmpOn,cmpKind,pgSize,curListTools,curFilterRightBtn,curFilterBtnRight,cellPopShow,cellPopHide,curMoreFilter,mfRefEl,setMfRef,comboMatch,mfOpen,mfDraft,mfToggle,mfReset,mfOk,curTotalsPos,curToolsPos,curSortBtn,curTotalsBtn,curHideListTitle,curPrimaryBtn,curPrimaryBtnTop,curListHelp,curSelectable,failMap,bandLv,bandCellStyle,canFire,setFlagSw,flagOff,pfLocked,pfTblRows,pfLookup,pfFv,pfFiltOpts,pfFiltGo,pfFiltReset,pfTblAll,pfOrdOn,pfOrd,pfSideOn,pfSideCur,pfSideGo,pfSideNavStyle,pfSideCls,bandWayOk,doGoto,doDownload,doTransition,dvSearchField,dvHeadState,dvHeadToggle,cbAllState,cbAllToggle,curNoPager,curPageForm,curCustom,curFlowSteps,curEmptyState,curPageBack,curNote,dlgInfoOpen,dlgInfoFoldable,showSelToolbar,msOpen,msKw,msDraft,msVisible,msToggle,msPick,msAllChecked,msSetAll,msSave,msCancel,msSummary,dlgFilterModel,dlgRadio,dlgTables,secTab,secIsTabs,secPanes,secTabsBind,secPaneBind,curQuickFilters,qfOn,qfPick,curListTotals,curColumns,colTree,b64page,goTopItem,pageIn,curActions,curLinkCols,curSelActions,curStatusTabs,curListTitle,curFilters,curAlert,curAlertTitle,
         dvSearch,dvVisRows,bulkEdit,recalcReturn,dlgOk,dlgClose,dlgCancel,dlgBeforeClose,
         actHidden,actTextMode,rowActs,curActionsWidth,fdShow,hintColor,dtShortcuts,optDisabledReason,onCellAct,dvMergeFirst,loading,doSearch,comboPaste,goPanel,panelCountOf,navCount,qfCount,goTab,stCount,stLbl,curSubTabs,subLine,activeSub,goSub,subCount,curHidePanel,tblSpan,renderRows,rowSpan,rowSelectable,rowClass,curFails };
     }

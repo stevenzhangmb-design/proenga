@@ -24,7 +24,7 @@
                                      一场会话问了 106 次；原因是 p.js 以前只看预览，而铁律要求
                                      必须在交付件里验收。现在这 106 次 ≈ 1 次。
                                        node p.js 源.json deliv all
-                                       node p.js 源.json deliv issuing,poret
+                                       node p.js 源.json deliv issuing,poret   （或空格分隔：deliv issuing poret）
                                        node p.js 源.json deliv all --ask "<JS表达式>"
                                        node p.js 源.json deliv all --file <别的.html>   （默认读源里的 _deliverable）
 
@@ -50,7 +50,11 @@
      --click "<文案>"           截图前先点一下这个文字的元素（用来打开弹窗 / 进详情）
      --click2 "<文案>"          再点一下（例：先点「更多」再点「重开发票」）
      --tab "<页签文案>"          点一个页签
-     --port 9423                调试 Chrome 端口（默认 9423，没开会自动拉起）
+     --port <N>                 连这个端口上现成的调试 Chrome（没开会自动拉起）。
+                                不给 = 本进程自己起一个独立无头浏览器（空闲端口·用完关掉·临时目录删掉），
+                                多个命令并行跑互不干扰。
+     --reload                   deliv/render 每页整份重新加载（老行为）；默认交付件只加载一次、后续页应用内切页，
+                                某页切换失败或出 JS 报错时自动退回整份重载那一页。
 ============================================================================ */
 'use strict';
 const fs = require('fs');
@@ -267,14 +271,62 @@ function assemble() {
   console.log('✓ 预览已重装 → ' + OUT + '  (' + (Date.now() - t) + 'ms)');
 }
 
-/* ───────── 连调试 Chrome（截图/渲染共用）───────── */
+/* ───────── 连调试 Chrome（截图/渲染共用）─────────
+   §2026-12-14 不给 --port 时【本进程独占一个无头浏览器】：
+   原来默认大家都连 9423 的同一个标签页，几个检查同时跑时互相把页面切走，抽回来是空结果，
+   只能换端口重试。现在默认：找一个空闲端口 → 自己起无头浏览器（用户目录放临时沙盒）→
+   用完关掉并删目录。给了 --port 才连那个端口上现成的浏览器（老行为，比如要看登录态的场景）。 */
+function freePort() {
+  return new Promise((res, rej) => {
+    const srv = require('net').createServer();
+    srv.unref(); srv.on('error', rej);
+    srv.listen(0, '127.0.0.1', () => { const p = srv.address().port; srv.close(() => res(p)); });
+  });
+}
+let _own = null;   // { child, profile } —— 本进程自己起的无头浏览器
+function killOwnBrowser() {
+  if (!_own) return; const o = _own; _own = null;
+  try {
+    if (process.platform === 'win32') execFileSync('taskkill', ['/PID', String(o.child.pid), '/T', '/F'], { stdio: 'ignore' });
+    else o.child.kill('SIGKILL');
+  } catch (_) {}
+  /* 浏览器刚被杀时文件还被占着（实测立刻删报 EPERM、隔 0.1~0.5 秒就能删）。
+     这里可能在 exit 钩子里跑，只能同步等：每 150ms 重试一次，最多约 6 秒。 */
+  const nap = ms => { try { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); } catch (_) {} };
+  for (let i = 0; i < 40 && fs.existsSync(o.profile); i++) {
+    try { fs.rmSync(o.profile, { recursive: true, force: true }); } catch (_) {}
+    if (fs.existsSync(o.profile)) nap(150);
+  }
+}
+async function launchOwnBrowser() {
+  const sb = require(path.join(HERE, '..', '_shared', 'qa', '_tmp-sandbox.js'));   // 临时文件铁律：落沙盒，退出自动删
+  const chrome = (() => { try { return require(path.join(HERE, '..', 'rpa', '_cdp.js')).findChrome(); } catch (_) { return null; } })();
+  if (!chrome) throw new Error('找不到 Chrome/Edge，请设 CHROME_PATH 环境变量');
+  const port = await freePort();
+  const profile = fs.mkdtempSync(path.join(sb.sandboxDir() || require('os').tmpdir(), 'pjs-chrome-'));
+  const child = spawn(chrome, ['--headless=new', '--remote-debugging-port=' + port, '--user-data-dir=' + profile,
+    '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--disable-extensions',
+    '--window-size=1680,1050', 'about:blank'], { stdio: 'ignore' });
+  child.on('error', () => {});
+  _own = { child, profile };
+  process.on('exit', killOwnBrowser);   // 崩了/提前 exit 也不留浏览器进程
+  /* 等它真的有页面目标再连（不然 _cdp.connect 两秒找不到会去拉另一个带持久档案的浏览器） */
+  for (let i = 0; i < 150; i++) {
+    try { const r = await fetch('http://127.0.0.1:' + port + '/json/list'); if (r.ok && (await r.json()).some(x => x.type === 'page')) return port; } catch (_) {}
+    await new Promise(z => setTimeout(z, 200));
+  }
+  killOwnBrowser();
+  throw new Error('自起的无头浏览器 30 秒内没就绪（端口 ' + port + '）');
+}
 async function getClient() {
   const { connect } = require(path.join(HERE, '..', 'rpa', '_cdp.js'));
-  const port = Number(flags.port || 9423);
   /* §2026-10-14：`_cdp.connect()` 自己就会「连不上→拉一个 Chrome→最多等 30 秒」（2026-10-13 下沉的）。
      这里原本还有一段「再 spawn launch.js、再死等 6 秒、再 connect」——现在是死代码：
      connect 成功时根本到不了，connect 失败时等于白等 6 秒 + 多开一个浏览器。删掉。 */
+  const port = (flags.port && flags.port !== true) ? Number(flags.port) : await launchOwnBrowser();
   const c = await connect(port);
+  const _close = c.close;
+  c.close = () => { _close(); killOwnBrowser(); };
   const W = Number(flags.w || 1680), H = Number(flags.h || 1050);
   await c.send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
   return c;
@@ -419,6 +471,7 @@ async function renderReport(ids, opt) {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   try { await c.send('Page.addScriptToEvaluateOnNewDocument', { source: ERRHOOK }); } catch (_) {}
   /* ids 传 all → 先打开一次，从 PAGECFG 读全部页 id（省掉"先查有哪些页"那一次往返） */
+  let preloaded = false;   // 读 all 时已经把交付件打开了，后面直接应用内切页，不再重载
   if (ids.length === 1 && String(ids[0]).toLowerCase() === 'all') {
     await c.send('Page.navigate', { url: 'file:///' + TGT.replace(/\\/g, '/') });
     let keys = null;
@@ -430,42 +483,100 @@ async function renderReport(ids, opt) {
     ids = String(keys || '').split(',').filter(Boolean);
     if (!ids.length) { console.error('✗ 没读到 PAGECFG 页面清单（文件没渲染出来？）'); await c.close(); return 1; }
     console.log('共 ' + ids.length + ' 页：' + ids.join(' '));
+    preloaded = true;
   }
   if (!ids.length) { console.error('✗ 要给页 id（或 all）'); await c.close(); return 1; }
-  let bad = 0;
-  for (const id of ids) {
-    const t0 = Date.now();
-    const url = 'file:///' + TGT.replace(/\\/g, '/') + '?page=' + id;
-    await c.send('Page.navigate', { url: 'about:blank' }); await sleep(120);   // 先清掉上一页，杜绝轮询误读旧 DOM
-    await c.send('Page.navigate', { url }); await c.send('Page.bringToFront', {});
-    /* 两段式等待（2026-10-10 修误报）：
-       原来只有一个 ~6s 的总预算，轮询条件还是"出现**丰富**内容"才算完。11MB 的大原型
-       （发票系统 3.6MB project-data → 11MB HTML）在这台机器上要 ~10s 才挂得上 Vue，于是
-       每一页都被判「❌ #app 没有内容 —— Vue 没挂上」——**而真浏览器里好好的**。
-       假红比不报更糟：它会训练我忽略这道闸。
-       现在拆成：① 先只等"挂上了没"（#app 有子节点），预算按产物大小放宽，最多 30s；
-       ② 挂上之后再等"内容渲染丰富"，仍是原来的 6s 预算。快页速度不变。 */
-    const bigMs = Math.min(30000, 6000 + Math.round((fs.statSync(TGT).size / (1024 * 1024)) * 1800));
-    let mounted = false;
+  const tAll = Date.now();
+  const bigMs = Math.min(30000, 6000 + Math.round((fs.statSync(TGT).size / (1024 * 1024)) * 1800));
+  /* 两段式等待（2026-10-10 修误报）：
+     原来只有一个 ~6s 的总预算，轮询条件还是"出现**丰富**内容"才算完。11MB 的大原型
+     （发票系统 3.6MB project-data → 11MB HTML）在这台机器上要 ~10s 才挂得上 Vue，于是
+     每一页都被判「❌ #app 没有内容 —— Vue 没挂上」——**而真浏览器里好好的**。
+     假红比不报更糟：它会训练我忽略这道闸。
+     现在拆成：① 先只等"挂上了没"（#app 有子节点），预算按产物大小放宽，最多 30s；
+     ② 挂上之后再等"内容渲染丰富"，仍是原来的 6s 预算。快页速度不变。 */
+  const waitMounted = async () => {
     for (let i = 0, n = Math.ceil(bigMs / 150); i < n; i++) {
       await sleep(150);
-      try { mounted = !!(await c.evalv("!!(document.readyState==='complete'&&document.querySelector('#app *'))")); } catch (_) {}
-      if (mounted) break;
+      let ok = false;
+      try { ok = !!(await c.evalv("!!(document.readyState==='complete'&&document.querySelector('#app *'))")); } catch (_) {}
+      if (ok) return true;
     }
-    let ready = false;
-    for (let i = 0; i < 50 && mounted; i++) {
+    return false;
+  };
+  const waitRich = async () => {   // 沿用原「内容丰富」判定
+    for (let i = 0; i < 50; i++) {
       await sleep(120);
       let sig = 0;
       try { sig = await c.evalv("(function(){try{if(document.readyState!=='complete')return 0;if(!document.querySelector('#app *'))return 0;return document.querySelectorAll('.el-table__body tr,.el-table__header th,.el-form-item,.page-form,.stat-card,.dv-sec,.search-box .el-input__wrapper,.search-box .el-select__wrapper').length||'shell';}catch(e){return 0;}})()"); } catch (_) {}
-      if (sig && sig !== 'shell') { ready = true; break; }
+      if (sig && sig !== 'shell') return true;
+    }
+    return false;
+  };
+  /* §2026-12-14 应用内切页：调骨架 Vue 根实例的 go(页id)（页属于别的系统时走 goSys 先切系统，
+     与 ?page= 深链的落点一致）；等 Vue 刷新完再返回。返回 'ok' 或失败原因。 */
+  const goInApp = async (id) => {
+    const js = "(function(id){try{" +
+      "var a=document.querySelector('#app'),app=a&&a.__vue_app__;if(!app)return 'no-app';" +
+      "var vm=(app._instance||app._container._vnode.component).proxy;if(!vm||typeof vm.go!=='function')return 'no-go';" +
+      "var pg=String(id).split('@')[0];if(window.PAGECFG&&!PAGECFG[pg])return 'no-page';" +
+      "var sk='';var walk=function(items,k){(items||[]).forEach(function(x){if(sk||!x)return;" +
+      "if(Array.isArray(x)){if(String(x[0]).split('@')[0]===pg)sk=k;}else{if(x.id&&String(x.id).split('@')[0]===pg)sk=k;if(x.items)walk(x.items,k);}});};" +
+      "var sl=[];try{sl=(vm.systems||[]).map(function(s){return s&&s.key;}).filter(Boolean);}catch(e){}" +
+      "if(typeof vm.navOf==='function')sl.forEach(function(k){if(!sk)walk(vm.navOf(k),k);});" +
+      "if(!sk&&window.PAGECFG&&PAGECFG[pg]&&PAGECFG[pg].sys)sk=PAGECFG[pg].sys;" +
+      "if(sk&&sk!==vm.currentSystem&&typeof vm.goSys==='function')vm.goSys(sk,id);else vm.go(id);" +
+      "window.scrollTo(0,0);" +
+      "return vm.$nextTick().then(function(){return new Promise(function(r){requestAnimationFrame(function(){r(vm.currentPage===pg?'ok':('落在 '+vm.currentPage));});});});" +
+      "}catch(e){return 'err:'+e.message;}})(" + JSON.stringify(String(id)) + ")";
+    try { return String(await c.evalv(js, true)); } catch (e) { return 'err:' + e.message; }
+  };
+  const errCount = async () => { try { return Number(await c.evalv('(window.__ERRS__||[]).length')) || 0; } catch (_) { return 0; } };
+  /* 整份重新加载这一页（老办法·也是兜底）：about:blank 清旧 DOM → 打开 ?page= → 等挂载 → 再用 go() 确保落在目标页
+     （?page= 常落到默认页，2026-12-14 实测） */
+  const fullLoad = async (id) => {
+    await c.send('Page.navigate', { url: 'about:blank' }); await sleep(120);   // 先清掉上一页，杜绝轮询误读旧 DOM
+    await c.send('Page.navigate', { url: 'file:///' + TGT.replace(/\\/g, '/') + '?page=' + id }); await c.send('Page.bringToFront', {});
+    const mounted = await waitMounted();
+    const g = mounted ? await goInApp(id) : '未挂载';
+    const ready = mounted ? await waitRich() : false;
+    return { mounted, ready, go: g };
+  };
+  const RELOAD = !!flags.reload;   // --reload：每页整份重载（老行为）
+  let loaded = false;              // 交付件是否已经加载并挂载在当前标签页里
+  if (preloaded && !RELOAD) loaded = await waitMounted();
+  console.log(RELOAD ? '模式：每页整份重载（--reload）' : '模式：交付件只加载一次，后续页应用内切换');
+  let bad = 0;
+  for (const id of ids) {
+    const t0 = Date.now();
+    let how = '', mounted = false, ready = false, errBase = 0, offTarget = '';
+    if (loaded && !RELOAD) {
+      errBase = await errCount();
+      const g = await goInApp(id);
+      if (g === 'ok') {
+        ready = await waitRich(); mounted = true;
+        if (await errCount() > errBase) how = 'JS 报错';
+        else if (!ready) how = '内容没渲染出来';
+      } else how = '跳转失败（' + g + '）';
+      if (how) { console.log('  · 【' + id + '】应用内切换' + how + '，改为整份重载这一页'); }
+      else how = 'inapp';
+    }
+    if (how !== 'inapp') {
+      const fl = await fullLoad(id);
+      mounted = fl.mounted; ready = fl.ready; errBase = 0;
+      loaded = mounted;
+      if (mounted && fl.go !== 'ok') offTarget = fl.go;
+      how = 'reload';
     }
     await sleep(ready ? 300 : 600);   // 让 EP 组件/过渡落定；没探到真实内容就多等一会再尽力抽
     let r;
     try { r = await c.evalv(EXTRACT); } catch (e) { console.log('【' + id + '】抽取失败：' + e.message); bad++; continue; }
     if (!r) { console.log('【' + id + '】没抽到（页面空白？）'); bad++; continue; }
+    if (errBase && r.errs) { try { r.errs = await c.evalv('(window.__ERRS__||[]).slice(' + errBase + ',' + (errBase + 12) + ')'); } catch (_) {} }   // 只报本页新增的报错
     const list = (t, a) => { if (a && a.length) console.log('  ' + t.padEnd(8) + a.join(' | ')); };
     console.log('\n【' + id + '】真实渲染结果：');
     let pageBad = 0;
+    if (offTarget) { console.log('  ❌ 没能切到这一页（' + offTarget + '），下面抽到的不是目标页的内容'); pageBad++; }
     if (!r.mounted) {
       /* 2026-10-10：光说"没挂上"没法查。把等了多久、当时 readyState / #app 子节点数、
          以及 URL 一起打出来 —— 区分"真崩了"和"闸等得不够久"。 */
@@ -490,10 +601,12 @@ async function renderReport(ids, opt) {
       console.log('  ❓ ' + (av === null || av === undefined ? '(空)' : String(av)).slice(0, 400));
     }
     const secs = ((Date.now() - t0) / 1000).toFixed(1);
-    if (!pageBad) console.log('  ✅ 渲染正常（已挂载·无报错·无横向溢出）· ' + secs + 's');
-    else console.log('  —— 本页 ' + pageBad + ' 项异常 · ' + secs + 's');
+    const viaTxt = how === 'inapp' ? '应用内切页' : '整份加载';
+    if (!pageBad) console.log('  ✅ 渲染正常（已挂载·无报错·无横向溢出）· ' + secs + 's · ' + viaTxt);
+    else console.log('  —— 本页 ' + pageBad + ' 项异常 · ' + secs + 's · ' + viaTxt);
     bad += pageBad;
   }
+  console.log('\n合计 ' + ids.length + ' 页 · ' + ((Date.now() - tAll) / 1000).toFixed(1) + 's');
   await c.send('Emulation.clearDeviceMetricsOverride', {});
   await c.close();
   return bad;
@@ -519,7 +632,7 @@ async function renderReport(ids, opt) {
     let tgt = (flags.file && flags.file !== true) ? String(flags.file) : null;
     if (!tgt) { try { tgt = load()._deliverable; } catch (_) {} }
     if (!tgt) { console.error('✗ 源 JSON 里没有 "_deliverable"，也没给 --file <交付件.html>'); process.exit(1); }
-    const ids = String(pos[0] || 'all').split(',').filter(Boolean);
+    const ids = (pos.length ? pos.join(',') : 'all').split(',').map(x => x.trim()).filter(Boolean);   // 页 id 可逗号或空格分隔
     console.log('交付件：' + tgt);
     const bad = await renderReport(ids, { target: path.resolve(tgt), ask: (flags.ask && flags.ask !== true) ? String(flags.ask) : null });
     process.exit(bad ? 1 : 0);

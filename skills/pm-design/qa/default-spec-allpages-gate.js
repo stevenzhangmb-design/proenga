@@ -25,7 +25,8 @@
        D3 弹窗控件外高 32、内高 30                                                §7.9
        W1 整页表单 label 在控件上方、控件宽 400、列步进 448                       §7.8
    用法：
-     node default-spec-allpages-gate.js <交付件.html> [project-data.json] [--pages a,b] [--warn-only] [--no-dialogs]
+     node default-spec-allpages-gate.js <交付件.html> [project-data.json] [--pages a,b] [--warn-only] [--no-dialogs] [--jobs N]
+       --jobs N（或环境变量 DSA_TABS）：一个浏览器开 N 个窗口并行实测，默认核数一半、2～8 个；--jobs 1 串行
      node default-spec-allpages-gate.js --self-test     用随包样例交付件现装一份，验“不误报 + 每条规则都抓得到”
    什么时候判红（2026-12-07 用户铁律「选了默认 UI 规范就必须按默认规范，我用和安装包用户用都一样」）：
      project-data 的设计选择（四问第①问）记录为默认 UI 规范（choice.ui==='default'）且不是 1:1 复刻 → 有偏离就红；
@@ -297,7 +298,7 @@ function listenFree(server) {
 async function launchChrome(ud) {
   const portFile = path.join(ud, 'DevToolsActivePort');
   const ch = spawn(CHROME, ['--headless=new', '--disable-gpu', '--no-first-run', '--hide-scrollbars', '--window-size=1680,1050',
-    '--force-device-scale-factor=1', '--remote-debugging-port=0', '--user-data-dir=' + ud, 'about:blank'], { stdio: 'ignore' });
+    '--force-device-scale-factor=1', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--remote-debugging-port=0', '--user-data-dir=' + ud, 'about:blank'], { stdio: 'ignore' });
   ch.on('error', () => {});
   for (let i = 0; i < 100; i++) {
     await sleep(150);
@@ -310,7 +311,15 @@ async function launchChrome(ud) {
   throw new Error('无头浏览器没起来');
 }
 
+/* §2026-12-14 并行（根治「上千页的原型，这一道逐页 + 逐弹窗实测串行跑十几分钟，占了整轮后台体检的大头」）：
+   一个浏览器开 TABS 个独立前台窗口（newWindow，不是后台标签页：后台标签页 CSS 过渡/定时器会被降速，
+   而本闸要打开弹窗、点分页下拉，依赖过渡跑完），页面放共享队列，哪个窗口空了领下一页。
+   每个窗口自己加载交付件、自己切页、自己开关弹窗，互不干扰；结果按页面原顺序汇总，报告格式不变。
+   同一个弹窗配置多页共用时仍只量一次（谁先碰到谁量），所以并行时这类偏离可能记在另一张共用它的页上，规则和条数不变。
+   窗口数：--jobs N 或环境变量 DSA_TABS（默认核数一半、2～8 个）；--jobs 1 = 串行。 */
+const DSA_TABS_DEFAULT = Math.min(8, Math.max(2, Math.floor(os.cpus().length / 2)));   // 默认核数一半、2～8 个
 async function audit(deliv, opts) {
+  const tabsWanted = Math.max(1, Math.min(8, parseInt(opts.jobs || process.env.DSA_TABS || '', 10) || DSA_TABS_DEFAULT));
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsa-'));
   const local = path.join(dir, 'deliv.html');
   fs.copyFileSync(deliv, local);
@@ -319,37 +328,65 @@ async function audit(deliv, opts) {
     fs.readFile(f, (e, d) => { if (e) { rs.writeHead(404); rs.end(); return; } rs.writeHead(200, { 'Content-Type': 'text/html;charset=utf-8' }); rs.end(d); });
   });
   const port = await listenFree(server);
-  let ch = null, ws = null;
+  let ch = null;
+  const socks = [];
   const findings = [], visited = [], notes = [], seenDlg = new Set();
+  const ROOT = `(function(){var a=document.querySelector('#app');return a&&((a.__vue_app__&&a.__vue_app__._instance&&a.__vue_app__._instance.proxy)||(a._vnode&&a._vnode.component&&a._vnode.component.proxy));})()`;
   try {
     const L = await launchChrome(path.join(dir, 'ud')); ch = L.ch;
-    ws = new WebSocket(L.tab.webSocketDebuggerUrl);
-    await new Promise((r, j) => { ws.onopen = r; ws.onerror = () => j(new Error('调试通道连不上')); });
-    let id = 0; const pend = {};
-    ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id && pend[d.id]) { pend[d.id](d); delete pend[d.id]; } };
-    const send = (m, p = {}) => new Promise((r, j) => { const i = ++id; const tm = setTimeout(() => { delete pend[i]; j(new Error('浏览器 60 秒没响应：' + m)); }, 60000); pend[i] = d => { clearTimeout(tm); r(d); }; ws.send(JSON.stringify({ id: i, method: m, params: p })); });
-    const evalv = async e => { const r = await send('Runtime.evaluate', { expression: e, returnByValue: true, awaitPromise: true }); return r.result && r.result.result ? r.result.result.value : undefined; };
-    await send('Page.enable'); await require('./_anno-isolate').isolateAnnoServer(send); /* 隔离真 anno-server(3799)：防标注层回写用户原型 */
-    await send('Runtime.enable');
-    await send('Emulation.setDeviceMetricsOverride', { width: 1680, height: 1050, deviceScaleFactor: 1, mobile: false });
-    const settle = async (n, gap) => { let last = -1, st = 0; for (let i = 0; i < n; i++) { await sleep(gap); const len = await evalv(`(document.body.innerText||'').replace(/\\s/g,'').length`); if (len === last) { st++; if (st >= 2) return; } else { last = len; st = 0; } } };
-    await send('Page.navigate', { url: `http://127.0.0.1:${port}/deliv.html` });
-    for (let i = 0; i < 400; i++) { await sleep(150); if (await evalv(`!!(window.PAGECFG&&Object.keys(window.PAGECFG).length&&document.querySelector('#app')&&document.querySelector('#app').childElementCount)`) === true) break; }
-    await settle(40, 150);
-    const ROOT = `(function(){var a=document.querySelector('#app');return a&&((a.__vue_app__&&a.__vue_app__._instance&&a.__vue_app__._instance.proxy)||(a._vnode&&a._vnode.component&&a._vnode.component.proxy));})()`;
-    const hasRoot = await evalv(`!!${ROOT}&&typeof ${ROOT}.go==='function'`);
+    const dport = parseInt(fs.readFileSync(path.join(dir, 'ud', 'DevToolsActivePort'), 'utf8').split(/\r?\n/)[0], 10) || 0;
+    /* 一个窗口 = 一条调试连接；打开并加载交付件、等挂载 */
+    const openWin = async wsUrl => {
+      const ws = new WebSocket(wsUrl); socks.push(ws);
+      await new Promise((r, j) => { ws.onopen = r; ws.onerror = () => j(new Error('调试通道连不上')); });
+      let id = 0; const pend = {};
+      ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id && pend[d.id]) { pend[d.id](d); delete pend[d.id]; } };
+      const send = (m, p = {}) => new Promise((r, j) => { const i = ++id; const tm = setTimeout(() => { delete pend[i]; j(new Error('浏览器 60 秒没响应：' + m)); }, 60000); pend[i] = d => { clearTimeout(tm); r(d); }; ws.send(JSON.stringify({ id: i, method: m, params: p })); });
+      const evalv = async e => { const r = await send('Runtime.evaluate', { expression: e, returnByValue: true, awaitPromise: true }); return r.result && r.result.result ? r.result.result.value : undefined; };
+      await send('Page.enable'); await require('./_anno-isolate').isolateAnnoServer(send); /* 隔离真 anno-server(3799)：防标注层回写用户原型 */
+      await send('Runtime.enable');
+      await send('Emulation.setDeviceMetricsOverride', { width: 1680, height: 1050, deviceScaleFactor: 1, mobile: false });
+      await send('Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => {});
+      const settle = async (n, gap) => { let last = -1, st = 0; for (let i = 0; i < n; i++) { await sleep(gap); const len = await evalv(`(document.body.innerText||'').replace(/\\s/g,'').length`); if (len === last) { st++; if (st >= 2) return; } else { last = len; st = 0; } } };
+      await send('Page.navigate', { url: `http://127.0.0.1:${port}/deliv.html` });
+      for (let i = 0; i < 400; i++) { await sleep(150); if (await evalv(`!!(window.PAGECFG&&Object.keys(window.PAGECFG).length&&document.querySelector('#app')&&document.querySelector('#app').childElementCount)`) === true) break; }
+      await settle(40, 150);
+      return { evalv, settle };
+    };
+    const newWinWs = async () => {
+      const ver = await (await fetch(`http://127.0.0.1:${dport}/json/version`)).json();
+      const b = new WebSocket(ver.webSocketDebuggerUrl);
+      await new Promise((r, j) => { b.onopen = r; b.onerror = () => j(new Error('调试通道连不上')); });
+      const tid = await new Promise((r, j) => {
+        const tm = setTimeout(() => j(new Error('浏览器 60 秒没响应：Target.createTarget')), 60000);
+        b.onmessage = m => { const d = JSON.parse(m.data); if (d.id === 1) { clearTimeout(tm); d.error ? j(new Error(d.error.message)) : r(d.result.targetId); } };
+        b.send(JSON.stringify({ id: 1, method: 'Target.createTarget', params: { url: 'about:blank', newWindow: true } }));
+      });
+      try { b.close(); } catch (_) {}
+      return `ws://127.0.0.1:${dport}/devtools/page/${tid}`;
+    };
+
+    const W0 = await openWin(L.tab.webSocketDebuggerUrl);
+    const hasRoot = await W0.evalv(`!!${ROOT}&&typeof ${ROOT}.go==='function'`);
     if (!hasRoot) throw new Error('取不到原型根实例（不是骨架装配的原型，或骨架版本太旧）');
-    let pages = await evalv(`Object.keys(window.PAGECFG||{})`) || [];
+    let pages = await W0.evalv(`Object.keys(window.PAGECFG||{})`) || [];
     if (opts.pages) { const miss = opts.pages.filter(p => !pages.includes(p)); if (miss.length) notes.push('--pages 指定了不存在的页：' + miss.join(', ')); pages = pages.filter(p => opts.pages.includes(p)); }
-    const runMeasure = async (scopeSel) => await evalv(`(${MEASURE})(${JSON.stringify(SPEC)}, ${JSON.stringify(scopeSel || '')})`) || [];
-    for (const pg of pages) {
+    const nWin = Math.max(1, Math.min(tabsWanted, pages.length || 1));
+    const wins = [W0];
+    /* 其余窗口并行打开（各自冷加载一次交付件） */
+    wins.push(...await Promise.all(Array.from({ length: nWin - 1 }, async () => openWin(await newWinWs()))));
+
+    /* 单页实测（原逐页循环体，原样搬进来；每页结果先放自己格子里，最后按页面原顺序汇总） */
+    const doPage = async (W, pg, out) => {
+      const { evalv, settle } = W;
+      const runMeasure = async (scopeSel) => await evalv(`(${MEASURE})(${JSON.stringify(SPEC)}, ${JSON.stringify(scopeSel || '')})`) || [];
       const ok = await evalv(`(function(){try{var r=${ROOT};r.go(${JSON.stringify(pg)});return r.currentPage===${JSON.stringify(pg)};}catch(e){return 'ERR '+e.message;}})()`);
-      if (ok !== true) { notes.push('页「' + pg + '」切不过去（' + ok + '），没验'); continue; }
+      if (ok !== true) { out.notes.push('页「' + pg + '」切不过去（' + ok + '），没验'); return; }
       await settle(25, 120);
       const title = await evalv(`(function(){var r=${ROOT};var c=r.cfg||{};var t=c.title||c.name||'';if(t&&typeof t==='object')t=t.zh||t.en||Object.values(t)[0];return String(t||'');})()`) || '';
       const tag = pg + (title ? '（' + title + '）' : '');
-      visited.push(pg);
-      (await runMeasure('')).forEach(f => findings.push(Object.assign({ page: tag }, f)));
+      out.visited = true;
+      (await runMeasure('')).forEach(f => out.findings.push(Object.assign({ page: tag }, f)));
       /* P2 分页条数：点开第一个分页的条数下拉读选项 */
       const opened = await evalv(`(function(){var p=[].slice.call(document.querySelectorAll('.el-pagination .el-pagination__sizes .el-select__wrapper, .el-pagination .el-pagination__sizes .el-input__wrapper')).filter(function(e){return e.getBoundingClientRect().width>0&&!e.closest('.el-dialog');})[0]; if(!p) return false; p.click(); return true;})()`);
       if (opened) {
@@ -357,30 +394,36 @@ async function audit(deliv, opts) {
         const sizes = await evalv(`(function(){var it=[].slice.call(document.querySelectorAll('.el-select-dropdown__item')).filter(function(e){var r=e.getBoundingClientRect();return r.width>0&&r.height>0;});return it.map(function(e){return (e.innerText||'').replace(/\\D+/g,'');}).filter(Boolean).join(',');})()`);
         await evalv(`(function(){var p=[].slice.call(document.querySelectorAll('.el-pagination .el-pagination__sizes .el-select__wrapper, .el-pagination .el-pagination__sizes .el-input__wrapper')).filter(function(e){return e.getBoundingClientRect().width>0&&!e.closest('.el-dialog');})[0]; if(p) p.click();})()`); /* 再点一次收起下拉，免得残留到下一页 */
         await sleep(150);
-        if (sizes && sizes !== SPEC.pgSizes) findings.push({ page: tag, rule: 'P2', where: '分页', msg: '每页条数是 ' + sizes.split(',').join(' / ') + '，规范是 10 / 25 / 50 / 100' });
+        if (sizes && sizes !== SPEC.pgSizes) out.findings.push({ page: tag, rule: 'P2', where: '分页', msg: '每页条数是 ' + sizes.split(',').join(' / ') + '，规范是 10 / 25 / 50 / 100' });
       }
-      if (opts.noDialogs) continue;
+      if (opts.noDialogs) return;
       const dlgs = await evalv(`(function(){var r=${ROOT};var c=r.cfg||{};var n=Object.keys(c.dialogs||{});if(c.formDialog)n.push('@form');return n;})()`) || [];
       for (const dn of dlgs.slice(0, 40)) {
-        /* 同一个弹窗配置被多页共用时只量一次（报在第一次出现的页上），不重复刷屏 */
+        /* 同一个弹窗配置被多页共用时只量一次，不重复刷屏（取 dkey 后到 add 之间没有 await，多窗口也不会重复量） */
         const dkey = await evalv(`(function(){try{var r=${ROOT};var c=r.cfg||{};var d=${JSON.stringify(dn)}==='@form'?c.formDialog:(c.dialogs||{})[${JSON.stringify(dn)}];return ${JSON.stringify(dn)}+'|'+JSON.stringify(d).length+'|'+JSON.stringify(d&&d.title||'');}catch(e){return ${JSON.stringify(dn)};}})()`);
         if (seenDlg.has(dkey)) continue;
         seenDlg.add(dkey);
-        const st =await evalv(`(function(){try{var r=${ROOT};if(${JSON.stringify(dn)}==='@form'){r.formVisible=true;}else{r.dlgRow=null;r.dialogName=${JSON.stringify(dn)};}return true;}catch(e){return 'ERR '+e.message;}})()`);
-        if (st !== true) { notes.push('页「' + pg + '」弹窗「' + dn + '」打不开（' + st + '）'); continue; }
+        const st = await evalv(`(function(){try{var r=${ROOT};if(${JSON.stringify(dn)}==='@form'){r.formVisible=true;}else{r.dlgRow=null;r.dialogName=${JSON.stringify(dn)};}return true;}catch(e){return 'ERR '+e.message;}})()`);
+        if (st !== true) { out.notes.push('页「' + pg + '」弹窗「' + dn + '」打不开（' + st + '）'); continue; }
         await sleep(450);
         const there = await evalv(`[].slice.call(document.querySelectorAll('.el-dialog')).some(function(e){var r=e.getBoundingClientRect();return r.width>0&&r.height>0;})`);
-        if (!there) { notes.push('页「' + pg + '」弹窗「' + dn + '」设了打开但没出现（可能要先选行），没验'); }
+        if (!there) { out.notes.push('页「' + pg + '」弹窗「' + dn + '」设了打开但没出现（可能要先选行），没验'); }
         else {
           const dTitle = await evalv(`(function(){var d=[].slice.call(document.querySelectorAll('.el-dialog')).filter(function(e){return e.getBoundingClientRect().width>0;}).pop();var t=d&&d.querySelector('.el-dialog__title');return t?(t.innerText||'').trim():'';})()`) || '';
-          (await runMeasure('.el-dialog')).forEach(f => findings.push(Object.assign({ page: tag, dialog: (dTitle || dn) }, f)));
+          (await runMeasure('.el-dialog')).forEach(f => out.findings.push(Object.assign({ page: tag, dialog: (dTitle || dn) }, f)));
         }
         await evalv(`(function(){try{var r=${ROOT};r.dialogName='';r.formVisible=false;}catch(e){}})()`);
         await sleep(200);
       }
-    }
+    };
+    const slots = pages.map(() => ({ visited: false, findings: [], notes: [] }));
+    let next = 0;
+    await Promise.all(wins.map(W => (async () => {
+      for (;;) { const k = next++; if (k >= pages.length) return; await doPage(W, pages[k], slots[k]); }
+    })()));
+    pages.forEach((pg, k) => { const s = slots[k]; if (s.visited) visited.push(pg); findings.push(...s.findings); notes.push(...s.notes); });
   } finally {
-    try { ws && ws.close(); } catch (_) {}
+    for (const ws of socks) { try { ws.close(); } catch (_) {} }
     try { server.close(); } catch (_) {}
     await new Promise(r => { let done = false; const fin = () => { if (!done) { done = true; r(); } }; if (!ch) return fin(); try { ch.once('exit', fin); ch.kill(); } catch (_) { fin(); } setTimeout(fin, 5000); });
     try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 8, retryDelay: 300 }); } catch (_) {}
@@ -526,7 +569,7 @@ async function selfTest() {
   if (!/^zh/i.test(ap.locale)) { SPEC.dateSep = ''; console.log('  ⚠ 默认语言不是中文（' + ap.locale + '），日期分隔符只在中文界面核对，本次不验'); }
   const pages = flag('--pages') ? flag('--pages').split(',').map(s => s.trim()).filter(Boolean) : null;
   const t0 = Date.now();
-  const res = await audit(deliv, { pages, noDialogs: argv.includes('--no-dialogs') });
+  const res = await audit(deliv, { pages, noDialogs: argv.includes('--no-dialogs'), jobs: flag('--jobs') });
   const exr = applyExceptions(res.findings, pd);
   res.findings = exr.kept;
   report(res);

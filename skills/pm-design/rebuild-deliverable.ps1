@@ -47,7 +47,12 @@ Write-Output "交付件目标 = $Out"
 node (Join-Path $here "qa\prototype-quality-gate.js") $ProjectData
 if ($LASTEXITCODE -ne 0) { Write-Error "原型质量闸未过 —— 不生成交付件，按上面红项补齐（规则见 SKILL.md「原型质量铁律」）"; exit 1 }
 
-$tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("_deliv_bld_" + (Get-Random) + ".html")
+# §2026-12-14 上一轮后台体检还在跑就先结束它（根治「连续重建几次，后台体检叠好几轮抢机器、旧结果盖新报告」）。
+#   只结束报告第一行 RUNNING … pid=<号> 记的那一个进程及其子进程，且核对它确实是后台体检脚本（防进程号被复用误杀）。
+#   自测：node qa\_kill-report-pid.js --self-test（交付总闸已登记）
+node (Join-Path $here "qa\_kill-report-pid.js") "$Out.gate-report.txt"
+
+$tmp =Join-Path ([System.IO.Path]::GetTempPath()) ("_deliv_bld_" + (Get-Random) + ".html")
 
 if ($Quick) {
   node (Join-Path $here "qa\assemble-prototype.js") $ProjectData $tmp --fast | Out-Null
@@ -75,57 +80,62 @@ if ($Quick) {
   #   算法在 qa/changed-pages.js（源数据和它旁边的改前基线逐页比，48MB 的项目实测 0.9 秒）。
   #   只有明确算出「就这几页」才用；没有基线、全局配置变了、算不出来，一律留空 = 走全量，宁可多验不少验。
   #   注意：后台那次仍是全量，那是有意的兜底（报告里的 PASS 代表全量通过），不是漏改。
+  #   §2026-12-14：基线优先用「上次逐页自检通过时」的快照（<名>.verified-base.json，自检 PASS 时自动写），
+  #   没有才退回新增项审计基线；菜单/首页改了不再一律全量，只验改到的菜单项对应页 + 首页（第二行输出 MENU）。
   $autoScope = ""
+  $menuChange = $false
   if ([string]::IsNullOrEmpty($Pages)) {
     $cp = Join-Path $here "qa\changed-pages.js"
     if (Test-Path $cp) {
-      $autoScope = (node $cp $ProjectData 2>$null | Select-Object -First 1)
+      $cpOut = @(node $cp $ProjectData --menu-flag --smoke 2>$null)
+      if ($cpOut.Count -gt 0) { $autoScope = ("" + $cpOut[0]).Trim() }
+      $menuChange = ($cpOut.Count -gt 1 -and ("" + $cpOut[1]).Trim() -eq "MENU")
       if ($autoScope -and $autoScope -ne "ALL" -and $autoScope -ne "NONE") { $Pages = $autoScope }
     }
   }
 
-  # §2026-12-07 用户选定「按改动类型分级」：改什么决定验不验，用户一个词都不用说。
-  #   · 只改了某几页的内容（字段、文案、列、按钮）→ 不验，直接给用户看。
-  #     为什么敢不验：这些页是装配器按配置拼出来的，不是手写的，配置写错会在装配时当场报错，
-  #     不会悄悄生成一个坏页；真渲染成空白用户打开一眼就看见。
-  #   · 改了全局配置（主题/导航/系统/语言）或没有改前基线 → changed-pages 判 ALL → 全验。
+  # §2026-12-07 用户选定「按改动类型分级」，§2026-12-14 改为「体检只查改过的页面」：改什么决定验多少，用户一个词都不用说。
+  #   · 只改了某几页的内容，或改了菜单/首页 → 后台只验这几页（changed-pages 算出的页；菜单改动 = 改到的菜单项对应页 + 首页），
+  #     另加各系统首页当冒烟页（--smoke），目标 1 分钟内出结果。
+  #     以前这类改动直接跳过不验、报告写 SKIPPED，可收工检查只认 PASS，最后还是得补一次全量（上千页十几分钟）；
+  #     现在只验改过的页，几十秒出 PASS，通过后这几页记进"上次验过"的基线（qa/changed-pages.js）。
+  #   · 改了全局配置（系统/主题/语言等）或没有任何基线 → changed-pages 判 ALL → 全量验（多窗口并行）。
+  #   · 和基线比一页都没变 → 不验。
   #   · 用户点导出、推 GitHub、生成 Word → 那几个入口自己强制全验（不在这里）。
-  #   · 连着跳过 $SkipLimit 次没验过 → 这次强制全验，防止一路跳到底。
+  #   · 全量 1028 页这种大检查只在正式交付 / 推送工具包时跑（不带 -Quick 的重建、导出、推送入口），
+  #     -Quick 不再"连续增量满 5 次补一次全量"（§2026-12-14 用户要求检查要非常快）：
+  #     每次只验改过的页、通过后记进"上次验过"的基线，没验过的改动下次照样会被算出来要验，不会漏。
   $verifyState = "$Out.verify-state.json"
-  $skipLimit = 5
   $skipped = 0
   if (Test-Path $verifyState) {
     try { $skipped = [int]((Get-Content $verifyState -Raw | ConvertFrom-Json).skipped) } catch { $skipped = 0 }
   }
-  $needFull = ($autoScope -eq "ALL") -or ($skipped -ge $skipLimit)
-  $pageOnly = (-not $needFull) -and ($autoScope -and $autoScope -ne "NONE")
+  $needFull = ($autoScope -eq "ALL") -or ([string]::IsNullOrEmpty($Pages) -and $autoScope -ne "NONE")
+  # 只验改过的页（页内容改动、菜单/首页改动都走这条）
+  $pagesOnly = (-not $needFull) -and (-not [string]::IsNullOrEmpty($Pages))
+  $menuOnly = $pagesOnly -and $menuChange
 
-  if ($pageOnly) {
+  if ($pagesOnly) {
     $skipped = $skipped + 1
-    Write-Output "   这次只改了页内容（$Pages）→ 不验，直接给你看（连续第 $skipped 次；满 $skipLimit 次会自动补验一次）"
-    [IO.File]::WriteAllText($verifyState, ("{""skipped"":$skipped,""lastKind"":""page-only"",""at"":""" + (Get-Date -Format s) + """}"), (New-Object Text.UTF8Encoding($false)))
+    if ($menuOnly) { Write-Output "   这次改了菜单或首页 → 后台只验相关页（$Pages）" }
+    else { Write-Output "   这次只改了页内容 → 后台只验改过的页（$Pages）" }
+    Write-Output "   （连续第 $skipped 次只验改过的页；全量逐页检查在正式交付 / 推送时跑）"
+    [IO.File]::WriteAllText($verifyState, ("{""skipped"":$skipped,""lastKind"":""pages"",""at"":""" + (Get-Date -Format s) + """}"), (New-Object Text.UTF8Encoding($false)))
   } elseif ($autoScope -eq "NONE") {
-    Write-Output "   和改前基线比对：页内容一个都没变 → 不验"
+    Write-Output "   和上次验过的版本比对：页内容一个都没变 → 不验"
   } else {
-    if ($skipped -ge $skipLimit) { Write-Output "   已连续 $skipped 次没验过 → 这次补一次全量" }
-    else { Write-Output "   这次动了全局配置或没有改前基线 → 全量验" }
+    Write-Output "   这次动了全局配置或没有基线 → 全量验"
     [IO.File]::WriteAllText($verifyState, ("{""skipped"":0,""lastKind"":""full"",""at"":""" + (Get-Date -Format s) + """}"), (New-Object Text.UTF8Encoding($false)))
   }
-  # §2026-12-07 分级：只改了页内容就连后台这次也不跑——否则「不验」只是不等它，机器照样在转。
-  #   报告里写清楚这次为什么没验、下次什么时候会补，别让人以为 PASS 了。
   $report = "$Out.gate-report.txt"
-  if ($pageOnly) {
-    Set-Content -Path $report -Value ("SKIPPED $(Get-Date -Format 'HH:mm:ss') 这次只改了页内容（$Pages），按分级规则没有验证。`n" +
-      "这不是 PASS：连续第 $skipped 次跳过，满 $skipLimit 次会自动补一次全量；`n" +
-      "点导出 / 推送 / 生成 Word 时会强制全量验证；`n" +
-      "想现在就验：node qa\deliverable-verify-gate.js `"$Out`" `"$ProjectData`"") -Encoding UTF8
-    Write-Output ("✅ 交付件已更新（{0:N1} 秒，未验证——见 {1}）" -f $swAll.Elapsed.TotalSeconds, (Split-Path $report -Leaf))
+  if ($autoScope -eq "NONE" -and -not $needFull) {
+    Write-Output ("✅ 交付件已更新（{0:N1} 秒，内容和上次验过的一致，没开后台体检）" -f $swAll.Elapsed.TotalSeconds)
     exit 0
   }
   # 全量体检 + 全量逐页自检剥离到后台
   Set-Content -Path $report -Value "RUNNING $(Get-Date -Format 'HH:mm:ss')" -Encoding UTF8
   $bg = Join-Path ([System.IO.Path]::GetTempPath()) ("_deliv_bg_" + (Get-Random) + ".ps1")
-  $asm = Join-Path $here "qa\assemble-prototype.js"; $vg = Join-Path $here "qa\deliverable-verify-gate.js"
+  $asm = Join-Path $here "qa\assemble-prototype.js"; $vg = Join-Path $here "qa\deliverable-verify-gate.js"; $cpj = Join-Path $here "qa\changed-pages.js"
   $tmp2 = Join-Path ([System.IO.Path]::GetTempPath()) ("_deliv_chk_" + (Get-Random) + ".html")
   # 报告第一行带后台进程号：读报告时若是 RUNNING 但该进程已不在 = 后台检查被中断（例如父进程被杀），必须重跑，不能当"还在跑"。
   # §2026-11-13 报告乱码根治：PowerShell 5.1 默认按 GBK 解码 node 的 UTF-8 输出、再按 UTF-8 存盘 = 乱码。
@@ -137,20 +147,34 @@ if ($Quick) {
 `$enc = New-Object Text.UTF8Encoding(`$false)
 [IO.File]::WriteAllText('$report', ('RUNNING ' + (Get-Date -Format 'HH:mm:ss') + ' pid=' + `$PID + ' 后台检查进行中'), `$enc)
 `$log = @()
-`$log += ((node '$asm' '$ProjectData' '$tmp2' 2>&1 | ForEach-Object { if (`$_ -is [System.Management.Automation.ErrorRecord]) { "" + `$_.TargetObject } else { "" + `$_ } }) -join "`n"); `$a = `$LASTEXITCODE
+# §2026-12-14 全量装配体检和逐页自检互不依赖（一个查源数据装出来的临时件，一个查交付件），改成同时跑，
+#   总时长从两段相加变成取较长的一段。装配体检的输出先写到临时文件，跑完按原顺序放进报告。
+#   逐页自检通过后只写"待记"文件（--mark-file），两边都通过才记为已验（changed-pages.js --apply-mark）。
+`$aOut = '$tmp2.out.txt'; `$aErr = '$tmp2.err.txt'; `$mk = '$tmp2.mark.json'
+`$ap = Start-Process -FilePath 'node' -ArgumentList @('"$asm"', '"$ProjectData"', '"$tmp2"') -NoNewWindow -PassThru -RedirectStandardOutput `$aOut -RedirectStandardError `$aErr
+`$null = `$ap.Handle
+`$vgArgs = @('$vg', '$Out', '$ProjectData', '--mark-file', `$mk)
+if ('$pagesOnly' -eq 'True') { `$vgArgs += @('--pages', '$Pages') }
+`$vlog = ((node @vgArgs 2>&1 | ForEach-Object { if (`$_ -is [System.Management.Automation.ErrorRecord]) { "" + `$_.TargetObject } else { "" + `$_ } }) -join "`n"); `$v = `$LASTEXITCODE
+`$ap.WaitForExit(); `$a = `$ap.ExitCode
+`$alog = ''
+foreach (`$f in @(`$aOut, `$aErr)) { if (Test-Path `$f) { `$alog += [IO.File]::ReadAllText(`$f, `$enc) } ; Remove-Item `$f -ErrorAction SilentlyContinue }
+`$log += `$alog.TrimEnd(); `$log += `$vlog
 Remove-Item '$tmp2' -ErrorAction SilentlyContinue
-`$log += ((node '$vg' '$Out' '$ProjectData' 2>&1 | ForEach-Object { if (`$_ -is [System.Management.Automation.ErrorRecord]) { "" + `$_.TargetObject } else { "" + `$_ } }) -join "`n"); `$v = `$LASTEXITCODE
+if (`$a -eq 0 -and `$v -eq 0 -and (Test-Path `$mk)) { `$log += ((node '$cpj' '$ProjectData' --apply-mark `$mk 2>&1) -join "`n") }
+Remove-Item `$mk -ErrorAction SilentlyContinue
 `$why = @()
 if (`$a -ne 0) { `$why += ('全量装配体检未过（退出码 ' + `$a + '）') }
 if (`$v -ne 0) { `$why += ('逐页自检未过（退出码 ' + `$v + '）') }
 `$st = if (`$why.Count -eq 0) { 'PASS' } else { 'FAIL' }
-`$msg = if (`$why.Count -eq 0) { '通过：全量体检和逐页自检全绿' } else { '未通过：' + (`$why -join '；') + '，详见下方日志' }
+`$okMsg = if ('$pagesOnly' -eq 'True') { '通过：全量装配体检全绿，改过的页（$Pages）逐页自检全绿（只验改过的页）' } else { '通过：全量体检和逐页自检全绿' }
+`$msg = if (`$why.Count -eq 0) { `$okMsg } else { '未通过：' + (`$why -join '；') + '，详见下方日志' }
 [IO.File]::WriteAllText('$report', ((`$st + ' ' + (Get-Date -Format 'HH:mm:ss') + ' ' + `$msg), (`$log -join "`n")) -join "`n", `$enc)
 Remove-Item `$MyInvocation.MyCommand.Path -ErrorAction SilentlyContinue
 "@
   [IO.File]::WriteAllText($bg, $body, (New-Object Text.UTF8Encoding($true)))
   Start-Process powershell -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File',$bg -WindowStyle Hidden
-  Write-Output "⏳ 全量体检+逐页自检已在后台运行（约 40 秒），结果：$report"
+  if ($pagesOnly) { Write-Output "⏳ 全量装配体检 + 改过的页逐页自检已在后台运行，结果：$report" } else { Write-Output "⏳ 全量体检+逐页自检已在后台运行，结果：$report" }
   # 新增项对比（用户铁律「没让做的一个都不许加」）：列出比上次认可版本多出来的结构，必须报给用户
   # （上面已并行启动，这里等它结束并按原样打印输出）
   $audit.WaitForExit()
