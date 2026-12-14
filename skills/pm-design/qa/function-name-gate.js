@@ -41,7 +41,7 @@ if (require.main === module) {
   console.log('  自测: ' + (selfBad ? '❌ ' + selfBad + ' 项不符——闸判定有误，先修 checkName' : '✅ 牙齿在(坏名全红·好名全绿)'));
 
   const DIRS = require('./_archive-dir').protoScanDirs();
-  const skip = /node_modules|screenshots|\.pre-|对接料|生成代码/i;
+  const skip = /node_modules|screenshots|\.pre-|对接料|生成代码|[\\/](_chrome[^\\/]*|_vendor_tmp[^\\/]*|_temp|\.git)([\\/]|$)/i;   /* 12-14 第 31n330a 条：跳过浏览器缓存、离线化临时目录、临时根和 .git，不扫这些无关文件 */
   const targets = [];
   (function walk(ds) { for (const d of ds) { let es = []; try { es = fs.readdirSync(d, { withFileTypes: true }); } catch (e) { continue; }
     for (const e of es) { const p = path.join(d, e.name); if (skip.test(p)) continue;

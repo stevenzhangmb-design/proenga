@@ -1,6 +1,6 @@
 {
  "_说明": "出厂基线：本工具包各标准件的内容哈希，由发布脚本自动生成，不要手工改。收工检查用它判断标准件有没有被改过（比对内容，不看文件时间）。",
- "at": "2026-12-14T07:57:23.714Z",
+ "at": "2026-12-14T08:17:44.794Z",
  "files": {
   "prototype-skeleton.html": "f2021a8fe5dd03b71578d8ef626212429f54bcca",
   "annotation-layer.html": "277a42d603598076afc927911f13be4a91c08364",
@@ -42,7 +42,7 @@
   "fresh-install-smoke.js": "0a1c4b8d698fd50b652085535560fcab5855abc4",
   "full-interaction-regression-gate.js": "f180098eb736cc9ef63e174edf7ad20ca5d68068",
   "full-pipeline-audit.js": "9c3d3f02a867eec2f1eed74bac92958b6beaf15d",
-  "function-name-gate.js": "cc4b5f119ed5c61ab66e4ddf12a7e6c91179cc26",
+  "function-name-gate.js": "b0d10f2d1c1ac9ce023819aa76105f7ae0febb73",
   "i18n-compact.test.js": "cbf1eb839bd234b3fea5d98d05f0fecc60374bec",
   "i18n-completeness-gate.js": "6c0a8fb89817d94f2ed59aefc7521df8a0f07633",
   "indom-footgun-lint.js": "ea4a223a4b55493c487016a937a5631c0a443d5d",
@@ -51,7 +51,7 @@
   "layout-sanity-gate.js": "56fd1cb15459e2d37c8c56d975d0000763ee1c85",
   "list-standard-gate.js": "fa87f4e9b2ff87dfb5492e5118f2852f86d34233",
   "modal-display-e2e-test.js": "a5d120950abac39bf44b66978c71c40e7712cc1a",
-  "no-inline-style-data-gate.js": "2c793a9577e7990c26a48215aae527d10b903ce4",
+  "no-inline-style-data-gate.js": "c5db7cd138a594f6f45e305271223b1800b88d85",
   "pd-top-field.js": "256e1f0b459add974bc0b5e1694f29bd728cf0a8",
   "pin-edit-delete-sync-gate.js": "86ce31faa610ee112c16dd9f2b16025a254ea01e",
   "pjs-deliv-speed-gate.js": "e2da2e5b38b4ec81df147ba25da27cace17fe13a",

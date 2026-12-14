@@ -16,7 +16,7 @@
 const fs = require('fs'), path = require('path');
 
 const SCAN_DIRS = require('./_archive-dir').protoScanDirs();
-const SKIP_RE = /_serverless验证|_草稿|_superseded|fixtures|node_modules|分享版|-分享/i;
+const SKIP_RE = /_serverless验证|_草稿|_superseded|fixtures|node_modules|分享版|-分享|screenshots|[\\/](_chrome[^\\/]*|_vendor_tmp[^\\/]*|_temp|\.git)([\\/]|$)/i;   /* 12-14 第 31n330a 条：跳过浏览器缓存、离线化临时目录、截图、临时根和 .git */
 function findDeliverables() {
   const out = [];
   for (const d of SCAN_DIRS) {

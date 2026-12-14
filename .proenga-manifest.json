@@ -1,6 +1,6 @@
 {
  "_说明": "本文件由发布脚本自动生成，不要手工改。update-proenga.ps1 / update-proenga.sh 用它核对新版是否完整、判断哪些旧文件可以删除。",
- "version": "2026.12.14.3",
+ "version": "2026.12.14.4",
  "files": {
   ".agents/skills/dev-codegen/SKILL.md": "4ecaea1fd3899373f76ecd2cf6f84b03b13386ba",
   ".agents/skills/dev-prompts/SKILL.md": "624f7c3c3da8cc69e5a19863bb1d51c66ad93279",
@@ -53,12 +53,12 @@
   ".gitignore": "4c79d5bcfe93dbe43aa70c1ed11649d9d713fee9",
   ".mcp.json.example": "166f13e31ffc38be1a73b7ac9cb898f2ec19605d",
   "AGENTS.md": "8698f42d6a141e9e081f23d45161fff588391698",
-  "CHANGELOG.md": "a267d1835ebd386449cb6ead54fca0ee94f312e7",
+  "CHANGELOG.md": "f033418c869420a08ad443e3c6dbe9a96d466538",
   "CLAUDE.md": "ee32a9ba122706fd1daa222a79c74a557d5b54aa",
   "INSTALL.md": "ff7da8ec32ac5e79af4478ba485cd0f0e94f88d4",
   "LICENSE": "af7501a71a5774098519eee4324ab75cc73d9a4a",
   "README.md": "677446ee2ab8fcb97416b9c4e17342df59f25f89",
-  "VERSION": "2449d37ebb9c3d2e4cbbb56987cb2f143f5ce95c",
+  "VERSION": "55fd17ff3c9c71352d992649b1f06c60daddf1b5",
   "anno-server/anno-config.example.json": "53f8a23cf9689de61d17667d2dac99bc0cc64b9f",
   "anno-server/assemble-once.js": "9df4eb3cde539a64cdb92deb723283ad82ffa5c4",
   "anno-server/build-shared-generator.js": "14d491f41d75ed20df4f0e88a34eefa83915b639",
@@ -208,7 +208,7 @@
   "skills/pm-design/qa/fresh-install-smoke.js": "b188b883db074840e5494b70a9a155cd0a9369fc",
   "skills/pm-design/qa/full-interaction-regression-gate.js": "4a02abd5a2690cfdd2c9337b7188e1f34b645204",
   "skills/pm-design/qa/full-pipeline-audit.js": "506ec53bfd93ac0a50ffd0ae0f0d260b7399fe1c",
-  "skills/pm-design/qa/function-name-gate.js": "d44d036ecb9ee26957bdc31c19303ef9c52b3838",
+  "skills/pm-design/qa/function-name-gate.js": "d6d6b29027602fb9691f89fff40e1d85d0de4e58",
   "skills/pm-design/qa/golden/vt-br-trilingual.json": "c3e359838e0d38f013cc88700cb61f99089c0362",
   "skills/pm-design/qa/golden/vt-cn-b-admin.json": "91b0ffe8873ada38f5ab94eb490ef476bdbe8a82",
   "skills/pm-design/qa/i18n-compact.example.json": "10c3f3c79076b77a81f181886c3e262203bdf9dd",
@@ -220,7 +220,7 @@
   "skills/pm-design/qa/layout-sanity-gate.js": "e039698e4c259aceb5a74ca73534f251029a77fa",
   "skills/pm-design/qa/list-standard-gate.js": "66c8a3ff84d2d72c49e72c01444b51f08a46d013",
   "skills/pm-design/qa/modal-display-e2e-test.js": "ddbb54cd303b3bc2d5bc2cc8e6cf8620100d8d57",
-  "skills/pm-design/qa/no-inline-style-data-gate.js": "50e398e3cf066801d93ed7b8d1bcb98c16ecffa8",
+  "skills/pm-design/qa/no-inline-style-data-gate.js": "404c46611103a3cb6ca917991d9da559f4021ef1",
   "skills/pm-design/qa/package.json": "075e9ad84d43ea13d1a472ed69d83425cb8ada83",
   "skills/pm-design/qa/pd-top-field.js": "6c93adb0351cf4f79323f85bbfb92cb097a709b1",
   "skills/pm-design/qa/pin-edit-delete-sync-gate.js": "6836992dd8e46983a451f5664e164091070633f9",
@@ -457,6 +457,7 @@
    "9c9fa4935875012c42943684b5896ea00872a7ce",
    "9d9af0e4bae817092f242227d63b70a825999d9e",
    "9f55304bf7748ecf20b1616367a903a3690eb6e4",
+   "a267d1835ebd386449cb6ead54fca0ee94f312e7",
    "a312943e7db9169bc9502315db18ea8475743ca3",
    "a4e95af4f3131dd05970b1af020e48067b086bd5",
    "a585936c3dbf3dda22d0e07cd12235bfda309237",
@@ -859,6 +860,7 @@
    "a17b43145741080cff30942b33deff7e4e432b8c",
    "a9695bd49e8811a2569c8917a20126f796c152ff",
    "ad38777005f5f9d555d4a20e1a610b542599a291",
+   "b50b65b3d78087ff2ae9f1e44e4fa6e97fca80ff",
    "b668a3c92bf7ad95b75c7dc41035179e3feabe52",
    "bd75b5103f92313a111e7ed60d0dfbaca6c853b9",
    "c057551908fff7bafcdd2e74e784283309dc9137",
@@ -1026,6 +1028,9 @@
   "skills/pm-design/qa/full-pipeline-audit.js": [
    "49dc50a9cbb878bcd257dd23b2fac95329f4d3c7"
   ],
+  "skills/pm-design/qa/function-name-gate.js": [
+   "d44d036ecb9ee26957bdc31c19303ef9c52b3838"
+  ],
   "skills/pm-design/qa/golden/vt-br-trilingual.json": [
    "26bfd06b86c4b6df3785f1e8677618095e75e625"
   ],
@@ -1054,7 +1059,8 @@
    "692de5aabaea673bc79b12dbabec1dedff763246"
   ],
   "skills/pm-design/qa/no-inline-style-data-gate.js": [
-   "17395022a0489418b00e55eb13afc61a83550c62"
+   "17395022a0489418b00e55eb13afc61a83550c62",
+   "50e398e3cf066801d93ed7b8d1bcb98c16ecffa8"
   ],
   "skills/pm-design/qa/pd-top-field.js": [
    "078d7e11b120e0f233973dc9ab83b55314c8526d"
