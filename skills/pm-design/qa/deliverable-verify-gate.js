@@ -119,6 +119,10 @@ takeFlag('shard'); takeFlag('cdp-port');          // 已废弃，吞掉
 /* --no-mark：通过了也不记"上次验过"的基线（后台重建时装配体检没过，由调用方传，免得把没过体检的版本记成已验） */
 const NO_MARK = ARGV.includes('--no-mark');
 if (NO_MARK) ARGV.splice(ARGV.indexOf('--no-mark'), 1);
+/* §2026-12-14 已全绿就不重跑：--force 或 GATE_FORCE=1 强制重跑（判定见下方"已全绿就不重跑"一段） */
+const FORCE = ARGV.includes('--force') || process.env.GATE_FORCE === '1';
+if (ARGV.includes('--force')) ARGV.splice(ARGV.indexOf('--force'), 1);
+try { require('../../_shared/qa/_stop-check-time-budget.js').track('deliverable-verify-gate'); } catch (_) {}
 /* --mark-file <文件>：通过了不直接记，而是把“自检开始时的快照 + 验了哪些页”写进这个文件，
    由调用方在别的检查（例如同时跑的装配体检）也通过后再用 changed-pages.js --apply-mark 记下 */
 const MARK_FILE = takeFlag('mark-file');
@@ -145,6 +149,55 @@ const DELIV = ARGV[0];
 const PDATA = ARGV[1];
 if (!DELIV) { console.log('用法: node deliverable-verify-gate.js <交付件.html> [project-data.json]'); process.exit(2); }
 if (!fs.existsSync(DELIV)) { console.log('❌ 交付件不存在: ' + DELIV + ' —— 先跑 rebuild-deliverable.ps1 重建'); process.exit(1); }
+
+/* §2026-12-14 已全绿就不重跑（用户明令「检查反复跑、跑太久」·程序卡死，不靠自觉）
+   复用现成的两样记录，不另造标记：
+     · <交付件>.gate-report.txt：rebuild-deliverable.ps1 后台 / 收工钩子 --self-check 写的报告，第一行 PASS = 上次通过；
+     · <project-data>.verified-base.json：自检通过时记下的源数据快照（changed-pages.js）。
+   直接放行（打印"已全绿…无需重跑"、退出码 0）须同时满足：
+     ① 报告第一行 PASS，且报告不比交付件旧；
+     ② 传了 project-data：它不比交付件新，且和"上次验过"的快照逐页比一页都没变（changed-pages 判 NONE、基线是 verified）；
+        没传 project-data：报告必须是全量通过（不是"只验改过的页"）；
+     ③ 骨架/标注层/host-shell/page-renderer、默认规范、本闸和它调用的各项检查脚本、配对 PRD，都不比报告新；
+     ④ 没带 --force、没设 GATE_FORCE=1。
+   任一不满足 → 照常跑，并打印为什么要跑。 */
+{
+  const why = (() => {
+    if (FORCE) return '带了 --force 或 GATE_FORCE=1，强制重跑';
+    const rp = DELIV + '.gate-report.txt';
+    let line = '';
+    try { line = (fs.readFileSync(rp, 'utf8').replace(/^﻿/, '').split(/\r?\n/)[0] || '').trim(); } catch (_) { return '没有逐页自检报告'; }
+    if (!/^PASS\b/.test(line)) return '报告第一行不是 PASS（' + line.slice(0, 30) + '）';
+    const rpAt = fs.statSync(rp).mtimeMs, dAt = fs.statSync(DELIV).mtimeMs;
+    if (rpAt < dAt) return '报告比交付件旧（交付件之后又改过）';
+    if (PDATA) {
+      if (!fs.existsSync(PDATA)) return 'project-data 不存在';
+      if (fs.statSync(PDATA).mtimeMs > dAt + 1500) return 'project-data 比交付件新（改了源没重建）';
+    } else if (/只验改过的页/.test(line)) return '报告是只验改过的页，且没传 project-data 无法核对其余页';
+    const C = path.join(__dirname, '..', 'components'), PRDQA = path.join(__dirname, '..', '..', 'prd', 'qa');
+    const watch = ['prototype-skeleton.html', 'annotation-layer.html', 'host-shell.html', 'page-renderer.html'].map(f => path.join(C, f))
+      .concat([path.join(__dirname, '..', 'system-design-spec.md'), __filename, path.join(__dirname, 'changed-pages.js'), path.join(__dirname, '_gate-env.js'),
+        path.join(__dirname, 'proto-copy-writing-gate.js'), path.join(__dirname, 'form-field-spec-gate.js'), path.join(__dirname, 'list-standard-gate.js'),
+        path.join(__dirname, 'default-spec-allpages-gate.js'), path.join(PRDQA, 'prd-prototype-field-gate.js'), path.join(PRDQA, '_find-paired-prd.js')]);
+    try { const fp = require(path.join(PRDQA, '_find-paired-prd.js')).findPairedPrd({ proto: DELIV, projectData: PDATA }); if (fp && fp.file) watch.push(fp.file); } catch (_) {}
+    const newer = watch.filter(f => { try { return fs.statSync(f).mtimeMs > rpAt; } catch (_) { return false; } });
+    if (newer.length) return '报告之后改过 ' + newer.map(f => path.basename(f)).join('、');
+    if (PDATA) {
+      let r; try { r = require('./changed-pages').changedPages(PDATA); } catch (e) { return '算改动页出错（' + e.message + '）'; }
+      if (r.mode !== 'NONE' || r.base !== 'verified') return '和上次验过的源数据比有改动或没有已验基线（' + String(r.why || r.mode).slice(0, 60) + '）';
+    }
+    return '';
+  })();
+  if (!why) {
+    const rpAt = fs.statSync(DELIV + '.gate-report.txt').mtimeMs;
+    const p = n => String(n).padStart(2, '0'), d = new Date(rpAt);
+    console.log('✅ 交付件自检：已全绿，之后没有改动，无需重跑（上次全绿时间 ' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()) + '）');
+    console.log('   交付件: ' + DELIV + '\n   要强制重跑：加 --force，或设环境变量 GATE_FORCE=1');
+    process.exit(0);
+  }
+  if (process.env.GATE_SKIP_PROBE === '1') { console.log('PROBE RUN ' + why); process.exit(10); }   // 只判要不要跑（green-skip-gate.js 自测用）
+  console.log('  ▶ 交付件自检需要跑：' + why);
+}
 
 {
   reapStale();

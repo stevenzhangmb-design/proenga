@@ -39,6 +39,11 @@ const QA = __dirname;
 const RUN_START = Date.now();                                   // 绿标记 at 用开跑时间：跑闸期间又改的文件下次仍算"改过"
 const ONLY_CHANGED = process.argv.includes("--only-changed");  // 按改动分族跑（见顶部 §2026-12-14）
 const gateDeps = require("./_gate-deps");
+/* §2026-12-14 已全绿就不重跑：带 --force 或 GATE_FORCE=1 才强制重跑（判定见下方"已全绿就不重跑"一段） */
+const FORCE = gateDeps.forced();
+/* §2026-12-14 本轮检查用时记账（收工钩子 _stop-check-time-budget.js 合计本轮用时，超 2 分钟提示） */
+/* 用单引号：_gate-deps.js 按双引号里的 .js 从本文件取闸清单，这一行不是闸 */
+try { require('../../_shared/qa/_stop-check-time-budget.js').track('deliver-gate' + (ONLY_CHANGED ? ' --only-changed' : '')); } catch (_) {}
 
 const gates = [
   ["①静态地雷扫描", "indom-footgun-lint.js"],
@@ -99,6 +104,8 @@ const gates = [
   /* 54～57 2026-12-03 加·用户批准的三条约束办法（样式写出处 / 改共用件全页截图对比 / 动手前写只改不动），每条都由机器卡 */
   ["54骨架样式出处(新增或改过的CSS规则必须在紧邻注释写 出处：规范§节 或 learned-specs/文件·存量走基线只许减不许增)", "css-provenance-gate.js"],
   ["60交付件点验提速自测(p.js deliv 交付件只加载一次·逐页应用内切换·整份重载只作兜底·不给--port自起独立无头浏览器不共用端口·无参即自测)", "pjs-deliv-speed-gate.js"],
+  /* 63 2026-12-14 加·用户明令「检查反复跑、跑太久」：已全绿且之后没改动的总闸/交付件自检直接秒退，--force 或 GATE_FORCE=1 才重跑 */
+  ["63已全绿不重跑自测(总闸整套/分族与交付件自检：上次同模式全绿且之后没改动=秒退·标准件/检查脚本/检查对象/交付件/源改过=照跑·--force与GATE_FORCE=1强制跑·无参即自测)", "green-skip-gate.js"],
 ];
 
 /* 58 2026-12-06 加·用户铁律「选了默认 UI 规范，就只能是默认规范」：无参 = 自测（随包样例不误报 + 每条规则都抓得到 + 复刻/自定义不查）；
@@ -551,7 +558,8 @@ try {
     console.log("     建议：要么等 RPA 抓完再跑闸，要么红了之后无干扰复验一次再下结论。");
   }
 } catch (_) {}
-const _held = acquireLock();
+/* GATE_SKIP_PROBE=1：只判"要不要跑"就退出（green-skip-gate.js 自测用），不排队抢锁——自测本身就是在总闸里跑的，抢锁会自己等自己 */
+const _held = process.env.GATE_SKIP_PROBE === "1" ? false : acquireLock();
 if (_held) {
   process.on("exit", releaseLock);
   for (const sig of ["SIGINT", "SIGTERM", "SIGBREAK"]) {
@@ -573,6 +581,8 @@ addJob("60重建前结束旧后台体检自测(只结束报告记录的pid及子
 addJob("57需求清单收工钩子自测(本轮新标已做缺「只改：…；不动：…」=拦·问答/只读核查豁免)", "../../_shared/qa/_stop-ledger-check.js", ["--self-test"]);
 addJob("61按改动分族自测(只改骨架只跑依赖骨架的闸·被跳过的都不依赖骨架·改总闸/分族逻辑/收工钩子=全量·没绿标记=全量·拿不准和快闸总是跑)", "_gate-deps.js", ["--self-test"]);
 addJob("62收工钩子同批只拦一次自测(同一批改动连续两次收尾第二次放行·有新改动再拦·两批不交替循环·总闸在跑不拦)", "_stop-hook-prototype-check.js", ["--self-test"]);
+/* 64 2026-12-14 加·每轮检查用时上限 2 分钟（收工钩子 _stop-check-time-budget.js） */
+addJob("64本轮检查用时上限自测(本轮起点=用户上一条真消息·各检查运行区间取并集合计·超2分钟提示在回复里写明·同一轮只提示一次·上限可调·不拦收工)", "../../_shared/qa/_stop-check-time-budget.js", ["--self-test"]);
 
 // ⑧ 对当前 prd-data 的所有 fp 跑 PRD 内容合规校验器
 try {
@@ -654,6 +664,60 @@ addJob("⑬全新系统smoke", "../../prd/qa/fresh-system-smoke.js");           
 addJob("㉑docx占用自动重试覆盖", "../../prd/qa/docx-autoretry-test.js");
 addJob("㉒多项目输出目录灵活解析", "../../prd/qa/archive-multiproject-gate.js");
 addJob("㉓分享版只读隐藏(编辑控件必隐藏)", "share-readonly-gate.js");
+
+/* §2026-12-14 已全绿就不重跑（用户明令「检查反复跑、跑太久」·程序卡死，不靠自觉）
+   输入指纹 = 本轮要跑的每道闸 + 它的参数里每个真实文件的"路径@修改时间"（project-data / 交付件 / PRD）
+            + prd-data + 命令行传入的原型；临时目录里现写的参数文件不算（每次都是新文件）。
+            58 那道自测按"自己/规范/骨架改没改"增减，不进指纹（否则跑绿一次后它掉出清单，下一次指纹就对不上）。
+   直接放行（打印"已全绿…无需重跑"、退出码 0）须同时满足：
+     ① 有绿标记，且记了输入指纹、指纹与本轮相同；
+     ② 整套调用要求上次是整套全绿（mode=full）；--only-changed 调用两种模式都认；
+     ③ 绿标记开跑时间之后，标准件和依赖扫描能对上的全部脚本（_gate-deps.watchFiles）一个都没改过；
+     ④ 没带 --force、没设 GATE_FORCE=1 / DELIVER_STRESS=1 / DELIVER_SELFTEST=1，拼参数阶段也没失败项。
+   任一不满足 → 照常跑，并打印为什么要跑。 */
+const INPUT_FP = (() => {
+  const tmpRoot = path.resolve(os.tmpdir()).toLowerCase();
+  const parts = [];
+  for (const j of jobs) {
+    if (j.file === "default-spec-allpages-gate.js" && !j.args.length) continue;
+    const a = j.args.map(x => {
+      try {
+        if (typeof x === "string" && fs.existsSync(x) && fs.statSync(x).isFile())
+          return path.resolve(x).toLowerCase().startsWith(tmpRoot) ? "<临时文件>" : gateDeps.stamp(path.resolve(x));
+      } catch (_) {}
+      return String(x);
+    });
+    parts.push(j.file + " " + a.join(" "));
+  }
+  try { const p = findPrdData(); if (p) parts.push("prd-data " + gateDeps.stamp(p)); } catch (_) {}
+  process.argv.slice(2).filter(a => /\.html?$/i.test(a)).forEach(a => parts.push("target " + gateDeps.stamp(path.resolve(a))));
+  return require("crypto").createHash("sha1").update(parts.join("\n"), "utf8").digest("hex");
+})();
+{
+  const mark = gateDeps.readMark();
+  let why = "";
+  if (FORCE) why = "带了 --force 或 GATE_FORCE=1，强制重跑";
+  else if (process.env.DELIVER_STRESS === "1" || process.env.DELIVER_SELFTEST === "1") why = "设了 DELIVER_STRESS / DELIVER_SELFTEST，要多跑闸";
+  else if (preFail.length) why = "拼参数阶段就有失败项（" + preFail.join("、") + "）";
+  else if (!mark || !mark.at) why = "没有绿标记（从没跑绿过，或上次整套红了）";
+  else if (!ONLY_CHANGED && mark.mode !== "full") why = "上次跑绿的是按改动分族，不是整套";
+  else if (!mark.inputFp) why = "绿标记是旧版写的，没记检查对象指纹";
+  else if (mark.inputFp !== INPUT_FP) why = "检查对象（原型 / project-data / PRD / 闸清单）和上次跑绿时不同或改过";
+  else {
+    const n = gateDeps.newerThan(gateDeps.watchFiles(), mark.at);
+    if (n.length) why = "上次跑绿之后改过 " + n.length + " 个文件（" + n.slice(0, 5).map(f => path.basename(f)).join("、") + (n.length > 5 ? "…" : "") + "）";
+  }
+  if (!why) {
+    for (const j of jobs) if (j.cleanup) j.cleanup();
+    console.log("  ✅ 已全绿，之后没有改动，无需重跑（上次" + (mark.mode === "full" ? "整套" : "按改动分族") + "全绿时间 " + gateDeps.fmtTime(mark.at) +
+                (mark.fullAt && mark.mode !== "full" ? "；最近一次整套全绿 " + gateDeps.fmtTime(mark.fullAt) : "") + "）");
+    console.log("     要强制重跑：加 --force，或设环境变量 GATE_FORCE=1");
+    deliverableReportNote();
+    process.exit(0);
+  }
+  if (process.env.GATE_SKIP_PROBE === "1") { for (const j of jobs) if (j.cleanup) j.cleanup(); console.log("PROBE RUN " + why + " fp=" + INPUT_FP); process.exit(10); }
+  console.log("  ▶ 需要跑：" + why);
+}
 
 /* §2026-12-14 按改动分族：--only-changed 时只留依赖本轮改动的闸 + 快闸 + 拿不准的（判定见 _gate-deps.js） */
 let _plan = null;
@@ -803,9 +867,9 @@ function report(_t0) {
       const prev = _plan.prevMark || {};
       const fullAt = prev.fullAt || (prev.mode !== "changed" ? prev.at : 0) || 0;
       fs.writeFileSync(MARK, JSON.stringify({ at: RUN_START, iso: new Date(RUN_START).toISOString(), mode: "changed", fullAt,
-        covered: _plan.changed.map(f => path.relative(path.resolve(__dirname, ".."), f).replace(/\\/g, "/")), ran: jobs.length }), "utf8");
+        covered: _plan.changed.map(f => path.relative(path.resolve(__dirname, ".."), f).replace(/\\/g, "/")), ran: jobs.length, inputFp: INPUT_FP }), "utf8");
     }
-    else if (allPass) fs.writeFileSync(MARK, JSON.stringify({ at: RUN_START, iso: new Date(RUN_START).toISOString(), mode: "full", fullAt: RUN_START }), "utf8");   // 用开跑时间：跑闸期间别处又改的文件不算被这轮覆盖
+    else if (allPass) fs.writeFileSync(MARK, JSON.stringify({ at: RUN_START, iso: new Date(RUN_START).toISOString(), mode: "full", fullAt: RUN_START, inputFp: INPUT_FP }), "utf8");   // 用开跑时间：跑闸期间别处又改的文件不算被这轮覆盖
     else if (!partial && fs.existsSync(MARK)) fs.unlinkSync(MARK);
   } catch (_) {}
   /* 记每道闸的耗时（含红和超时），下次分族时 < 2 秒的归"总是跑"；同一脚本跑多次取最大 */

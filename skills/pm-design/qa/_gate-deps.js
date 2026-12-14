@@ -246,7 +246,26 @@ function gateFilesFromDeliverGate() {
   return [...out];
 }
 
-module.exports = { MARK, FULL_TRIGGERS, FAST_MS, standardComponents, staleSince, readMark, depsOf, plan, readTimings, writeTimings, gateFilesFromDeliverGate };
+/* §2026-12-14 已全绿就不重跑（用户明令「检查反复跑、跑太久」·程序卡死不靠自觉）：
+   总闸 / 交付件逐页自检开跑前先判"上次同模式跑绿之后，相关文件有没有改过"，没改过直接退出码 0。
+   watchFiles = 标准件 + 依赖扫描能对上的全部脚本（pm-design 顶层、prd、prd/qa、_shared/qa、anno-server），
+   比收工钩子只看标准件更宽：宁可多跑一次，不可漏掉一处改动就判"无需重跑"。
+   stamp 用和收工钩子指纹同一写法：小写规范路径@修改时间（取整毫秒）。
+   强制重跑：命令行 --force 或环境变量 GATE_FORCE=1。 */
+function watchFiles() {
+  const s = new Map();
+  for (const f of standardComponents()) s.set(path.normalize(f).toLowerCase(), f);
+  for (const arr of fileIndex().values()) for (const p of arr) s.set(path.normalize(p).toLowerCase(), p);
+  return [...s.values()];
+}
+function newerThan(files, t) { return files.filter(f => { const m = mtime(f); return m > 0 && m > (t || 0); }); }
+function stamp(f) { return path.normalize(f).toLowerCase() + '@' + Math.floor(mtime(f)); }
+function forced(argv) { return (argv || process.argv).includes('--force') || process.env.GATE_FORCE === '1'; }
+const fmtTime = ms => { const d = new Date(ms); const p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); };
+
+module.exports = { MARK, FULL_TRIGGERS, FAST_MS, standardComponents, staleSince, readMark, depsOf, plan, readTimings, writeTimings, gateFilesFromDeliverGate,
+  watchFiles, newerThan, stamp, forced, fmtTime };
 
 /* ── 命令行 ── */
 if (require.main === module) {

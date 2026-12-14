@@ -136,6 +136,8 @@ if ($Quick) {
   Set-Content -Path $report -Value "RUNNING $(Get-Date -Format 'HH:mm:ss')" -Encoding UTF8
   $bg = Join-Path ([System.IO.Path]::GetTempPath()) ("_deliv_bg_" + (Get-Random) + ".ps1")
   $asm = Join-Path $here "qa\assemble-prototype.js"; $vg = Join-Path $here "qa\deliverable-verify-gate.js"; $cpj = Join-Path $here "qa\changed-pages.js"
+  # §2026-12-14 本轮检查用时记账：后台体检结束时记一行（收工钩子 _shared/qa/_stop-check-time-budget.js 合计本轮用时，超 2 分钟提示）
+  $ctb = Join-Path $here "..\_shared\qa\_stop-check-time-budget.js"
   $tmp2 = Join-Path ([System.IO.Path]::GetTempPath()) ("_deliv_chk_" + (Get-Random) + ".html")
   # 报告第一行带后台进程号：读报告时若是 RUNNING 但该进程已不在 = 后台检查被中断（例如父进程被杀），必须重跑，不能当"还在跑"。
   # §2026-11-13 报告乱码根治：PowerShell 5.1 默认按 GBK 解码 node 的 UTF-8 输出、再按 UTF-8 存盘 = 乱码。
@@ -145,6 +147,7 @@ if ($Quick) {
 [Console]::OutputEncoding = New-Object Text.UTF8Encoding(`$false)
 `$OutputEncoding = [Console]::OutputEncoding
 `$enc = New-Object Text.UTF8Encoding(`$false)
+`$bgT0 = [DateTimeOffset]::Now.ToUnixTimeMilliseconds()
 [IO.File]::WriteAllText('$report', ('RUNNING ' + (Get-Date -Format 'HH:mm:ss') + ' pid=' + `$PID + ' 后台检查进行中'), `$enc)
 `$log = @()
 # §2026-12-14 全量装配体检和逐页自检互不依赖（一个查源数据装出来的临时件，一个查交付件），改成同时跑，
@@ -170,6 +173,7 @@ if (`$v -ne 0) { `$why += ('逐页自检未过（退出码 ' + `$v + '）') }
 `$okMsg = if ('$pagesOnly' -eq 'True') { '通过：全量装配体检全绿，改过的页（$Pages）逐页自检全绿（只验改过的页）' } else { '通过：全量体检和逐页自检全绿' }
 `$msg = if (`$why.Count -eq 0) { `$okMsg } else { '未通过：' + (`$why -join '；') + '，详见下方日志' }
 [IO.File]::WriteAllText('$report', ((`$st + ' ' + (Get-Date -Format 'HH:mm:ss') + ' ' + `$msg), (`$log -join "`n")) -join "`n", `$enc)
+if (Test-Path '$ctb') { node '$ctb' --record `$bgT0 ([DateTimeOffset]::Now.ToUnixTimeMilliseconds()) rebuild-deliverable-bg 2>`$null | Out-Null }
 Remove-Item `$MyInvocation.MyCommand.Path -ErrorAction SilentlyContinue
 "@
   [IO.File]::WriteAllText($bg, $body, (New-Object Text.UTF8Encoding($true)))

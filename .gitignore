@@ -90,3 +90,8 @@ skills/pm-design/codegen/out*/
 
 # Word 生成记录（本机防覆盖用，不进仓库）
 .*.docx.gen
+# 检查耗时记录、收工钩子指纹、本轮检查用时记账（本机文件，不进仓库）
+skills/pm-design/qa/.deliver-gate-timings.json
+skills/pm-design/qa/.stop-hook-last-block.json
+skills/pm-design/qa/.check-time-ledger.jsonl
+skills/pm-design/qa/.check-time-budget-state.json

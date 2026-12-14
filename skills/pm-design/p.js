@@ -76,6 +76,11 @@ if (argv.length < 2) { console.log(fs.readFileSync(__filename, 'utf8').split('==
 const PD = argv[0];
 const CMD = argv[1];
 const rest = argv.slice(2);
+/* §2026-12-14 本轮检查用时记账：渲染/截图/交付件点验这类检查，以及带 --check / --shot 的改值，记进收工钩子的用时账本
+   （_shared/qa/_stop-check-time-budget.js 合计本轮用时，超 2 分钟提示）。纯改值、查值不算检查，不记。 */
+if (['render', 'deliv', 'shot'].includes(CMD) || rest.some(a => a === '--check' || a === '--shot')) {
+  try { require(path.join(HERE, '..', '_shared', 'qa', '_stop-check-time-budget.js')).track('p.js ' + CMD); } catch (_) {}
+}
 const flags = {};
 const pos = [];
 for (let i = 0; i < rest.length; i++) {

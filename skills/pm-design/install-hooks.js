@@ -30,6 +30,8 @@ const WANT = {
     H('skills/_shared/qa/_stop-ledger-check.js', 15, '需求清单核对(还有「本轮·待做」不准收工)'),
     H('skills/pm-design/qa/_stop-shared-diff-check.js', 15, '共用件截图对比(改了共用件且交付件已重建·必须全页截图对比PASS)'),
     H('skills/_shared/qa/_stop-speed-budget.js', 15, '交付预算闸(改了源没重建交付件=白改)'),
+    /* 2026-12-14 加·用户明令「检查反复跑、跑太久」：本轮检查合计超 2 分钟，让 AI 在回复里写明（只提示一次，不拦收工） */
+    H('skills/_shared/qa/_stop-check-time-budget.js', 15, '本轮检查用时上限(超2分钟在回复里写明·只提示一次不拦)'),
     /* 2026-12-04 加·用户明令「时刻删除」：每轮收工自动清临时文件／RPA 旧浏览器档案／旧更新备份。
        不加这条，AI 手工写进临时根的截图和中间文件没有任何东西会清，实测一台机器堆到 6.7GB。 */
     H('skills/_shared/qa/_tmp-reaper.js', 30, '临时文件清道夫(每轮收工清掉，硬盘不越用越小)')] }]
