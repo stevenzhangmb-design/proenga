@@ -239,11 +239,19 @@ const CLEAR = `(function(){
        元素还没挂上，查一次找不到就报「--click 没找到」，这一步的图就缺了。
        实测现象是同一份定义，先跑的那一遍点中了（页面已经热），
        后面连着跑几遍每次都刚导航完就点，那两步就稳定失败（2026-12-10）。 */
-    const 找位置 = () => /^\d+\s*,\s*\d+$/.test(clickTarget)
+    const 找位置 = (强制) => /^\d+\s*,\s*\d+$/.test(clickTarget)
       ? JSON.stringify({ x: +clickTarget.split(',')[0], y: +clickTarget.split(',')[1] })
       : c.evalv(`(function(){
       var t=${JSON.stringify(clickTarget)}, el=null;
-      if(t.charAt(0)==='@'){ el=document.querySelector(t.slice(1)); }
+      /* @选择器挑【看得见】的那个，别拿 querySelector 的第一个。
+         下拉选项、固定列的影子行这类元素，页面上往往有好几份，
+         多数是 0×0 收着的；拿到那一个，点击就落到屏幕左上角去了。 */
+      if(t.charAt(0)==='@'){
+        el=[].slice.call(document.querySelectorAll(t.slice(1))).filter(function(e){
+          var r=e.getBoundingClientRect(); var s=getComputedStyle(e);
+          return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none';
+        })[0]||null;
+      }
       else{
         var all=[].slice.call(document.querySelectorAll('button,.el-button,a,span,div,li,i'));
         el=all.filter(function(e){ return e.offsetParent!==null
@@ -253,15 +261,35 @@ const CLEAR = `(function(){
       }
       if(!el) return '';
       var r=el.getBoundingClientRect();
-      return JSON.stringify({x:Math.round(r.left+r.width/2), y:Math.round(r.top+r.height/2)});
+      /* 2026-12-14 实测根治「点了没反应，却当成点过了」。
+         能不能点，不能看 rect：元素被自己的滚动容器裁掉、或被别的浮层盖住时，
+         rect 照样报原来的位置和尺寸（实测：某个表格行里的图标 rect 报在 (1426,790)，
+         而那个点上实际坐着的是分页条）。照这个坐标点下去点中的是别人，
+         弹窗不开、流程照走、图里什么都没有，还不报错。
+         所以直接问浏览器那个点上是谁；不是目标（或它的祖先/后代）就先滚到中间，
+         滚几次还不行就判失败，不照着点不中的坐标硬点。 */
+      var 视高=window.innerHeight||document.documentElement.clientHeight;
+      var 视宽=window.innerWidth||document.documentElement.clientWidth;
+      var cx=Math.round(r.left+r.width/2), cy=Math.round(r.top+r.height/2);
+      var 命中=document.elementFromPoint(cx,cy);
+      var 被挡=!命中||!(命中===el||el.contains(命中)||命中.contains(el));
+      var 出界=r.top<4||r.left<4||r.bottom>视高-4||r.right>视宽-4;
+      if(被挡||出界){
+        if(${强制?1:0}) return 'BLOCKED';
+        el.scrollIntoView({block:'center',inline:'center'});
+        return 'SCROLLED';
+      }
+      return JSON.stringify({x:cx, y:cy});
     })()`);
-    let box = '';
-    for (let i = 0; i < 30; i++) {            // 最多等 15 秒
-      box = await 找位置();
-      if (box) break;
+    let box = '', 滚过 = 0;
+    for (let i = 0; i < 36; i++) {            // 最多等 18 秒
+      box = await 找位置(滚过 >= 3);          // 滚了 3 次还进不来，就别再滚了
+      if (box === 'SCROLLED') { 滚过++; await new Promise(r => setTimeout(r, 450)); continue; }
+      if (box && box !== 'BLOCKED') break;
       await new Promise(r => setTimeout(r, 500));
     }
-    if (!box) { console.error('--click 等了 15 秒仍没找到：' + clickTarget); c.close(); process.exit(3); }
+    if (box === 'BLOCKED') { console.error('--click 找到了「' + clickTarget + '」，但那个位置被别的东西盖住/被滚动容器裁掉，点不中，不硬点'); c.close(); process.exit(3); }
+    if (!box || box === 'SCROLLED') { console.error('--click 等了 18 秒仍没找到：' + clickTarget); c.close(); process.exit(3); }
     const { x, y } = JSON.parse(box);
     await c.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, buttons: 0 });
     await new Promise(r => setTimeout(r, 120));
@@ -358,7 +386,16 @@ const CLEAR = `(function(){
      那时浮层同样卡在 scaleY(0) 上量不到。 */
   await c.evalv(SHOWPOP);
   const list = items.map(parse);
-  const r = await c.evalv(DRAW(list));
+  /* 有标注没画上就再给几次机会：弹窗和下拉刚打开那一瞬间还在放大动画里，
+     量出来是 0×0，判成「找不到」。多等一下它就量得到了。
+     2026-12-11：英语/西语版那张「最近使用选货位」就是这么漏的两个框
+     ——同一步中文、葡语是好的，四种语言的标注于是对不上。 */
+  let r = '';
+  for (let 次 = 0; 次 < 4; 次++) {
+    r = await c.evalv(DRAW(list));
+    if (r === 'ok') break;
+    if (次 < 3) { await c.evalv(SHOWPOP); await sleep(800); }
+  }
   console.log('画标注：' + r);
   await sleep(400);
   /* 截图前再清一次右上角通知：它是定时弹的，画完标注到按下快门之间照样会冒出来，

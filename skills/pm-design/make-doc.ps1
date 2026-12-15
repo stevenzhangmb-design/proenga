@@ -189,7 +189,11 @@ if ($CircledRed) {
       }
     }
   } else {
-    Write-Output "  (序号未换图：$iconDir 里没有 num-01.png，先跑 skills/user-manual/make-num-icons.js)"
+    # 2026-12-14 硬化：以前这里只打一行提示就继续往下走，结果 Word 照样出黑色序号，
+    # 和配图上的红圈对不上，要等用户自己看出来。传了 -CircledRed 就是明确要求换图，
+    # 换不了必须停下，不许静默降级。
+    Write-Error "序号换图失败：$iconDir 里没有 num-01.png。先跑 node skills/user-manual/make-num-icons.js `"$iconDir`" 10"
+    exit 5
   }
 }
 

@@ -56,7 +56,19 @@ async function usable() {
   const chrome = findChrome();
   if (!chrome) { console.error('找不到 Chrome/Edge，请设 CHROME_PATH 环境变量'); process.exit(2); }
   const ch = spawn(chrome, ['--remote-debugging-port=' + port, '--user-data-dir=' + profile,
-    '--no-first-run', '--no-default-browser-check', url], { detached: true, stdio: 'ignore' });
+    '--no-first-run', '--no-default-browser-check',
+    /* 2026-12-14 实测根治：窗口被别的窗口挡住时，Chrome 会把它判成 occluded，
+       渲染器进后台节流 —— Input.dispatchMouseEvent 的 ack 永远不回，每个鼠标事件
+       要卡满 5 秒超时才返回（实测 5006~5019ms，六次全一样，稳定复现）。
+       一次滑块拖拽要发 36 个 mousemove，就是 3 分钟，验证码必然超时失败；
+       点按钮也会一个 5 秒，看着就像「RPA 卡死了」。
+       这四个开关关掉遮挡检测和后台节流，以后 RPA 不再受窗口是否被挡、
+       是否最小化影响 —— 用户照常用电脑，不必给浏览器腾地方。 */
+    '--disable-features=CalculateNativeWinOcclusion',
+    '--disable-backgrounding-occluded-windows',
+    '--disable-renderer-backgrounding',
+    '--disable-background-timer-throttling',
+    url], { detached: true, stdio: 'ignore' });
   ch.unref();
   /* 等到「真能用」为止。冷启动 + 全新 profile 实测可超过 6 秒，旧的 12 秒预算偏紧 → 放到 30 秒。
      注意：要等的是"有页面目标"，不是"端口有响应"——后者早几秒就通了，但那时连不上。 */

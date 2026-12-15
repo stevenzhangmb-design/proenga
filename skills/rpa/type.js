@@ -66,6 +66,68 @@ async function clearField(c) {
   await sleep(rnd(30, 60));
 }
 
+/* ── 退格清空：Ctrl+A 不管用时的后手 ──
+   有的框（带遮罩层、自定义组件包着的 input）吃不到 Ctrl+A，全选落了空，
+   接着敲就变成「接在原内容后面」。退格一个一个删，谁都挡不住。 */
+async function backspaceClear(c, 次数) {
+  await c.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'End', code: 'End', windowsVirtualKeyCode: 35 });
+  await c.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'End', code: 'End', windowsVirtualKeyCode: 35 });
+  for (let i = 0; i < 次数; i++) {
+    await c.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Backspace', code: 'Backspace', windowsVirtualKeyCode: 8 });
+    await c.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Backspace', code: 'Backspace', windowsVirtualKeyCode: 8 });
+    await sleep(25);
+  }
+  await sleep(rnd(30, 60));
+}
+
+/* ── 读回当前焦点输入框里到底是什么 ──
+   「敲完就算填好了」是会出事的：2026-12-14 登录租户系统，账号框里原来预填着 admin，
+   Ctrl+A 没生效，我的 tfadmin 接在后面变成 admintfadmin，系统当然登不进去，
+   而脚本一路报「已敲入 7 个字符」看着全是成功的。 */
+/* 读回框里现在是什么。
+   传了 sel 就按选择器读那个看得见的元素——比读 document.activeElement 可靠：
+   2026-12-14 实测，点击没能让输入框真的聚焦时，activeElement 是 body，
+   读回永远是空字符串，于是三次都判失败，看着像「填不进去」，
+   其实分不清是真没填进去还是只是读错了地方。 */
+async function readBack(c, sel) {
+  if (sel) {
+    return await c.evalv(`(function(){var e=[].slice.call(document.querySelectorAll(${JSON.stringify(sel)}))
+      .filter(function(x){var r=x.getBoundingClientRect();return r.width>0&&r.height>0;})[0];
+      if(!e) return '';
+      if(e.value!==undefined) return String(e.value);
+      if(e.isContentEditable) return String(e.innerText||'');
+      return '';})()`);
+  }
+  return await c.evalv(`(function(){var e=document.activeElement;
+    if(!e) return '';
+    if(e.value!==undefined) return String(e.value);
+    if(e.isContentEditable) return String(e.innerText||'');
+    return '';})()`);
+}
+
+/* ── 填一个框：清空 → 敲 → 读回核对 → 不对就自己纠正 ──
+   这是本工具的核心能力，不要退化成「敲完就不管」。 */
+async function typeAndVerify(c, txt, 标记, sel) {
+  for (let 次 = 0; 次 < 3; 次++) {
+    if (次 === 0) await clearField(c);
+    else {
+      const 现在 = String(await readBack(c, sel));
+      await backspaceClear(c, Math.max(现在.length + 5, 30));   // Ctrl+A 不灵就退格硬删
+    }
+    await realType(c, txt);
+    await sleep(200);
+    const 读到 = String(await readBack(c, sel));
+    if (读到 === txt) {
+      console.log('✅ ' + 标记 + ' 填好并核对过：「' + txt + '」' + (次 ? '（第 ' + (次 + 1) + ' 次才对，前面被原有内容干扰了）' : ''));
+      return true;
+    }
+    console.log('⚠ ' + 标记 + ' 填完读回来是「' + 读到 + '」，不是「' + txt + '」，自己纠正重填…');
+  }
+  const 最终 = String(await readBack(c, sel));
+  console.error('❌ ' + 标记 + ' 试了三次还是填不对，框里现在是「' + 最终 + '」');
+  return false;
+}
+
 (async () => {
   const a = process.argv.slice(2);
   const port = +(a[0] || 9222);
@@ -83,9 +145,22 @@ async function clearField(c) {
       const x = +a[2], y = +a[3], txt = a.slice(4).join(' ');
       await realClick(c, x, y);
       await sleep(rnd(120, 220));
-      await clearField(c);
-      await realType(c, txt);
-      console.log('✅ 已在 (' + x + ',' + y + ') 逐字敲入 ' + txt.length + ' 个字符');
+      if (!(await typeAndVerify(c, txt, '(' + x + ',' + y + ')'))) process.exit(3);
+    } else if (cmd === 'fill') {
+      /* node type.js <port> fill "<css选择器>" <文本>
+         按选择器填，比记坐标稳：页面一滚动、窗口一换大小，坐标就不对了。
+         只认看得见的那个元素（同一个选择器常常能匹配到好几个隐藏的影子节点）。 */
+      const sel = a[2], txt = a.slice(3).join(' ');
+      const p = await c.evalv(`(function(){var e=[].slice.call(document.querySelectorAll(${JSON.stringify(sel)}))
+        .filter(function(x){var r=x.getBoundingClientRect();return r.width>0&&r.height>0;})[0];
+        if(!e) return ''; e.scrollIntoView({block:'center'});
+        var r=e.getBoundingClientRect();
+        return Math.round(r.left+r.width/2)+','+Math.round(r.top+r.height/2);})()`);
+      if (!p) { console.error('❌ 没找到看得见的「' + sel + '」'); process.exit(3); }
+      const [x, y] = String(p).split(',').map(Number);
+      await realClick(c, x, y);
+      await sleep(rnd(120, 220));
+      if (!(await typeAndVerify(c, txt, sel, sel))) process.exit(3);
     } else { console.error('未知命令: ' + cmd); process.exit(2); }
     await sleep(300);
   } finally { c.close(); }
