@@ -237,7 +237,11 @@ for (const f of comp) {
 if (stale) { red++; console.log('    ❌ 交付件过期：改了源/骨架但没重建 —— 跑 rebuild-deliverable.ps1'); }
 else console.log('    ✓ 交付件比所有源/标准件都新（已重建）');
 
-/* ── ①.6 §2026-11-20 内容规范检查（静态·不开浏览器·约 1 秒）：
+/* ── ①.6 §2026-11-20 内容规范检查：
+   【注释更正·2026-12-15】这里原来写「静态·不开浏览器·约 1 秒」，是错的，照着它判断会误以为这一节很轻。
+   实际上本节四件里前三件（文案占位、表单字段、快捷筛选）确实是静态解析不开浏览器；
+   第四件 default-spec-allpages-gate.js 要开浏览器逐页实测，上千页时它才是整轮体检的大头。
+   12-14 已把它改成后台启动、和下面 ② 的逐页渲染同时跑，两次浏览器冷启动重叠，所以报告里看起来才像不花时间。
    【铁律】原型按默认规范、原型遵守 PRD 字段规范和用例规则模版。交付件自检（快速模式的后台报告、全量重建）都会跑这两项，红了交付件自检就红：
      a) 文案书面用语 + 占位不许光秃秃写“请输入/请选择”（proto-copy-writing-gate.js）；
      b) 原型和配对 PRD 的字段一致：字段名、必填星号、占位、没填提示（prd/qa/prd-prototype-field-gate.js）。
@@ -271,6 +275,20 @@ const showRed = out => out.split(/\r?\n/).filter(l => /❌|⚠|FAIL|- /.test(l))
     else { red++; console.log('    ✗ 默认 UI 规范不用快捷筛选，列表按状态细分请用二级页签（subTabs）（list-standard-gate.js）：'); r.out.split(/\r?\n/).filter(l => /🔴/.test(l)).slice(0, 12).forEach(l => console.log('      ' + l.trim())); }
   }
 }
+{
+  /* §2026-12-15 改动范围核对（七个提速方案的方案 F）：
+     把【实际改了哪几页】（changed-pages.js）和【清单里点名允许改哪几页】（「只改：…」）一比，
+     改到点名范围外 = 红。这是「改共用件只动点名位置」铁律（用户 2026-12-02 定）的机器版。
+     清单没写「只改」、没有已验基线、本轮按全量算 —— 这几种一律跳过不拦，不误伤。 */
+  if (!PDATA || !fs.existsSync(PDATA)) console.log('    ⚠ 改动范围核对未跑（不算通过）：没传 project-data');
+  else {
+    const r = runGate(path.join(__dirname, 'scope-match-gate.js'), [PDATA]);
+    const 正文 = r.out.split(/\r?\n/).filter(l => l.trim() && !/^──/.test(l.trim()));
+    正文.slice(0, 8).forEach(l => console.log(l));
+    if (r.c !== 0) red++;
+  }
+}
+
 {
   /* §2026-12-06 选了默认 UI 规范就只能是默认规范（SKILL.md 同名铁律）：交付件【全部页面 + 每页配置的弹窗】逐个实测，
      对照 system-design-spec.md 判红（筛选按钮末行右对齐、日期“至”和宽、表头、分页、行操作图标、状态药丸、空值“--”、

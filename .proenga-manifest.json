@@ -1,6 +1,6 @@
 {
  "_说明": "本文件由发布脚本自动生成，不要手工改。update-proenga.ps1 / update-proenga.sh 用它核对新版是否完整、判断哪些旧文件可以删除。",
- "version": "2026.12.15.1",
+ "version": "2026.12.15.2",
  "files": {
   ".agents/skills/dev-codegen/SKILL.md": "4ecaea1fd3899373f76ecd2cf6f84b03b13386ba",
   ".agents/skills/dev-prompts/SKILL.md": "624f7c3c3da8cc69e5a19863bb1d51c66ad93279",
@@ -58,7 +58,7 @@
   "INSTALL.md": "ff7da8ec32ac5e79af4478ba485cd0f0e94f88d4",
   "LICENSE": "af7501a71a5774098519eee4324ab75cc73d9a4a",
   "README.md": "677446ee2ab8fcb97416b9c4e17342df59f25f89",
-  "VERSION": "bcf3538f88ba710dff8f92151d5731ef75d03f28",
+  "VERSION": "94661b426f037dcadf46e031b5f662acdd3eb34c",
   "anno-server/anno-config.example.json": "53f8a23cf9689de61d17667d2dac99bc0cc64b9f",
   "anno-server/assemble-once.js": "9df4eb3cde539a64cdb92deb723283ad82ffa5c4",
   "anno-server/build-shared-generator.js": "14d491f41d75ed20df4f0e88a34eefa83915b639",
@@ -161,8 +161,10 @@
   "skills/pm-design/qa/_gate-env.js": "e0be15b2917d02647f72574e5536534997a99401",
   "skills/pm-design/qa/_gate-vendor.js": "ad007ccacee5487bb99f869a1c10ffd26d84696b",
   "skills/pm-design/qa/_kill-report-pid.js": "eebbeddb3d9ff3645408d2b942dcbfbc69de0872",
+  "skills/pm-design/qa/_ledger-scope.js": "d735ebb4dcd373a3cd65051a916acc0092e4998a",
   "skills/pm-design/qa/_posttooluse-ui-check.js": "1fe4bd4a89349f37bfc018f2a626de5070a19985",
   "skills/pm-design/qa/_sample-deliverable.js": "94beed04b046fc350ed44c549f7f8773690b16c8",
+  "skills/pm-design/qa/_scope-match-selftest.js": "72d9fab43ec7d3f9ae48990068a89ff31272d580",
   "skills/pm-design/qa/_shot-pages.js": "0baf9113282a6f8b4d58297265f0064b56e4a724",
   "skills/pm-design/qa/_stop-hook-prototype-check.js": "fdcf6ef7b5da93e903b70b4f69e90d9425555f26",
   "skills/pm-design/qa/_stop-shared-diff-check.js": "79c441de07acd13579aa2155a94f4b915beff74d",
@@ -190,7 +192,7 @@
   "skills/pm-design/qa/default-spec-allpages-gate.js": "fa4f3f56a0b49e445df97c5e0df424d82e6c0712",
   "skills/pm-design/qa/delete-sync-isolated-gate.js": "d74582219b66c8ffa461e31dc49852c8604c8474",
   "skills/pm-design/qa/deliver-gate.js": "2b06caecfe981ed5df129156c3b2b962c7d71e39",
-  "skills/pm-design/qa/deliverable-verify-gate.js": "39d8bf4b8fe2f732507b896d8c545923aeb71bdd",
+  "skills/pm-design/qa/deliverable-verify-gate.js": "26ad700f4fa59b44bb521b14646e50596a76364d",
   "skills/pm-design/qa/design-baseline.json": "35056b8f6cab55666e7ab674a9136fb277e25e37",
   "skills/pm-design/qa/design-token-gate.js": "f8c30871774aa38033a221aa0cbd137618500740",
   "skills/pm-design/qa/dialog-eyeball-gate.js": "5e65080cf5943e8c701daa8f494aaa1edea3ec74",
@@ -205,7 +207,7 @@
   "skills/pm-design/qa/fixtures/vt/br-trilingual.json": "eecfce2cb5394f2e2344baccd77752b26d81eaaa",
   "skills/pm-design/qa/fixtures/vt/cn-b-admin.json": "79f69ba8ef5b336f9b5f558f60392a8406ff104b",
   "skills/pm-design/qa/form-field-spec-gate.js": "01b35a0841c79809f0523d81c1a1f15e19a56959",
-  "skills/pm-design/qa/form-structure-gate.js": "127a6e4d001885c261308acacbce9f232979a6a6",
+  "skills/pm-design/qa/form-structure-gate.js": "a10fc11c28ac4273b85e840422c5a006bbb5bc9a",
   "skills/pm-design/qa/fresh-install-smoke.js": "b188b883db074840e5494b70a9a155cd0a9369fc",
   "skills/pm-design/qa/full-interaction-regression-gate.js": "4a02abd5a2690cfdd2c9337b7188e1f34b645204",
   "skills/pm-design/qa/full-pipeline-audit.js": "506ec53bfd93ac0a50ffd0ae0f0d260b7399fe1c",
@@ -239,10 +241,11 @@
   "skills/pm-design/qa/render-fidelity-gate.js": "f783591748728a0720de0dc10e035923246d17f5",
   "skills/pm-design/qa/rpa-tool-syntax-gate.js": "9074ed3ccaed8de46538294eb3bf74efa5fe633d",
   "skills/pm-design/qa/scaffold-smoke-gate.js": "f819ae44f30a67dbdf0133d4e444deed5a46f621",
+  "skills/pm-design/qa/scope-match-gate.js": "6f48a887faa9abe2db6243eb94bfd6fec96ba05e",
   "skills/pm-design/qa/screenshot-capture-gate.js": "347054a8e3156150290402ec1661ac1231b558c7",
   "skills/pm-design/qa/share-export-behavior-gate.js": "c9d588c233dfafad8b616b666fd7fd8867126814",
   "skills/pm-design/qa/share-readonly-gate.js": "14baf9993c95bdf2e4d3798ba26f5b59781b08e5",
-  "skills/pm-design/qa/shared-change-diff.js": "f4ef26246f91433a450b4e9726dbc80da93a64ec",
+  "skills/pm-design/qa/shared-change-diff.js": "e004d38d0702132376d3870456172088eee9562f",
   "skills/pm-design/qa/shared-component-purity-gate.js": "e9d6930f318fbf70eb7cf3ff93d70a94c5d9a75e",
   "skills/pm-design/qa/shared-generator-sync-test.js": "ee8470153b2ec765b19b9cc3cc9c06ec3fa68a9c",
   "skills/pm-design/qa/skeleton-spec-sync-gate.js": "b89ce41784cca45e4805187962d97635788bc2d7",
@@ -338,6 +341,7 @@
   "skills/rpa/login.js": "1f6885e4f08a475d7cb2c3b23798484a126f0a11",
   "skills/rpa/mark.js": "6c5031fca2f40d6d67eaa727bb80a8829e14919d",
   "skills/rpa/mhtml2html.js": "b566a096ebbd471328af7b227765eb4dbd2fd1b8",
+  "skills/rpa/recorder.js": "f5ecf296c730f6015ca2604361299a77b1620e10",
   "skills/rpa/routes.js": "3c22358f2e1c390776b177aaa9aa1696a9fc6972",
   "skills/rpa/rows.js": "aea3eb7ae09c66c862d5121ba7fa3188f590bbfc",
   "skills/rpa/setlang.js": "6f5497ed2b3583752b9e61104091a0afaa40319d",
@@ -850,6 +854,7 @@
    "11594b043e29eaf22311460f374600d7b9c7f7aa",
    "1560ac86a337f80c2785343a9e5dee34ddb0e12d",
    "18c402d98cb6bf0081267efdbe628a14f046db09",
+   "2e1e93a6a7864c30539ddfb33a680c2b116b1d90",
    "44bd2e4a45fee8d430975ae09a7193a4b1d2e874",
    "46da4eb3b42066f8ca8e7e1784390f8492c496e6",
    "475e7397d30d8a85570294efec9191ad0293a339",
@@ -1006,6 +1011,7 @@
    "123c7584fc6ed89ac56c7595c3a569129d1b7dd9",
    "1a69596f12a9247ecfe5ccbe09f307942de18838",
    "2a13f1a3c79bfe93011161d6faad780df9aa2cbc",
+   "39d8bf4b8fe2f732507b896d8c545923aeb71bdd",
    "4120318c194cac8d8ffd5069274418ba41ac00b2",
    "60ba6eebc7d7ef04e7a9fc66b736704a8ce4f338",
    "a242b7e42dc0880b6fcacba7720ed46886d04e57",
@@ -1040,6 +1046,7 @@
    "d2c410443e6dc9a3cfb5e9a32649808a39aae85f"
   ],
   "skills/pm-design/qa/form-structure-gate.js": [
+   "127a6e4d001885c261308acacbce9f232979a6a6",
    "e88e471dadea5def78111d18a84620f60146d399"
   ],
   "skills/pm-design/qa/fresh-install-smoke.js": [
@@ -1141,6 +1148,9 @@
   "skills/pm-design/qa/share-readonly-gate.js": [
    "44fc756bd074dfd75c88b93fabadbc76a2a3ac83",
    "e1cb39d97f475689c97557c990e8d97505698122"
+  ],
+  "skills/pm-design/qa/shared-change-diff.js": [
+   "f4ef26246f91433a450b4e9726dbc80da93a64ec"
   ],
   "skills/pm-design/qa/shared-component-purity-gate.js": [
    "c56bc6d5d7848bccf9551f6de4d0f8b697a22ba0"

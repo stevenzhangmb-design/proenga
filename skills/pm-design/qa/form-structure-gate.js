@@ -126,7 +126,12 @@ const MEASURE = `(function(){
        全页找会把分页跳转框、表格内编辑框这些零散控件也算进来，
        拿它们去比「整页表单该怎么排」必然误判——实测就撞上过（量到 3 个控件、宽 96、列间距 336）。 */
     var roots=inDialog?[scope]
-      :[].slice.call(document.querySelectorAll('.page-form,.form-grid,.pf-contents,.form-box,.form_box_top')).filter(vis);
+      /* §2026-12-15 补 .el-form：实测本机三个真实原型、七个页面，这道闸每次都报「没有表单容器」。
+         原因是只认了 .page-form 这几个骨架自定义类名，而 Element Plus 自己的 .el-form 没列进来 —— 
+         页面上明明有 el-form×1、el-form-item×7，闸却说没表单。一道在真实原型上永远跑不起来的闸等于没有。
+         排除 .el-form--inline：那是筛选区（横排），不是要量的整页表单（label 在上方）。 */
+      :[].slice.call(document.querySelectorAll('.page-form,.form-grid,.pf-contents,.form-box,.form_box_top,.el-form:not(.el-form--inline)')).filter(vis)
+         .filter(function(e){return !e.closest('.zgl-search-box,.search-main,.search-box,.el-dialog');});
     if(!roots.length) return null;
     var seen=[],wraps=[];
     roots.forEach(function(root){
@@ -182,7 +187,12 @@ const MEASURE = `(function(){
   }
   var out={整页:grab(document,false)};
   if(!out.整页) out.容器线索=hint();
-  var dlg=[].slice.call(document.querySelectorAll('.el-dialog')).filter(vis)[0];
+  /* §2026-12-15 从所有打开着的弹窗里挑【控件最多】的那个，不要固定取第一个。
+     实测：驱动打开的是一个列表弹窗（里面一个输入控件都没有），闸取到它就报「只有 0 个控件」，
+     于是整道闸在真实原型上永远验不到东西。要量的是表单弹窗，按控件数挑才挑得对。 */
+  var dlg=[].slice.call(document.querySelectorAll('.el-dialog')).filter(vis)
+    .map(function(d){return [d, d.querySelectorAll('.el-input__wrapper,.el-select__wrapper').length];})
+    .sort(function(a,b){return b[1]-a[1];}).map(function(x){return x[0];})[0];
   if(dlg){
     var d=grab(dlg,true)||{};
     var dg=getComputedStyle(dlg);
@@ -217,6 +227,9 @@ function cmp(得, 期, 项) {
   const { srv, port } = await serve(file);
   const ud = fs.mkdtempSync(path.join(require('os').tmpdir(), 'fsg-'));
   let ch = null, client = null;
+  /* §2026-12-15 这份原型选没选默认 UI 规范。骨架那批规范样式都写成 html.strict-spec 开头，
+     没选默认规范的原型一条都不生效，这时拿默认规范基线去判它，报出来全是误报。 */
+  let DEFAULT_SPEC = true;
   const bad = [];
   let 验过 = 0;                     // 真正比对过的区域数；一处都没有时绝不能报通过
   try {
@@ -253,7 +266,16 @@ function cmp(得, 期, 项) {
            不是挂在页对象上——取错地方会一直拿到 NODLG。 */
         var cfg=root.cfg||{}; var names=Object.keys(cfg.dialogs||{});
         if(!names.length) return 'NODLG（这一页没有配弹窗）';
-        root.dlgRow=null; root.dialogName=names[0]; root.dlgOpen=true; return 'OK:'+names[0];
+        /* §2026-12-15 挑【字段最多】的那个弹窗，不要固定取第一个。
+           实测：第一个常常是列表或确认类弹窗，里面一个输入控件都没有，闸量到 0 个控件就报
+           「不像表单」，于是这半个闸在真实原型上永远验不到东西（本机三个原型七个页面全是这样）。 */
+        var 排=names.map(function(n){var d=cfg.dialogs[n]||{};
+          var f=(d.fields||[]).length;
+          (d.cards||[]).forEach(function(c){f+=((c&&c.fields)||[]).length;});
+          return [n,f];}).sort(function(a,b){return b[1]-a[1];});
+        if(!排[0][1]) return 'NOFORMDLG（这一页 '+names.length+' 个弹窗都没有表单字段）';
+        root.dlgRow=null; root.dialogName=排[0][0]; root.dlgOpen=true;
+        return 'OK:'+排[0][0]+'（'+排[0][1]+' 个字段）';
       }catch(e){return 'ERR '+e.message;}})()`, returnByValue: true
     });
     const openRes = (opened.result && opened.result.value) || '';
@@ -262,6 +284,10 @@ function cmp(得, 期, 项) {
     const r = await send('Runtime.evaluate', { expression: MEASURE, returnByValue: true });
     const got = JSON.parse((r.result && r.result.value) || '{}');
     got.弹窗驱动 = openRes;
+    try {
+      const sr = await send('Runtime.evaluate', { expression: 'document.documentElement.classList.contains("strict-spec")', returnByValue: true });
+      DEFAULT_SPEC = !!(sr.result && sr.result.value);
+    } catch (_) { DEFAULT_SPEC = false; }
 
     /* 控件太少说明这页根本不是表单页（列表页也会有一两个零散输入框），
        拿这一两个控件去比"整页表单该怎么排"只会误判。少于 3 个就不判，并说清楚没验。
@@ -305,6 +331,12 @@ function cmp(得, 期, 项) {
     process.exit(0);
   }
   if (!bad.length) { console.log('  ✅ 结构层逐值等于规范（验了 ' + 验过 + ' 处）\n'); process.exit(0); }
+  if (!DEFAULT_SPEC) {
+    console.log('  ⊘ 这份原型没选默认 UI 规范（根元素没有 strict-spec 类），本闸的基线是默认规范，不判红。');
+    console.log('     下面 ' + bad.length + ' 处仅供参考（要按默认规范画，在 project-data 里写 choice.ui = default）：\n');
+    bad.forEach(b => console.log('   · ' + b));
+    process.exit(0);
+  }
   console.log('  ❌ ' + bad.length + ' 处与规范对不上：\n');
   bad.forEach(b => console.log('   · ' + b));
   console.log('\n  基线在 system-design-spec.md §7.8 / §7.9，值来自真系统实测。');

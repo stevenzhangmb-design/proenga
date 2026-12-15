@@ -190,9 +190,13 @@ function scopeSet(pages) {
     const md = fs.readFileSync(opt['scope-ledger'], 'utf8');
     const row = md.split(/\r?\n/).find(l => { const c = l.split('|').map(s => s.trim()); return /^\s*\|/.test(l) && c[1] === String(opt.item); });
     if (!row) { console.error('✘ 清单里找不到第 ' + opt.item + ' 条：' + opt['scope-ledger']); process.exit(2); }
-    const m = /只改\s*[:：]([\s\S]*?)(?:[；;,，]\s*不动\s*[:：]|\||$)/.exec(row);
-    if (!m) { console.error('✘ 第 ' + opt.item + ' 条没写「只改：…；不动：…」，先在清单里写明范围'); process.exit(2); }
-    let text = m[1];
+    /* §2026-12-15 这段解析已抽成共用件 _ledger-scope.js（七个提速方案的方案 F）：
+       同一段逻辑原来只长在这里、而且没有导出，别的检查够不着 —— 于是「用户点名允许改哪几页」
+       这个信息只有本工具知道。现在改成调共用件，scope-match-gate.js 和这里用同一份解析，
+       不会各改各的走偏。 */
+    const m0 = require('./_ledger-scope').parseScope(row);
+    if (!m0 || !m0.有范围) { console.error('✘ 第 ' + opt.item + ' 条没写「只改：…；不动：…」，先在清单里写明范围'); process.exit(2); }
+    let text = m0.只改;
     console.log('  点名范围（清单第 ' + opt.item + ' 条·只改）：' + text.trim());
     /* 长名字先认、认到就从文本里抠掉，免得“订单列表”被“销售订单列表”误命中 */
     const cands = [];
