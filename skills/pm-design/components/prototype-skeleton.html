@@ -1,9 +1,5 @@
 <!-- ╔══════════════════════════════════════════════════════════════════════╗
      原型骨架（装配器结构唯一源）· prototype-skeleton · v8.11 （2026-11-10）
-     v9.09（2026-12-15）：可选写法、不写不变：整页表单底部按钮也认 showWhenField={label,has|notHas|eq}（可数组），按本页字段当前值显示 / 隐藏（同板块的 showWhenField）。
-     v9.08（2026-12-15）：都是可选写法、不写不变：① 顶部系统（systems[i]）和菜单项（对象写 flagShow / flagHide，数组写法放第 3 格 {flagShow, flagHide}，分组里的项也认）按设置开关显示或隐藏；② 整页表单字段 type:'checkbox' 画成勾选框（fd.text 为框后文字），可写 offConfirm：取消勾选时先确认、点取消恢复勾上；板块 showWhenField:{label} 可按它勾没勾显示。
-     v9.07（2026-12-15）：弹窗字段（不分区 / 分区都算）type:'datetime' 画成日期时间控件，显示和取值都是 DD/MM/YYYY HH:mm；原来落到普通输入框。整页表单、其它字段类型不变。
-     v9.06（2026-12-15）：弹窗只读字段 fromRow 可加 sel:true：从工具栏按钮打开（没有打开行）时改取勾选的行，勾了多行用“、”连起来；没写 sel 的只读字段照旧只取打开行。
      v9.05（2026-12-14）：弹窗可写 alertIfSel:{col, in:[…], text}（或数组）：打开弹窗的那一行（行内按钮）或勾选的行（工具栏按钮）里，有任一行第 col 列的中文原文在 in 里，就在弹窗顶部提示块最前面多显示一行 text（只提醒不拦）；不写不变。
      v9.04（2026-12-14）：整页表单字段可写 setFields（写法与弹窗字段 setFields 一致：{when?, set:{字段名: 值 | {map, def} | '{v}'}}），下拉选了值 / 输入框填完后带出同页别的字段，字段名按 label（中文原文或当前语言）或 key 匹配，被带出的字段仍可手改；不写不变。
      v9.03（2026-12-14）：顶栏铃铛角标可写 topbar.notifItems=[{flagShow,flagHide}]，角标按当前开关数看得到的条数，开关一变角标跟着变；不写照旧用 notif。
@@ -4232,7 +4228,6 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
                 <div v-else-if="fd.type==='upload'"><div class="pf-upload"><el-button :type="fd.uploadPrimary?'primary':undefined" @click="msg(L(fd.ph||'点击上传')+'：选择文件（原型演示）')"><span class="btn-ic" v-html="actIcon({icon:fd.uploadPrimary?'cloud':'add'})"></span>{{ L(fd.ph||'点击上传') }}</el-button><span v-if="fd.hint" class="pf-hint">{{ L(fd.hint) }}</span></div><el-table v-if="fd.fileTable" :data="[]" border class="gl-table" style="margin-top:10px"><el-table-column v-for="(col,ci) in (Array.isArray(fd.fileTable)?fd.fileTable:['文件名称','文件大小','上传时间','操作'])" :key="ci" :label="L(colLabel(col))"></el-table-column></el-table></div>
                 <div v-else-if="fd.type==='addbtn'" class="pf-addbtn"><el-button @click="msg(L(fd.ph||'添加')+'：新增一行（原型演示）')"><span class="btn-ic" v-html="actIcon({icon:'add'})"></span>{{ L(fd.ph||'添加') }}</el-button></div>
                 <!-- §查看/详情只读回显(2026-09-17)：type:'readonly' 值#333·空显 --；type:'tag' 浅蓝药丸(如条形码) -->
-                <el-checkbox v-else-if="fd.type==='checkbox'" v-model="fd.value" :disabled="!!fd.disabled" @change="v=>pfCheckChange(fd,v)">{{ L(fd.text||'') }}</el-checkbox><!-- §v9.08 整页表单勾选框：fd.text 勾选框后的文字；fd.offConfirm 取消勾选时先弹确认，点取消恢复勾上；板块可按它 showWhenField:{label}（勾上才显示） -->
                 <div v-else-if="fd.type==='readonly'" class="pf-ro" v-html="L(fd.value) ? cell(fd.value) : '--'"></div>
                 <div v-else-if="fd.type==='tag'" class="pf-ro"><span v-if="L(fd.value)" class="pf-tag">{{ L(fd.value) }}</span><span v-else>--</span></div>
                 <el-input v-else :model-value="pfTxt(fd)" @update:model-value="v=>fd.value=v" @blur="pfFieldChange(fd)" :disabled="!!fd.disabled" :placeholder="phOf(fd.ph, fd.label)" :class="{'pf-append-pri': !!(fd.append && fd.append.primary)}"><template v-if="fd.append" #append><el-button @click="fd.append.addRowSec!=null ? pfAddRow(fd.append, fd) : fireBtn(fd.append)">{{ btnLabel(fd.append) }}</el-button></template></el-input>
@@ -4245,7 +4240,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
           </div>
           </div>
           <div v-if="(curPageForm.footer||[]).length" class="page-form-footer">
-            <el-button v-for="(b,bi) in curPageForm.footer" :key="bi" v-show="!flagOff(b) && (!b.showWhenField || pfSecVisible({showWhenField:b.showWhenField}))" :type="b.primary?'primary':undefined" @click="pfFooter(b)"><!-- §v8.83 pfFooter：按钮写 validate:true（或 pageForm.validate:true 时的主按钮）先校验必填，不写 = 直接 fireBtn（原样） -->{{ btnLabel(b) }}</el-button>
+            <el-button v-for="(b,bi) in curPageForm.footer" :key="bi" v-show="!flagOff(b)" :type="b.primary?'primary':undefined" @click="pfFooter(b)"><!-- §v8.83 pfFooter：按钮写 validate:true（或 pageForm.validate:true 时的主按钮）先校验必填，不写 = 直接 fireBtn（原样） -->{{ btnLabel(b) }}</el-button>
           </div>
         </div>
         <!-- §v4.0 空态引导页 cfg.emptyState：真系统里「还没开始用」「等你确认一件事」「刚办成一件事」这三种页面都是
@@ -5559,8 +5554,6 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
           </div>
           <el-select v-else-if="fd.type==='select'" v-model="fd.value" :multiple="!!fd.multiple" :placeholder="phOf(fd.ph, fd.label, 1, fd.disabled)" :disabled="!!fd.disabled"><el-option v-for="o in (fd.options||[])" :key="K(o)" :label="L(o)" :value="K(o)" :title="L(o)" :disabled="!!optDisabledReason(fd,o)"><span>{{ L(o) }}</span><span v-if="optDisabledReason(fd,o)" class="opt-why">{{ optDisabledReason(fd,o) }}</span></el-option></el-select>
           <el-date-picker :range-separator="strictSpec?rngSep():undefined" v-else-if="fd.type==='date'" v-model="fd.value" :type="fd.range?'daterange':(fd.month?'month':'date')" :unlink-panels="!!fd.range" :shortcuts="dtShortcuts(fd)" :start-placeholder="T('startTime')" :end-placeholder="T('endTime')" :placeholder="phOf(fd.ph, fd.label, 1)"></el-date-picker>
-          <!-- §v9.07 不分区弹窗字段 type:'datetime' → 日期时间控件（原来落到普通输入框）；显示和取值都是 DD/MM/YYYY HH:mm（12-15 第 580b 条） -->
-          <el-date-picker v-else-if="fd.type==='datetime'" v-model="fd.value" type="datetime" format="DD/MM/YYYY HH:mm" value-format="DD/MM/YYYY HH:mm" style="width:100%" :placeholder="phOf(fd.ph, fd.label, 1)"></el-date-picker>
           <el-switch v-else-if="fd.type==='switch'" v-model="fd.value"></el-switch>
           <!-- §v8.64（2423）不分区弹窗的文本域也显示占位文字 fd.ph（原来没传 placeholder） -->
           <el-input v-else-if="fd.type==='textarea' && !(fd.maxSoft && fd.max)" v-model="fd.value" type="textarea" :rows="2" :placeholder="phOf(fd.ph, fd.label, 0, 0)" :maxlength="fd.max" :show-word-limit="!!fd.max" @blur="fd.blurCheck && dlgBlur(fd)" @input="fd.blurCheck && fd._err && dlgBlur(fd)"></el-input>
@@ -5826,8 +5819,6 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
               <div v-else-if="fd.type==='radio'"><el-radio-group v-model="fd.value" :disabled="!!fd.disabled" @change="v=>dlgRadioChange(fd,v)"><el-radio v-for="o in (fd.options||[])" :key="K(o)" :value="K(o)" :label="K(o)" :disabled="!!dlgRadioOff(fd,o)">{{ L(o) }}</el-radio></el-radio-group>
                 <div v-if="dlgRadioOffMsg(fd)" class="fd-sub" style="color:#e6a23c">{{ dlgRadioOffMsg(fd) }}</div></div>
               <el-select v-else-if="fd.type==='select'" v-model="fd.value" :placeholder="phOf(fd.ph, fd.label, 1, 0)" :filterable="!!fd.filterable" @visible-change="o=>{ if(!o) dlgBlur(fd) }" @change="dlgBlur(fd); dlgFieldChange(fd)"><el-option v-for="o in (fd.options||[])" :key="K(o)" :label="L(o)" :value="K(o)" :title="L(o)"></el-option></el-select>
-              <!-- §v9.07 分区弹窗字段 type:'datetime' → 日期时间控件（原来落到普通输入框）；显示和取值都是 DD/MM/YYYY HH:mm（12-15 第 580b 条） -->
-              <el-date-picker v-else-if="fd.type==='datetime'" v-model="fd.value" type="datetime" format="DD/MM/YYYY HH:mm" value-format="DD/MM/YYYY HH:mm" style="width:100%" :placeholder="phOf(fd.ph, fd.label, 1)" @change="dlgBlur(fd)"></el-date-picker>
               <el-switch v-else-if="fd.type==='switch'" v-model="fd.value" @change="dlgBlur(fd)"></el-switch>
               <!-- §v4.3 弹窗里也支持整段富文本（真系统「该业务账号不允许被删除」下面那两条办法就是纯说明文字） -->
               <div v-else-if="fd.type==='html'" v-html="L(fd.value)" @click="onCellAct"></div>
@@ -6349,9 +6340,8 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
       const userMenu    = computed(()=>{ const v=viewOf(curView.value); const sy=_sysOf(); return (v && v.userMenu) || (sy && Array.isArray(sy.userMenu) && sy.userMenu) || []; });   /* §v8.81 无 views 时可按系统写 */
       const userIconMode= computed(()=>{ const v=viewOf(curView.value); return !!(v && v.userIcon); });
       /* 当前视图下可见的系统；没配 views 就是全部 */
-      const systems = computed(()=>{ const v=viewOf(curView.value); const base = (!v || !Array.isArray(v.systems) || !v.systems.length) ? SYSTEMS : SYSTEMS.filter(s=>v.systems.indexOf(s.key)>-1);
-        /* §v9.08 系统可写 flagShow / flagHide：按设置开关显示或隐藏顶部这个系统；都没写时原样返回（同一个数组） */
-        return base.some(s=>s && (s.flagShow||s.flagHide)) ? base.filter(s=>!flagOff(s)) : base; });
+      const systems = computed(()=>{ const v=viewOf(curView.value); if(!v || !Array.isArray(v.systems) || !v.systems.length) return SYSTEMS;
+        return SYSTEMS.filter(s=>v.systems.indexOf(s.key)>-1); });
       /* §v3.99 全局流程标志位：跨页、跨视图共享的一点点状态（某个流程走到第几步）。
          页面用 cfg.phases 按它切形态；按钮用 {act:'flag',flag:'x',to:'y'} 改它。 */
       const FLAGS = reactive(Object.assign({}, (typeof FLAG_INIT!=='undefined' && FLAG_INIT) || {}));
@@ -9472,15 +9462,10 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
          → 菜单渲染成空白项、点了没反应、页签名也丢。这里在源头统一成对象，下游(nav/metaG/navOf)全部受益。 */
       Object.keys(NAV).forEach(sk=>{
         NAV[sk] = (NAV[sk]||[]).map(it => Array.isArray(it)
-          ? { id: it[0], label: it[1], badge: (it[2] && it[2].badge) || undefined, phase: (it[2] && it[2].phase) || undefined, flagShow: (it[2] && it[2].flagShow) || undefined, flagHide: (it[2] && it[2].flagHide) || undefined }
+          ? { id: it[0], label: it[1], badge: (it[2] && it[2].badge) || undefined, phase: (it[2] && it[2].phase) || undefined }
           : it);
       });
-      /* §v9.08 菜单项（顶层对象 / 数组第 3 格 {flagShow, flagHide} / 分组里的项）可按设置开关显示或隐藏；都没写时原样返回（同一个数组） */
-      const _navOpt = it => Array.isArray(it) ? it[2] : it;
-      const _navHas = list => (list||[]).some(it=>{ const o=_navOpt(it); return (o && (o.flagShow||o.flagHide)) || (it && !Array.isArray(it) && Array.isArray(it.items) && _navHas(it.items)); });
-      const _navF = list => (list||[]).filter(it=>!flagOff(_navOpt(it))).map(it=>(it && !Array.isArray(it) && Array.isArray(it.items) && _navHas(it.items)) ? Object.assign({}, it, { items: _navF(it.items) }) : it);
-      const _navShown = list => _navHas(list) ? _navF(list) : (list||[]);
-      const nav = computed(()=> _navShown(NAV[currentSystem.value]));
+      const nav = computed(()=> NAV[currentSystem.value]||[]);
       const cfg = computed(()=> PC[currentPage.value] || { building:'建设中' });
       /* §v3.99 模板拿到的是【形态合并后】的配置：没配 phases 时就是 cfg 本身（行为与 v3.98 逐字一致）。
          这样 pageForm / custom / flowSteps / building 这些不走 pick2 的块也能随形态整块换掉。 */
@@ -9578,7 +9563,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
         const first=(Array.isArray(v.systems)&&v.systems.length)?v.systems[0]:SYSTEMS[0].key;
         currentSystem.value=first; homePage.value=HOME[first]; openTabs.value=[homePage.value]; go(homePage.value); }
       /* §顶部导航大菜单：navOf(系统key)=该系统的菜单树；goSys=先切系统再进页（真系统悬停顶级模块→点子项直达） */
-      const navOf = sk => _navShown(NAV[sk]);   /* §v9.08 */
+      const navOf = sk => NAV[sk]||[];
       /* §v3.99 跳到别的视图里的系统时，视图要跟着切，否则顶栏还停在原视图、当前页却不在它的菜单里（看着像菜单坏了） */
       function ensureView(sk){ if(!_VW.length) return; const v=viewOf(curView.value);
         if(v && Array.isArray(v.systems) && v.systems.indexOf(sk)>-1) return;
@@ -11154,9 +11139,6 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
           if(f.setFields) next(f); }); }
       /* §v9.04 整页表单（cfg.pageForm）字段 setFields：写法与弹窗 fd.setFields 完全一致，下拉选了 / 输入框填完（失焦）后带出同页别的字段；
          字段名按 label（中文原文或当前语言）或 key 匹配；被带出的字段之后仍可手改。不写 setFields = 什么都不做（原样）。 */
-      /* §v9.08 整页表单勾选框：取消勾选且写了 offConfirm 时先确认，取消则恢复勾上 */
-      function pfCheckChange(fd, v){ if(v || !fd || !fd.offConfirm) return; const isZh=/^zh/.test(lang.value);
-        ElementPlus.ElMessageBox.confirm(L(fd.offConfirm), L(fd.offConfirmTitle||fd.label||''), {type:'warning', confirmButtonText:isZh?'确定':'OK', cancelButtonText:isZh?'取消':'Cancel'}).then(()=>{ if(fd.offDone) msg(L(fd.offDone)); }).catch(()=>{ fd.value=true; }); }
       function pfFieldChange(fd, _depth){
         if(!fd || !fd.setFields || (_depth||0)>=3) return;
         const pf=curPageForm.value||{}; const all=[].concat(...(pf.sections||[]).map(s=>(s&&s.fields)||[]));
@@ -12251,14 +12233,9 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
         if(s!==v) fd.value = s;
       }
       /* §v3.79 只读字段取当前行：fd.fromRow:{col, line?} → 显示打开弹窗那一行的某列（单据号等）；没有行就退回 fd.value */
-      /* §v9.06 fromRow.sel:true → 没有打开行（工具栏按钮打开）时改取勾选的行，多行用“、”连起来；没写 sel 的照旧（12-15 第 579 条） */
       function dlgFieldVal(fd){
-        if(fd && fd.fromRow && !dlgRow.value && fd.fromRow.sel && (selRows.value||[]).length) return (selRows.value||[]).map(r=>_dlgFieldValRow(fd,r)).filter(x=>x!=='').join('、');
-        return _dlgFieldValRow(fd, dlgRow.value);
-      }
-      function _dlgFieldValRow(fd, row){
-        if(fd && fd.fromRow && row){
-          const ls = cellLines(row[fd.fromRow.col!=null?fd.fromRow.col:0]);
+        if(fd && fd.fromRow && dlgRow.value){
+          const ls = cellLines(dlgRow.value[fd.fromRow.col!=null?fd.fromRow.col:0]);
           /* §v3.85 fromRow.afterLabel:'订单号' → 在多行单元格里找到这一行，取它的下一行（单据信息列行结构不固定） */
           if(fd.fromRow.afterLabel){
             /* §v7.2 afterLabel 可写数组（按顺序找第一个出现的名称）；withLabel:true 连名称一起显示 */
@@ -12316,7 +12293,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
       Vue.watch(()=>[currentPage.value, activePanel.value], ()=>{ Object.keys(filterModel).forEach(k=>delete filterModel[k]); Object.keys(msDraft).forEach(k=>delete msDraft[k]); try{ mfClear(mfSaved); }catch(e){} __filterKw.value=[]; __queryKw.value=[]; qfOn.value=0; });
       Vue.watch(()=>[currentPage.value, activeStatus.value, curQuickFilters.value], ()=>{ const q=curQuickFilters.value;
         if(q && Array.isArray(q.items) && q.items.length){ qfOn.value=0; __filterKw.value = qfKwOf(q.items[0]); } }, {immediate:true});
-      return { annoToolbar,pfCheckChange,phOf,cell,colShowRe,isCtrl,actIcon,colLabel,colWidth,navOf,goSys,menuMode,menuRef,activeMenuId,setMenuMode,userName,notifCount,tbHideSys,tbOms,tbDl,dlItems,dlOpen,dlEnter,dlLeave,dlGo,dlFailed,dlFile,bellCfg,bellOpen,bellItems,bellIsUnread,bellUnread,bellClick,bellReadAll,bellOpenMsg,activePanel,panelOpen,panelQ,panelItems,curPanel,curRows,curTotal,curCardMeta,cardMetaOf,cardSel,aiQuery,aiAnswer,aiShown,askAI,noticeTab,curNotice,unreadOf,L,K,T,lang,locales,localeName,setLang:uiSetLang,epLocale,systems,views:_VW,curView,setView,viewLabel,brandName,brandBadge,brandLogo,tbHide,topbarExtra,viewFooter,userMenu,userIconMode,FLAGS,currentSystem,homePage,currentPage,openTabs,annoOn,pageSize,pageNo,filterModel,curNoSearchBtn,curTabsPos,detailRow,detailFail,fillFailD,fieldErr,errSumItems,gotoField,btnOpensRow,fillFail,dlgFail,btnVisible,fillRow,fillPrint,prtCopies,prtOff,dlgOkBtn,curAlertCollapsible,alertFolded,ltChecks,applyListFilter,detailRadio,detailRadios,radioRowOk,fdShow,fdDisabled,fdRequired,secShow,anchorShow,nav,cfg:ecfg,
+      return { annoToolbar,phOf,cell,colShowRe,isCtrl,actIcon,colLabel,colWidth,navOf,goSys,menuMode,menuRef,activeMenuId,setMenuMode,userName,notifCount,tbHideSys,tbOms,tbDl,dlItems,dlOpen,dlEnter,dlLeave,dlGo,dlFailed,dlFile,bellCfg,bellOpen,bellItems,bellIsUnread,bellUnread,bellClick,bellReadAll,bellOpenMsg,activePanel,panelOpen,panelQ,panelItems,curPanel,curRows,curTotal,curCardMeta,cardMetaOf,cardSel,aiQuery,aiAnswer,aiShown,askAI,noticeTab,curNotice,unreadOf,L,K,T,lang,locales,localeName,setLang:uiSetLang,epLocale,systems,views:_VW,curView,setView,viewLabel,brandName,brandBadge,brandLogo,tbHide,topbarExtra,viewFooter,userMenu,userIconMode,FLAGS,currentSystem,homePage,currentPage,openTabs,annoOn,pageSize,pageNo,filterModel,curNoSearchBtn,curTabsPos,detailRow,detailFail,fillFailD,fieldErr,errSumItems,gotoField,btnOpensRow,fillFail,dlgFail,btnVisible,fillRow,fillPrint,prtCopies,prtOff,dlgOkBtn,curAlertCollapsible,alertFolded,ltChecks,applyListFilter,detailRadio,detailRadios,radioRowOk,fdShow,fdDisabled,fdRequired,secShow,anchorShow,nav,cfg:ecfg,
       curPos,posScanMode,posCart,posSel,posPick,posScan,posCat,posBatch,posHold,posPayOpen,posPm,posGot,posSc,posToast,
       posAmtErr,posAmtLabel,posAmtUnit,   /* §v8.68 标记收款金额框必填 / 前缀单位 */
       posExch,posExchDiff,posExchText,posExchCancel,posPayStart,posRefund,posPayLabel,

@@ -92,13 +92,6 @@ const checks = [
   ['顶栏角标 notifItems 按开关计数(v9.03)', () => /Array\.isArray\(ni\) \? ni\.filter\(x=>!flagOff\(x\)\)\.length/.test(sk)],
   /* 12-14 第 584 条：弹窗 alertIfSel 按打开行 / 勾选行加提醒行；没写 alertIfSel 的弹窗提示块条件与原来一致 */
   ['弹窗 alertIfSel 按打开行或勾选行加提醒(v9.05)', () => /function dlgSelAlert\(\)\{ const d=\(cfg\.value\.dialogs\|\|\{\}\)\[dialogName\.value\]; if\(!d \|\| !d\.alertIfSel\) return \[\];/.test(sk) && /const rows=dlgRow\.value\?\[dlgRow\.value\]:\(selRows\.value\|\|\[\]\);/.test(sk) && /v-if="cfg\.dialogs\[dialogName\]\.alert \|\| dlgSelAlert\(\)\.length" class="tf-alert"/.test(sk) && /fillDlg,dlgSelAlert,/.test(sk)],
-  /* 12-15 第 579 条：只读字段 fromRow.sel:true 时工具栏打开取勾选行；没写 sel 的照旧只取打开行 */
-  /* 12-15 第 580b 条：弹窗（不分区 / 分区）字段 type:'datetime' 画成日期时间控件 */
-  ['弹窗字段 datetime 画成日期时间控件(v9.07)', () => (sk.match(/<el-date-picker v-else-if="fd\.type==='datetime'" v-model="fd\.value" type="datetime" format="DD\/MM\/YYYY HH:mm" value-format="DD\/MM\/YYYY HH:mm"/g) || []).length >= 2],
-  ['系统 / 菜单项按设置开关显隐(v9.08)', () => sk.includes('base.filter(s=>!flagOff(s))') && sk.includes('const nav = computed(()=> _navShown(NAV[currentSystem.value]))') && sk.includes('const navOf = sk => _navShown(NAV[sk])')],
-  ['整页表单底部按钮认 showWhenField(v9.09)', () => sk.includes('(!b.showWhenField || pfSecVisible({showWhenField:b.showWhenField}))')],
-  ['整页表单勾选框 + 取消勾选确认(v9.08)', () => sk.includes(`fd.type==='checkbox'" v-model="fd.value"`) && sk.includes('function pfCheckChange(fd, v)') && sk.includes('annoToolbar,pfCheckChange,')],
-  ['弹窗只读字段 fromRow.sel 取勾选行(v9.06)', () => /if\(fd && fd\.fromRow && !dlgRow\.value && fd\.fromRow\.sel && \(selRows\.value\|\|\[\]\)\.length\) return/.test(sk) && /return _dlgFieldValRow\(fd, dlgRow\.value\);/.test(sk)],
   ['整页表单字段 setFields 带出同页字段(v9.04)', () => /function pfFieldChange\(fd, _depth\)/.test(sk) && /fd\.type==='select'" v-model="fd\.value"[^>]*@change="pfFieldChange\(fd\)"/.test(sk) && /function setFieldsApply\(fd, all, match, next\)/.test(sk) && /pfDateFmt,pfFieldChange,/.test(sk)],
   ['筛选区 无 label(真系统靠占位符)', () => /\.search-box \.el-form-item__label\{display:none/.test(sk)],
   ['筛选区 白底 + padding 16px 16px 0', () => /\.search-box\{background:#fff/.test(sk) && /\.search-box \.el-card__body\{padding:16px 16px 0/.test(sk)],
