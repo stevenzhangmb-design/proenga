@@ -1,6 +1,6 @@
 {
  "_说明": "本文件由发布脚本自动生成，不要手工改。update-proenga.ps1 / update-proenga.sh 用它核对新版是否完整、判断哪些旧文件可以删除。",
- "version": "2026.12.15.3",
+ "version": "2026.12.15.4",
  "files": {
   ".agents/skills/dev-codegen/SKILL.md": "4ecaea1fd3899373f76ecd2cf6f84b03b13386ba",
   ".agents/skills/dev-prompts/SKILL.md": "624f7c3c3da8cc69e5a19863bb1d51c66ad93279",
@@ -58,7 +58,7 @@
   "INSTALL.md": "ff7da8ec32ac5e79af4478ba485cd0f0e94f88d4",
   "LICENSE": "af7501a71a5774098519eee4324ab75cc73d9a4a",
   "README.md": "677446ee2ab8fcb97416b9c4e17342df59f25f89",
-  "VERSION": "8b0f4d21996e447be38b09bcfc2c7feb21e15f8f",
+  "VERSION": "60cbc93cb7b3ed64d7bfa704cdbf9455e620fa0a",
   "anno-server/anno-config.example.json": "53f8a23cf9689de61d17667d2dac99bc0cc64b9f",
   "anno-server/assemble-once.js": "9df4eb3cde539a64cdb92deb723283ad82ffa5c4",
   "anno-server/build-shared-generator.js": "14d491f41d75ed20df4f0e88a34eefa83915b639",
@@ -363,7 +363,7 @@
   "skills/user-manual/manuals.example.txt": "793b96cd728ecbc9130d22f202906883c77647b4",
   "skills/user-manual/publish-to-tenant.js": "577dbb877aafce7eee17d61fbf698eef9b746063",
   "skills/user-manual/run-flow.js": "60dfe47427ffe265ab90b6638065de5e6c63ee73",
-  "skills/user-manual/run-manual-check.ps1": "bcc83d8e3e6733d4e932fc4fbe1e4ee0393b9f5c",
+  "skills/user-manual/run-manual-check.ps1": "a033aec39091067a91285ee67f6c14e634cc0ced",
   "skills/user-manual/setup-manual-check.ps1": "dde0598b075a806fa820499cbc489b4f4640be4d",
   "skills/user-manual/template.md": "8e571ef8f0694a21278adbb1f1b66a1c4bb1a12a",
   "skills/user-manual/tenant-publish-notes.md": "407dbce099cc2a4accde444b654d07fa50fa9878",
@@ -872,6 +872,7 @@
    "746671786e13935ea872a7c3b7219d499106da10",
    "77a2860284dfc1cb903cf0a5ba9bdb554161fa3d",
    "77b11b423852085d7961c69bfd0467caed2982e7",
+   "7a525a3221d93fbd8d06842823e8d3a6cb14ea68",
    "7c1e3d5642d5ec6fb995d45ce0c162e9d243787e",
    "7dfe9a3c4f70e93f2640f983d6788b243aa0925a",
    "8670962d4ec9f59f23fe45f61764a42b22b49d53",
@@ -1449,6 +1450,9 @@
   "skills/user-manual/run-flow.js": [
    "4a77373858f214f381ac3c80bbcc712beba800ea",
    "b0817ee63ab7e0c1df32dbfb9b6bbce0046c2aa5"
+  ],
+  "skills/user-manual/run-manual-check.ps1": [
+   "bcc83d8e3e6733d4e932fc4fbe1e4ee0393b9f5c"
   ],
   "skills/user-manual/template.md": [
    "2cede92d730916a684e18f71225d6c7ecc057572"
