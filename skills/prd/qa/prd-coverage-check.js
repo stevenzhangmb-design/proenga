@@ -12,8 +12,23 @@ const md = process.argv[2];
 if (!md || !fs.existsSync(md)) { console.log('用法：node prd-coverage-check.js <PRD.md>'); process.exit(1); }
 const stamp = md.replace(/\.md$/i, '') + '.coverage.json';
 if (!fs.existsSync(stamp)) {
-  console.log('ℹ 没有漏写检查记录：这份 PRD 如果对应原型，先跑 node skills/prd/auto-anno-map.js <PRD.md> <原型.html> <映射.json>（会顺带检查原型有、PRD 没写的按钮）。');
-  process.exit(0);
+  /* 2026-12-15 用户定「两条路都要过覆盖检查」：以前这里无条件 exit 0，
+     于是圈选那条路（从不跑 auto-anno-map.js、不产生 .coverage.json）永远静默通过，
+     等于只有对话框那条路在受检。现在先判断这份 PRD 到底有没有配对原型：
+       有原型却没有覆盖记录 = 该跑没跑 → 判红，不出 Word；
+       没有原型（纯文字需求的 PRD）= 本来就不需要这项检查 → 放过。 */
+  let proto = null;
+  try { proto = require('./_find-paired-prd').findPairedProto({ prd: md }); } catch (_) {}
+  if (!proto || !proto.file) {
+    console.log('ℹ 没有漏写检查记录，也没找到配对原型 —— 当成「只有文字需求、没有原型」的 PRD，跳过这项检查。');
+    process.exit(0);
+  }
+  console.log('❌ 漏写检查没跑：这份 PRD 有配对原型（' + proto.how + '：' + proto.file + '），却没有覆盖记录，没处理前不出 Word。');
+  console.log('  先跑一次（圈选、对话框两条路都要跑；PRD 只写一两页时加 --pages 十几秒出结果）：');
+  console.log('    node skills/prd/auto-anno-map.js "' + md + '" "' + proto.file + '" <映射.json> [--pages <页id,页id>]');
+  console.log('  它会把「原型有、PRD 没写的按钮」记进 ' + require('path').basename(stamp) + '；');
+  console.log('  漏的逐个补写；圈选时本来就不在范围内、问过用户确定不写的，在 PRD 里加一行 <!-- 不写：按钮名、按钮名 -->（Word 里不显示）。');
+  process.exit(5);
 }
 const N = s => String(s || '').replace(/[▾⌄›﹀▼\s]/g, '').trim();
 const text = fs.readFileSync(md, 'utf8').replace(/^\uFEFF/, '');

@@ -82,4 +82,59 @@ function findPairedPrd({ proto, projectData } = {}) {
   if (cands.length) return { file: newest([...new Set(cands)]), how: '按项目名在上级目录模糊匹配' };
   return null;
 }
-module.exports = { findPairedPrd };
+
+/* ────────────────────────────────────────────────────────────────────────
+   反过来找：给一份 PRD 找它配对的原型（2026-12-15 加·给漏写检查用）
+   为什么要：漏写检查以前是「没有 .coverage.json 就放过」，于是圈选那条路
+   （从来不跑 auto-anno-map.js）永远是静默通过 —— 等于只有一条路在受检。
+   用户 12-15 定：两条路都要过覆盖检查。所以这里先判断「这份 PRD 到底有没有原型」：
+     有原型却没有覆盖记录 = 该跑没跑，判红；
+     没有原型（纯文字需求的 PRD）= 本来就不需要这项检查，放过。
+   找的顺序（找到就停）：
+     ① PRD 同目录及往上两级里的 *project-data*.json，它的 _prd 指回这份 PRD —— 最确凿；
+     ② 这些目录（含名字带 原型/prototype/archive 的子目录）里的 .html，
+        文件名按 keyOf 归一后和 PRD 名互相包含。
+   找不到返回 null。
+   ──────────────────────────────────────────────────────────────────────── */
+function listByExt(dir, re) {
+  try { return fs.readdirSync(dir).filter(f => re.test(f) && !/^~\$/.test(f)).map(f => path.join(dir, f)); } catch (_) { return []; }
+}
+function findPairedProto({ prd } = {}) {
+  if (!prd || !fs.existsSync(prd)) return null;
+  const abs = path.resolve(prd);
+  const searchDirs = new Set();
+  let cur = path.dirname(abs);
+  for (let up = 0; up <= 2; up++) {
+    searchDirs.add(cur);
+    try {
+      for (const e of fs.readdirSync(cur, { withFileTypes: true }))
+        if (e.isDirectory() && /原型|prototype|archive/i.test(e.name)) searchDirs.add(path.join(cur, e.name));
+    } catch (_) {}
+    const par = path.dirname(cur); if (par === cur) break; cur = par;
+  }
+  // ① project-data 的 _prd 指回这份 PRD
+  for (const d of searchDirs) for (const f of listByExt(d, /\.json$/i)) {
+    if (!/project-?data/i.test(path.basename(f))) continue;
+    const v = topStr(readHead(f), '_prd');
+    if (v == null) continue;
+    const list = (Array.isArray(v) ? v : [v]).filter(Boolean)
+      .map(p => path.isAbsolute(p) ? p : path.resolve(path.dirname(f), p));
+    if (list.some(p => path.resolve(p) === abs)) {
+      const del = topStr(readHead(f), '_deliverable');
+      const html = (typeof del === 'string' && fs.existsSync(del)) ? del : f;
+      return { file: html, how: 'project-data 的 _prd 指回这份 PRD' };
+    }
+  }
+  // ② 按名字模糊匹配 .html
+  const k0 = keyOf(path.basename(abs));
+  if (k0.length < 4) return null;
+  const cands = [];
+  for (const d of searchDirs) for (const f of listByExt(d, /\.html?$/i)) {
+    const k = keyOf(path.basename(f)); if (k.length < 4) continue;
+    if (k.includes(k0) || k0.includes(k)) cands.push(f);
+  }
+  if (cands.length) return { file: newest([...new Set(cands)]), how: '按名字在同目录或上级目录模糊匹配到原型' };
+  return null;
+}
+
+module.exports = { findPairedPrd, findPairedProto };
