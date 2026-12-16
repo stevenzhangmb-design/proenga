@@ -1,6 +1,6 @@
 <!-- ╔══════════════════════════════════════════════════════════════════════╗
      原型骨架（装配器结构唯一源）· prototype-skeleton · v8.11 （2026-11-10）
-     v9.12（2026-12-16）：可选写法、不写不变：summaryRow 写 bar:{label} → 不在表格里出合计行，改在分页那一行左边显示一行“label：各币种合计”（配 live 按当前页签 + 筛选结果算），表格左右滚动时也看得到。只影响写了 bar 的页面。
+     v9.12（2026-12-16）：可选写法、不写不变：summaryRow 写 bar:{label} → 不在表格里出合计行，改在分页那一行左边显示一行“label：各币种合计”（配 live 按当前页签 + 筛选结果算），表格左右滚动时也看得到；cols 有多列时显示成“label：列名 值 / 值 ｜ 列名 值”，放不下自动换行，数量列不补小数。只影响写了 bar 的页面。
      v9.11（2026-12-16）：可选写法、不写不变：列表合计行 summaryRow 写 live:{skipKw:[…]} → cols 里的列按“当前页签 + 当前筛选结果”实时合计，金额按币种分开；行文字含 skipKw 的不计。只影响写了 live 的页面。
      v9.10（2026-12-16）：整页表单左右布局的左栏从 400 改成 432（左右内边距各 16），左栏里的输入框实宽 400，符合规范§7.8 整页表单控件宽 400；只影响写了 aside:true 的页面。
      v9.09（2026-12-15）：可选写法、不写不变：整页表单底部按钮也认 showWhenField={label,has|notHas|eq}（可数组），按本页字段当前值显示 / 隐藏（同板块的 showWhenField）。
@@ -1670,7 +1670,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
   .rf-band.lv-warn .rf-way{border-left-color:#f3d19e;}
   .gl-table .el-table__row.is-failband.lv-warn>td{background:#fdf6ec !important;border-bottom:1px solid #faecd8;}
   .pagination-container{position:sticky;bottom:0;z-index:11;padding:12px 24px;background:#fff;border-top:1px solid #DCDFE6;display:flex;justify-content:flex-end;align-items:center;}
-  .pagination-container .sum-bar{margin-right:auto;font-size:14px;color:#333;font-weight:500;white-space:nowrap;}   /* §v9.12 summaryRow.bar 合计条 */
+  .pagination-container .sum-bar{flex:1 1 auto;min-width:0;margin-right:24px;font-size:14px;line-height:22px;color:#333;font-weight:500;}   /* §v9.12 summaryRow.bar 合计条：占分页左边剩下的宽度，列多时自动换行 */
   .pagination-container .el-pagination{justify-content:flex-end;}
   /* ═══ 缺口 A-D（2026-07-11 接管扩展）：状态页签 / 编辑弹窗分块 / 详情整页 ═══ */
   /* §状态页签(列表内·出库/入库/待处理等)：底 #F0F2F5、选中白底+边框#E4E7ED+#3363FF(同顶部页签规范·真代码 #tabsBox) */
@@ -6552,18 +6552,25 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
       function sumLive(k, nzf, sep){ const lv=(curSumRow.value||{}).live; if(!lv) return null;
         const leaves=[]; const walk=ns=>(ns||[]).forEach(n=>{ if(n && Array.isArray(n.children)) walk(n.children); else if(n) leaves.push(n); }); walk(colTree.value);
         const hit=leaves.find(n=>{ const a=nzf(L(n.label)); return a && (a===nzf(L(k)) || a===nzf(k) || a===nzf(String(k).split('|')[1])); }); if(!hit || hit.idx==null) return null;
-        const skip=(lv.skipKw||[]).map(w=>String(L(w)).toLowerCase()); const sum={}, order=[];
+        const skip=(lv.skipKw||[]).map(w=>String(L(w)).toLowerCase()); const sum={}, order=[], dec={};   /* dec：这一币种 / 数量有没有出现过小数（数量列合计不补 ,00） */
         (curRows.value||[]).forEach(r=>{ if(!Array.isArray(r)) return; if(skip.length && skip.some(w=>rowPlainText(r).includes(w))) return;
           const v=r[hit.idx]; const t=String(v!=null && typeof v==='object' ? L(v.t!=null?v.t:(v.text!=null?v.text:'')) : L(v==null?'':v)).replace(/<[^>]+>/g,' ').replace(/ /g,' ').trim();
           const m=t.match(/^([^\d\s-]*)\s*(-?[\d.]*\d(?:,\d+)?)/); if(!m) return; const c=m[1]||''; const n=parseFloat(m[2].replace(/\./g,'').replace(',','.'))||0;
-          if(!(c in sum)){ sum[c]=0; order.push(c); } sum[c]+=n; });
+          if(!(c in sum)){ sum[c]=0; order.push(c); } sum[c]+=n; if(/,\d/.test(m[2])) dec[c]=1; });
         if(Array.isArray(lv.order)) order.sort((a,b)=>{ const ia=lv.order.indexOf(a), ib=lv.order.indexOf(b); return (ia<0?99:ia)-(ib<0?99:ib); });   /* live.order 固定币种先后，没写的排后面 */
-        const fmt=n=>{ const s=Math.abs(n).toFixed(2).split('.'); return (n<0?'-':'')+s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+s[1]; };
-        const parts=order.filter(c=>Math.abs(sum[c])>0.004).map(c=>((c?c+' ':'')+fmt(sum[c])).replace(/ /g,' '));
+        const fmt=(n,d)=>{ const s=Math.abs(n).toFixed(d?2:0).split('.'); return (n<0?'-':'')+s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.')+(d?','+s[1]:''); };
+        const parts=order.filter(c=>Math.abs(sum[c])>0.004).map(c=>((c?c+' ':'')+fmt(sum[c], dec[c])).replace(/ /g,' '));
         return parts.length ? parts.join(sep || '⁠；​') : '0,00'; }
       /* §v9.12 可选写法、不写不变：summaryRow.bar={label:'未收金额合计'} → 不在表格里出合计行，改在分页那一行左边显示一行“label：值 ｜ 值”（cols 里每列一段；配 live 时按当前页签 + 筛选结果实时算）。表格左右滚动时也看得到 */
       const curSumBar = computed(()=>{ const sr=curSumRow.value; if(!sr || !sr.bar) return ''; const nz=v=>String(v==null?'':v).replace(/ⓘ/g,'').replace(/\s+/g,'');
-        const map=sr.cols||{}; return Object.keys(map).map(k=>{ const lv=sumLive(k, nz, '　｜　'); const v=(lv!=null ? lv : L(map[k])); return (sr.bar.label ? L(sr.bar.label)+'：' : '')+v; }).join('　　'); });
+        const map=sr.cols||{}, keys=Object.keys(map), lb=sr.bar.label ? L(sr.bar.label) : '';
+        const val=(k,sep)=>{ const lv=sumLive(k, nz, sep); return lv!=null ? lv : L(map[k]); };
+        if(keys.length===1) return (lb ? lb+'：' : '')+val(keys[0], '　｜　');   /* 一列：币种之间用 ｜ */
+        /* 多列：label 打头，后面每列一段“列名：值”（列名去掉 ⓘ） */
+        const leaves=[]; const walk=ns=>(ns||[]).forEach(n=>{ if(n && Array.isArray(n.children)) walk(n.children); else if(n) leaves.push(n); }); walk(colTree.value);
+        const nameOf=k=>{ const hit=leaves.find(n=>{ const a=nz(L(n.label)); return a && (a===nz(L(k)) || a===nz(k) || a===nz(String(k).split('|')[1])); });   /* 列名取表头当前语言文字（cols 的键是原始三语串，不会被翻译） */
+          return String(hit ? L(hit.label) : (String(k)[0]==='|' ? String(k).split('|')[1] : k)).replace(/\s*ⓘ\s*$/,''); };
+        return (lb ? lb+'：' : '')+keys.map(k=>nameOf(k)+' '+val(k, ' / ')).join('　｜　'); });   /* 多列：同一列币种之间用 /，列与列之间用 ｜ */
       function sumRowMethod({columns}){ const sr=curSumRow.value||{}; const map=sr.cols||{}; const keys=Object.keys(map);
         const nz=v=>String(v==null?'':v).replace(/ⓘ/g,'').replace(/s+/g,'');   /* 列名带 ⓘ / 空格也认 */
         let first=-1; return columns.map((c,i)=>{ const lb=nz(c.label); if(first<0 && lb && c.type!=='selection'){ first=i; }
