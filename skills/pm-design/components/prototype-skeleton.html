@@ -1,5 +1,6 @@
 <!-- ╔══════════════════════════════════════════════════════════════════════╗
      原型骨架（装配器结构唯一源）· prototype-skeleton · v8.11 （2026-11-10）
+     v9.12（2026-12-16）：可选写法、不写不变：summaryRow 写 bar:{label} → 不在表格里出合计行，改在分页那一行左边显示一行“label：各币种合计”（配 live 按当前页签 + 筛选结果算），表格左右滚动时也看得到。只影响写了 bar 的页面。
      v9.11（2026-12-16）：可选写法、不写不变：列表合计行 summaryRow 写 live:{skipKw:[…]} → cols 里的列按“当前页签 + 当前筛选结果”实时合计，金额按币种分开；行文字含 skipKw 的不计。只影响写了 live 的页面。
      v9.10（2026-12-16）：整页表单左右布局的左栏从 400 改成 432（左右内边距各 16），左栏里的输入框实宽 400，符合规范§7.8 整页表单控件宽 400；只影响写了 aside:true 的页面。
      v9.09（2026-12-15）：可选写法、不写不变：整页表单底部按钮也认 showWhenField={label,has|notHas|eq}（可数组），按本页字段当前值显示 / 隐藏（同板块的 showWhenField）。
@@ -1669,6 +1670,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
   .rf-band.lv-warn .rf-way{border-left-color:#f3d19e;}
   .gl-table .el-table__row.is-failband.lv-warn>td{background:#fdf6ec !important;border-bottom:1px solid #faecd8;}
   .pagination-container{position:sticky;bottom:0;z-index:11;padding:12px 24px;background:#fff;border-top:1px solid #DCDFE6;display:flex;justify-content:flex-end;align-items:center;}
+  .pagination-container .sum-bar{margin-right:auto;font-size:14px;color:#333;font-weight:500;white-space:nowrap;}   /* §v9.12 summaryRow.bar 合计条 */
   .pagination-container .el-pagination{justify-content:flex-end;}
   /* ═══ 缺口 A-D（2026-07-11 接管扩展）：状态页签 / 编辑弹窗分块 / 详情整页 ═══ */
   /* §状态页签(列表内·出库/入库/待处理等)：底 #F0F2F5、选中白底+边框#E4E7ED+#3363FF(同顶部页签规范·真代码 #tabsBox) */
@@ -3934,7 +3936,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
           </el-dialog>
           <!-- §按状态切换：数据/列/操作 全部走 cur*（真系统各状态列数都不同：提交中10列 / 近期12列 / 异常7列）
                §5.3q 加载态：查询/重置/切状态时表格盖 EP loading（真系统实测：白色半透遮罩 rgba(255,255,255,.9) + 主色转圈·无文案） -->
-          <el-table v-if="!curCardMeta" ref="tblRef" v-loading="loading" :data="renderRows" stripe @selection-change="onSelChange" @click="onCellAct" :span-method="rowSpan" :row-class-name="rowClass" :cell-style="bandCellStyle" :show-summary="!!curSumRow" :summary-method="sumRowMethod">
+          <el-table v-if="!curCardMeta" ref="tblRef" v-loading="loading" :data="renderRows" stripe @selection-change="onSelChange" @click="onCellAct" :span-method="rowSpan" :row-class-name="rowClass" :cell-style="bandCellStyle" :show-summary="!!curSumRow && !curSumBar" :summary-method="sumRowMethod">
             <el-table-column v-if="curSelectable" type="selection" width="44" :selectable="rowSelectable"></el-table-column>
             <!-- 列可写 "名" / {label,width} / {group,children:[…]}（分组表头，父跨子列·居中）。
                  children 里的子项还可再写 {group,children:[…]} → 三层表头（模式→指标→良品/不良品）。2026-07-31 -->
@@ -4107,7 +4109,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
           </div>
           <!-- §4.2 分页：layout 含 sizes 时 page-size 必须 v-model 绑定，否则 EP 静默返回 null、整条分页不渲染（生产版 Vue 无警告）。2026-07-10 实测逮到。 -->
           <!-- §v3.99 noPager:true → 不出分页条（真系统里有些一眼看完的小表是没有分页的，硬摆一条反而不像） -->
-          <div v-if="cfg.rows && !curNoPager" class="pagination-container" style="margin-top:12px"><el-pagination background layout="total, sizes, prev, pager, next, jumper" :total="curTotal" :page-sizes="pageSizes" v-model:page-size="pageSize" v-model:current-page="pageNo"></el-pagination></div>
+          <div v-if="cfg.rows && !curNoPager" class="pagination-container" style="margin-top:12px"><div v-if="curSumBar" class="sum-bar">{{ curSumBar }}</div><el-pagination background layout="total, sizes, prev, pager, next, jumper" :total="curTotal" :page-sizes="pageSizes" v-model:page-size="pageSize" v-model:current-page="pageNo"></el-pagination></div>
         </el-card>
         <!-- custom 复杂页：整块原始 HTML。多语时写成 {"zh":"<div>…","en":"…","pt":"…"}，L() 自动选当前语言；写成字符串则各语言同显。 -->
         <!-- §全链路流水线(pipeline·2026-08-06)：把订单/单据在各环节的堆积量横向串起来，一眼看出卡在哪。
@@ -6546,8 +6548,8 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
       /* §v8.69 列表合计行：summaryRow={label, cols:{列名中文:值}} → el-table 底部合计；按列名对（任一语言 / 中文原文都认） */
       const curSumRow       = computed(()=> pick2('summaryRow') || null);
       /* §v9.11 可选写法、不写不变：summaryRow.live={skipKw:['词',…]} → cols 里写到的列改按“当前页签 + 当前筛选结果”（所有分页一起）实时合计；
-         金额按数字前面的币种符号分开（千分位 . 小数 ,），一种币种一段；行文字含 skipKw 的不计；算不出时仍显示 cols 里写好的值 */
-      function sumLive(k, nzf){ const lv=(curSumRow.value||{}).live; if(!lv) return null;
+         金额按数字前面的币种符号分开（千分位 . 小数 ,），一种币种一段；行文字含 skipKw 的不计；live.order 可固定币种先后；算不出时仍显示 cols 里写好的值 */
+      function sumLive(k, nzf, sep){ const lv=(curSumRow.value||{}).live; if(!lv) return null;
         const leaves=[]; const walk=ns=>(ns||[]).forEach(n=>{ if(n && Array.isArray(n.children)) walk(n.children); else if(n) leaves.push(n); }); walk(colTree.value);
         const hit=leaves.find(n=>{ const a=nzf(L(n.label)); return a && (a===nzf(L(k)) || a===nzf(k) || a===nzf(String(k).split('|')[1])); }); if(!hit || hit.idx==null) return null;
         const skip=(lv.skipKw||[]).map(w=>String(L(w)).toLowerCase()); const sum={}, order=[];
@@ -6555,9 +6557,13 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
           const v=r[hit.idx]; const t=String(v!=null && typeof v==='object' ? L(v.t!=null?v.t:(v.text!=null?v.text:'')) : L(v==null?'':v)).replace(/<[^>]+>/g,' ').replace(/ /g,' ').trim();
           const m=t.match(/^([^\d\s-]*)\s*(-?[\d.]*\d(?:,\d+)?)/); if(!m) return; const c=m[1]||''; const n=parseFloat(m[2].replace(/\./g,'').replace(',','.'))||0;
           if(!(c in sum)){ sum[c]=0; order.push(c); } sum[c]+=n; });
+        if(Array.isArray(lv.order)) order.sort((a,b)=>{ const ia=lv.order.indexOf(a), ib=lv.order.indexOf(b); return (ia<0?99:ia)-(ib<0?99:ib); });   /* live.order 固定币种先后，没写的排后面 */
         const fmt=n=>{ const s=Math.abs(n).toFixed(2).split('.'); return (n<0?'-':'')+s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+s[1]; };
         const parts=order.filter(c=>Math.abs(sum[c])>0.004).map(c=>((c?c+' ':'')+fmt(sum[c])).replace(/ /g,' '));
-        return parts.length ? parts.join('⁠；​') : '0,00'; }
+        return parts.length ? parts.join(sep || '⁠；​') : '0,00'; }
+      /* §v9.12 可选写法、不写不变：summaryRow.bar={label:'未收金额合计'} → 不在表格里出合计行，改在分页那一行左边显示一行“label：值 ｜ 值”（cols 里每列一段；配 live 时按当前页签 + 筛选结果实时算）。表格左右滚动时也看得到 */
+      const curSumBar = computed(()=>{ const sr=curSumRow.value; if(!sr || !sr.bar) return ''; const nz=v=>String(v==null?'':v).replace(/ⓘ/g,'').replace(/\s+/g,'');
+        const map=sr.cols||{}; return Object.keys(map).map(k=>{ const lv=sumLive(k, nz, '　｜　'); const v=(lv!=null ? lv : L(map[k])); return (sr.bar.label ? L(sr.bar.label)+'：' : '')+v; }).join('　　'); });
       function sumRowMethod({columns}){ const sr=curSumRow.value||{}; const map=sr.cols||{}; const keys=Object.keys(map);
         const nz=v=>String(v==null?'':v).replace(/ⓘ/g,'').replace(/s+/g,'');   /* 列名带 ⓘ / 空格也认 */
         let first=-1; return columns.map((c,i)=>{ const lb=nz(c.label); if(first<0 && lb && c.type!=='selection'){ first=i; }
@@ -12364,7 +12370,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
         /* §v7.0 列表标配三件套 + 自定义列（模板里用到的每一个都必须在这里 return，漏一个组件就崩） */
         showListStd,stdExport,stdCols,stdRefresh,stdExportDo,stdRefreshDo,
         colsDlgOpen,hiddenCols,colsDlgList,colsAllState,colsToggle,colsToggleAll,colsReset,colTreeShown,
-        strictSpec,strictVals,rngSep,pfTxt,pfErr,pfFooter,pfDateFmt,pfFieldChange,nfOf,doCopy,reviewItems,reviewTotal,curSumRow,sumRowMethod,tbLabel,autoRecalc,pnClosed,qrPick,qrKey,cmpOn,cmpKind,pgSize,curListTools,curFilterRightBtn,curFilterBtnRight,cellPopShow,cellPopHide,curMoreFilter,mfRefEl,setMfRef,comboMatch,mfOpen,mfDraft,mfToggle,mfReset,mfOk,curTotalsPos,curToolsPos,curSortBtn,curTotalsBtn,curHideListTitle,curPrimaryBtn,curPrimaryBtnTop,curListHelp,curSelectable,failMap,bandLv,bandCellStyle,canFire,setFlagSw,flagOff,pfLocked,pfTblRows,pfLookup,pfFv,pfFiltOpts,pfFiltGo,pfFiltReset,pfTblAll,pfOrdOn,pfOrd,pfSideOn,pfSideCur,pfSideGo,pfSideNavStyle,pfSideCls,bandWayOk,doGoto,doDownload,doTransition,dvSearchField,dvHeadState,dvHeadToggle,cbAllState,cbAllToggle,curNoPager,curPageForm,curCustom,curFlowSteps,curEmptyState,curPageBack,curNote,dlgInfoOpen,dlgInfoFoldable,showSelToolbar,msOpen,msKw,msDraft,msVisible,msToggle,msPick,msAllChecked,msSetAll,msSave,msCancel,msSummary,dlgFilterModel,dlgRadio,dlgTables,secTab,secIsTabs,secPanes,secTabsBind,secPaneBind,curQuickFilters,qfOn,qfPick,curListTotals,curColumns,colTree,b64page,goTopItem,pageIn,curActions,curLinkCols,curSelActions,curStatusTabs,curListTitle,curFilters,curAlert,curAlertTitle,
+        strictSpec,strictVals,rngSep,pfTxt,pfErr,pfFooter,pfDateFmt,pfFieldChange,nfOf,doCopy,reviewItems,reviewTotal,curSumRow,sumRowMethod,curSumBar,tbLabel,autoRecalc,pnClosed,qrPick,qrKey,cmpOn,cmpKind,pgSize,curListTools,curFilterRightBtn,curFilterBtnRight,cellPopShow,cellPopHide,curMoreFilter,mfRefEl,setMfRef,comboMatch,mfOpen,mfDraft,mfToggle,mfReset,mfOk,curTotalsPos,curToolsPos,curSortBtn,curTotalsBtn,curHideListTitle,curPrimaryBtn,curPrimaryBtnTop,curListHelp,curSelectable,failMap,bandLv,bandCellStyle,canFire,setFlagSw,flagOff,pfLocked,pfTblRows,pfLookup,pfFv,pfFiltOpts,pfFiltGo,pfFiltReset,pfTblAll,pfOrdOn,pfOrd,pfSideOn,pfSideCur,pfSideGo,pfSideNavStyle,pfSideCls,bandWayOk,doGoto,doDownload,doTransition,dvSearchField,dvHeadState,dvHeadToggle,cbAllState,cbAllToggle,curNoPager,curPageForm,curCustom,curFlowSteps,curEmptyState,curPageBack,curNote,dlgInfoOpen,dlgInfoFoldable,showSelToolbar,msOpen,msKw,msDraft,msVisible,msToggle,msPick,msAllChecked,msSetAll,msSave,msCancel,msSummary,dlgFilterModel,dlgRadio,dlgTables,secTab,secIsTabs,secPanes,secTabsBind,secPaneBind,curQuickFilters,qfOn,qfPick,curListTotals,curColumns,colTree,b64page,goTopItem,pageIn,curActions,curLinkCols,curSelActions,curStatusTabs,curListTitle,curFilters,curAlert,curAlertTitle,
         dvSearch,dvVisRows,bulkEdit,recalcReturn,dlgOk,dlgClose,dlgCancel,dlgBeforeClose,
         actHidden,actTextMode,rowActs,curActionsWidth,fdShow,hintColor,dtShortcuts,optDisabledReason,onCellAct,dvMergeFirst,loading,doSearch,comboPaste,goPanel,panelCountOf,navCount,qfCount,goTab,stCount,stLbl,curSubTabs,subLine,activeSub,goSub,subCount,curHidePanel,tblSpan,renderRows,rowSpan,rowSelectable,rowClass,curFails };
     }
