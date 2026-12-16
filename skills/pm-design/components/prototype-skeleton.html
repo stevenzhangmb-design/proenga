@@ -1,5 +1,6 @@
 <!-- ╔══════════════════════════════════════════════════════════════════════╗
      原型骨架（装配器结构唯一源）· prototype-skeleton · v8.11 （2026-11-10）
+     v9.11（2026-12-16）：可选写法、不写不变：列表合计行 summaryRow 写 live:{skipKw:[…]} → cols 里的列按“当前页签 + 当前筛选结果”实时合计，金额按币种分开；行文字含 skipKw 的不计。只影响写了 live 的页面。
      v9.10（2026-12-16）：整页表单左右布局的左栏从 400 改成 432（左右内边距各 16），左栏里的输入框实宽 400，符合规范§7.8 整页表单控件宽 400；只影响写了 aside:true 的页面。
      v9.09（2026-12-15）：可选写法、不写不变：整页表单底部按钮也认 showWhenField={label,has|notHas|eq}（可数组），按本页字段当前值显示 / 隐藏（同板块的 showWhenField）。
      v9.08（2026-12-15）：都是可选写法、不写不变：① 顶部系统（systems[i]）和菜单项（对象写 flagShow / flagHide，数组写法放第 3 格 {flagShow, flagHide}，分组里的项也认）按设置开关显示或隐藏；② 整页表单字段 type:'checkbox' 画成勾选框（fd.text 为框后文字），可写 offConfirm：取消勾选时先确认、点取消恢复勾上；板块 showWhenField:{label} 可按它勾没勾显示。
@@ -6544,10 +6545,23 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
       const curFilters      = computed(()=> pick2('filters'));
       /* §v8.69 列表合计行：summaryRow={label, cols:{列名中文:值}} → el-table 底部合计；按列名对（任一语言 / 中文原文都认） */
       const curSumRow       = computed(()=> pick2('summaryRow') || null);
+      /* §v9.11 可选写法、不写不变：summaryRow.live={skipKw:['词',…]} → cols 里写到的列改按“当前页签 + 当前筛选结果”（所有分页一起）实时合计；
+         金额按数字前面的币种符号分开（千分位 . 小数 ,），一种币种一段；行文字含 skipKw 的不计；算不出时仍显示 cols 里写好的值 */
+      function sumLive(k, nzf){ const lv=(curSumRow.value||{}).live; if(!lv) return null;
+        const leaves=[]; const walk=ns=>(ns||[]).forEach(n=>{ if(n && Array.isArray(n.children)) walk(n.children); else if(n) leaves.push(n); }); walk(colTree.value);
+        const hit=leaves.find(n=>{ const a=nzf(L(n.label)); return a && (a===nzf(L(k)) || a===nzf(k) || a===nzf(String(k).split('|')[1])); }); if(!hit || hit.idx==null) return null;
+        const skip=(lv.skipKw||[]).map(w=>String(L(w)).toLowerCase()); const sum={}, order=[];
+        (curRows.value||[]).forEach(r=>{ if(!Array.isArray(r)) return; if(skip.length && skip.some(w=>rowPlainText(r).includes(w))) return;
+          const v=r[hit.idx]; const t=String(v!=null && typeof v==='object' ? L(v.t!=null?v.t:(v.text!=null?v.text:'')) : L(v==null?'':v)).replace(/<[^>]+>/g,' ').replace(/ /g,' ').trim();
+          const m=t.match(/^([^\d\s-]*)\s*(-?[\d.]*\d(?:,\d+)?)/); if(!m) return; const c=m[1]||''; const n=parseFloat(m[2].replace(/\./g,'').replace(',','.'))||0;
+          if(!(c in sum)){ sum[c]=0; order.push(c); } sum[c]+=n; });
+        const fmt=n=>{ const s=Math.abs(n).toFixed(2).split('.'); return (n<0?'-':'')+s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+s[1]; };
+        const parts=order.filter(c=>Math.abs(sum[c])>0.004).map(c=>((c?c+' ':'')+fmt(sum[c])).replace(/ /g,' '));
+        return parts.length ? parts.join('⁠；​') : '0,00'; }
       function sumRowMethod({columns}){ const sr=curSumRow.value||{}; const map=sr.cols||{}; const keys=Object.keys(map);
         const nz=v=>String(v==null?'':v).replace(/ⓘ/g,'').replace(/s+/g,'');   /* 列名带 ⓘ / 空格也认 */
         let first=-1; return columns.map((c,i)=>{ const lb=nz(c.label); if(first<0 && lb && c.type!=='selection'){ first=i; }
-          const k=keys.find(x=> lb && (lb===nz(L(x)) || lb===nz(x) || lb===nz(String(x).split('|')[1]))); if(k) return L(map[k]);
+          const k=keys.find(x=> lb && (lb===nz(L(x)) || lb===nz(x) || lb===nz(String(x).split('|')[1]))); if(k){ const lv=sumLive(k, nz); return lv!=null ? lv : L(map[k]); }
           return (i===first) ? L(sr.label||'总计') : ''; }); }   /* 筛选也随状态（组合控件默认字段：提交中=订单号/失败=单据号/异常=key） */
       const curAlert        = computed(()=> { const a = pick2('alert');   /* §v8.53 说明条里写成对象的行可带 flagHide/flagShow */
         if(Array.isArray(a) && a.some(x=>x && typeof x==='object' && (x.flagHide||x.flagShow))){ const f=a.filter(x=>!flagOff(x)).map(x=>(x && typeof x==='object' && x.label!=null && (x.flagHide||x.flagShow)) ? x.label : x); return f.length ? f : null; }

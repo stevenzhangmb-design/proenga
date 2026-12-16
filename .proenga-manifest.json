@@ -1,6 +1,6 @@
 {
  "_说明": "本文件由发布脚本自动生成，不要手工改。update-proenga.ps1 / update-proenga.sh 用它核对新版是否完整、判断哪些旧文件可以删除。",
- "version": "2026.12.16.4",
+ "version": "2026.12.16.5",
  "files": {
   ".agents/skills/dev-codegen/SKILL.md": "4ecaea1fd3899373f76ecd2cf6f84b03b13386ba",
   ".agents/skills/dev-prompts/SKILL.md": "624f7c3c3da8cc69e5a19863bb1d51c66ad93279",
@@ -53,12 +53,12 @@
   ".gitignore": "e669d5054da95520a7721477dd9d651699619cfe",
   ".mcp.json.example": "166f13e31ffc38be1a73b7ac9cb898f2ec19605d",
   "AGENTS.md": "75194cb195459285bc5217d24399354d9c5df51a",
-  "CHANGELOG.md": "bee683841a35b48106824166071ad99ca4213149",
+  "CHANGELOG.md": "baa0b92ebb3db00d6e2592558a6f7cd9a287753c",
   "CLAUDE.md": "ee32a9ba122706fd1daa222a79c74a557d5b54aa",
   "INSTALL.md": "ff7da8ec32ac5e79af4478ba485cd0f0e94f88d4",
   "LICENSE": "af7501a71a5774098519eee4324ab75cc73d9a4a",
   "README.md": "677446ee2ab8fcb97416b9c4e17342df59f25f89",
-  "VERSION": "64e9593fdf3b947ab2475bf86d0644fbf95df9c7",
+  "VERSION": "5f06bf87c186164e524e446ad219b280d9fb0a54",
   "anno-server/anno-config.example.json": "53f8a23cf9689de61d17667d2dac99bc0cc64b9f",
   "anno-server/assemble-once.js": "9df4eb3cde539a64cdb92deb723283ad82ffa5c4",
   "anno-server/build-shared-generator.js": "14d491f41d75ed20df4f0e88a34eefa83915b639",
@@ -128,7 +128,7 @@
   "skills/pm-design/components/annotation-layer.html": "ab0ff7b134260ce2a0c094ed2862a42e4c49e758",
   "skills/pm-design/components/host-shell.html": "acd5ff6f9442c671ac28300abacfb1d2da1f6f18",
   "skills/pm-design/components/page-renderer.html": "26f6b8ecde893828746e3aa4580eb4d8e5705329",
-  "skills/pm-design/components/prototype-skeleton.html": "7684c1f28b311c85d7e59b77ef464e13780e81fb",
+  "skills/pm-design/components/prototype-skeleton.html": "f26f1d063b7380144794fda90300d500ea35d03d",
   "skills/pm-design/examples/capture-mode-retail-product-management.md": "dcd7502db7fbcf9b0e526c91ef57ec5a8ce408e3",
   "skills/pm-design/examples/project-data.sample.json": "f4e74b564b66664abb132f0cce30f4c748dbd434",
   "skills/pm-design/i18n-compact.js": "7c19f2194a4253fabae88cd25751493fcedf0ca2",
@@ -155,7 +155,7 @@
   "skills/pm-design/prd-data-schema.md": "f9da5016d8b7a1921792047b3b236ff1d2237c12",
   "skills/pm-design/prototype-prd-prompt-template.md": "8332bb704b9a997b29944dcd7d58c9f2cf680248",
   "skills/pm-design/prototype-template.md": "16939430dcd2338d94d61ca2cf046ca0a30b1b1b",
-  "skills/pm-design/qa/.standard-baseline.json": "799485dcf775bee5126a21e83244aca5a0074aaf",
+  "skills/pm-design/qa/.standard-baseline.json": "6883b42654f16df5f9d2c87ab74ecebd2acf103b",
   "skills/pm-design/qa/_anno-isolate.js": "a0054582ee277b0a3473a0a29e9693c17d4ab834",
   "skills/pm-design/qa/_archive-dir.js": "89e9aab961f97f23d52f2435e7552a6ccad3dd40",
   "skills/pm-design/qa/_fixture-proto.js": "1d99b6810be21d19d91d49779d6062ab38670cb6",
@@ -491,6 +491,7 @@
    "b27b532c4eea9ed6ad5920898d9294a0fb993d8a",
    "b82b3d3a7439d85f84976e97a0ed88413c3425d7",
    "bd0406cb02434404ecc832c629fc44ea1b3e0323",
+   "bee683841a35b48106824166071ad99ca4213149",
    "c12c40e1f6d01a7bbefdc84b3419b2b67d9c9e02",
    "c416917fbaff99bc9ea255bdd631abe07c2e614c",
    "c66449849bd955d35fcb2d50c340fa053593309e",
@@ -732,6 +733,7 @@
    "751c4fe43f2c64cadc294f8d9aa4d66ca96fd383",
    "75621a2f27c0c0f68e75fc0400c6a4587bb05060",
    "766d0c0576753f40cfb2f0a6efa103b74878c131",
+   "7684c1f28b311c85d7e59b77ef464e13780e81fb",
    "7dc5a721262c0b3e597c9bde90d769118f507fb5",
    "81c8403110e9ab0784385c4c2f5bb5a7fe30cef1",
    "88239951df7bed3ceef9f1dd2accf1f1cdecfde5",
@@ -894,6 +896,7 @@
    "746671786e13935ea872a7c3b7219d499106da10",
    "77a2860284dfc1cb903cf0a5ba9bdb554161fa3d",
    "77b11b423852085d7961c69bfd0467caed2982e7",
+   "799485dcf775bee5126a21e83244aca5a0074aaf",
    "7a525a3221d93fbd8d06842823e8d3a6cb14ea68",
    "7b312202ad9298981d52701eced11599ac942df3",
    "7c1e3d5642d5ec6fb995d45ce0c162e9d243787e",
@@ -1507,6 +1510,9 @@
    "b862cc2a6ec1e791e852c541022eded72ef50536",
    "c203311b7486b60cff8fbea75cdc03623511e567",
    "f77d336e66ecba291f8913be9839f114ad7e2e4f"
+  ],
+  "VERSION": [
+   "64e9593fdf3b947ab2475bf86d0644fbf95df9c7"
   ]
  }
 }
