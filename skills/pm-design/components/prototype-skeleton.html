@@ -1,5 +1,6 @@
 <!-- ╔══════════════════════════════════════════════════════════════════════╗
      原型骨架（装配器结构唯一源）· prototype-skeleton · v8.11 （2026-11-10）
+     v9.10（2026-12-16）：整页表单左右布局的左栏从 400 改成 432（左右内边距各 16），左栏里的输入框实宽 400，符合规范§7.8 整页表单控件宽 400；只影响写了 aside:true 的页面。
      v9.09（2026-12-15）：可选写法、不写不变：整页表单底部按钮也认 showWhenField={label,has|notHas|eq}（可数组），按本页字段当前值显示 / 隐藏（同板块的 showWhenField）。
      v9.08（2026-12-15）：都是可选写法、不写不变：① 顶部系统（systems[i]）和菜单项（对象写 flagShow / flagHide，数组写法放第 3 格 {flagShow, flagHide}，分组里的项也认）按设置开关显示或隐藏；② 整页表单字段 type:'checkbox' 画成勾选框（fd.text 为框后文字），可写 offConfirm：取消勾选时先确认、点取消恢复勾上；板块 showWhenField:{label} 可按它勾没勾显示。
      v9.07（2026-12-15）：弹窗字段（不分区 / 分区都算）type:'datetime' 画成日期时间控件，显示和取值都是 DD/MM/YYYY HH:mm；原来落到普通输入框。整页表单、其它字段类型不变。
@@ -1742,7 +1743,7 @@ v1.2：Route B 两按钮——头部加【📦 导出对接料·喂AI】(annoDev
   /* 出处组：规范§2.1（灰底 #f5f7fa / 说明文字 #909399）规范§2.3（间距阶梯 8/16/24）规范§7.1（标签在上、单列表单）规范§7.5（字段间距） */
   .pf-contents,.pf-contents>.pf-sec{display:contents;}
   .page-form>.pf-contents:first-child>.pf-sec:first-child>.form-sec-title:first-child{padding-top:4px;}
-  .pf-aside-layout{display:grid;grid-template-columns:400px minmax(0,1fr);column-gap:24px;align-items:start;}
+  .pf-aside-layout{display:grid;grid-template-columns:432px minmax(0,1fr);column-gap:24px;align-items:start;}
   .pf-aside-layout>.pf-sec{grid-column:2;min-width:0;}
   .pf-aside-layout>.pf-sec-aside{grid-column:1;grid-row:1 / span 50;background:#f5f7fa;border-radius:4px;padding:8px 16px 16px;}
   .pf-aside-layout>.pf-sec-aside .form-grid{grid-template-columns:1fr !important;}

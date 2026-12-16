@@ -1,6 +1,6 @@
 {
  "_说明": "本文件由发布脚本自动生成，不要手工改。update-proenga.ps1 / update-proenga.sh 用它核对新版是否完整、判断哪些旧文件可以删除。",
- "version": "2026.12.15.7",
+ "version": "2026.12.16.1",
  "files": {
   ".agents/skills/dev-codegen/SKILL.md": "4ecaea1fd3899373f76ecd2cf6f84b03b13386ba",
   ".agents/skills/dev-prompts/SKILL.md": "624f7c3c3da8cc69e5a19863bb1d51c66ad93279",
@@ -53,12 +53,12 @@
   ".gitignore": "e669d5054da95520a7721477dd9d651699619cfe",
   ".mcp.json.example": "166f13e31ffc38be1a73b7ac9cb898f2ec19605d",
   "AGENTS.md": "8698f42d6a141e9e081f23d45161fff588391698",
-  "CHANGELOG.md": "6ae39887c9a53e3826c727e1eeb41aaf8114c6b8",
+  "CHANGELOG.md": "6b468754f44580329c5124fb01fb3e98deca1868",
   "CLAUDE.md": "ee32a9ba122706fd1daa222a79c74a557d5b54aa",
   "INSTALL.md": "ff7da8ec32ac5e79af4478ba485cd0f0e94f88d4",
   "LICENSE": "af7501a71a5774098519eee4324ab75cc73d9a4a",
   "README.md": "677446ee2ab8fcb97416b9c4e17342df59f25f89",
-  "VERSION": "271923885aae84a97a6bf58ad3f3ee50b83d4d5b",
+  "VERSION": "6c5c06b279c6e90daa8847718658bf0bb3e72245",
   "anno-server/anno-config.example.json": "53f8a23cf9689de61d17667d2dac99bc0cc64b9f",
   "anno-server/assemble-once.js": "9df4eb3cde539a64cdb92deb723283ad82ffa5c4",
   "anno-server/build-shared-generator.js": "14d491f41d75ed20df4f0e88a34eefa83915b639",
@@ -127,7 +127,7 @@
   "skills/pm-design/components/annotation-layer.html": "ab0ff7b134260ce2a0c094ed2862a42e4c49e758",
   "skills/pm-design/components/host-shell.html": "acd5ff6f9442c671ac28300abacfb1d2da1f6f18",
   "skills/pm-design/components/page-renderer.html": "26f6b8ecde893828746e3aa4580eb4d8e5705329",
-  "skills/pm-design/components/prototype-skeleton.html": "56853bebe4105ab671998e3b1c65000ddc8be678",
+  "skills/pm-design/components/prototype-skeleton.html": "7684c1f28b311c85d7e59b77ef464e13780e81fb",
   "skills/pm-design/examples/capture-mode-retail-product-management.md": "dcd7502db7fbcf9b0e526c91ef57ec5a8ce408e3",
   "skills/pm-design/examples/project-data.sample.json": "f4e74b564b66664abb132f0cce30f4c748dbd434",
   "skills/pm-design/i18n-compact.js": "7c19f2194a4253fabae88cd25751493fcedf0ca2",
@@ -457,6 +457,7 @@
    "624843ded4874d2dd2213e7b85bac5ab41180a90",
    "656643f692dec2abf26f4262566aa4ee7e8766c0",
    "667021553cbee97c2d9437334567c97ce435fcaf",
+   "6ae39887c9a53e3826c727e1eeb41aaf8114c6b8",
    "71dd1a0f12175be5f0721a7efff24b992d4bd1c9",
    "74dffb4820914b1158db056dee393f04a41a15d7",
    "78f74ab64bc235e7deca8bcaa8be31cae53d20cd",
@@ -706,6 +707,7 @@
    "47e0bd974770b00f7c11b7809fb910fb192ac234",
    "49df7d99df6bebb85e64c8cb72c0cde827dc4cf0",
    "4d5bc5b0f30b3565804b72806dad1584236575ae",
+   "56853bebe4105ab671998e3b1c65000ddc8be678",
    "5b3af973786d7c57622ddc9f065b7e9f79bc8a37",
    "60645b42fb06cb9a1416337ec8d13d412a46b019",
    "69fccad0d98e2e12851acb6ab3ab95d72b7c5e80",
@@ -1485,6 +1487,9 @@
    "b862cc2a6ec1e791e852c541022eded72ef50536",
    "c203311b7486b60cff8fbea75cdc03623511e567",
    "f77d336e66ecba291f8913be9839f114ad7e2e4f"
+  ],
+  "VERSION": [
+   "271923885aae84a97a6bf58ad3f3ee50b83d4d5b"
   ]
  }
 }
